@@ -7,7 +7,7 @@ Orchestrator coordinates, not executes. Each subagent loads the full execute-pla
 </core_principle>
 
 <runtime_compatibility>
-`Agent(subagent_type="gsd:bm-executor", ...)` blocks until complete and returns the result.
+Spawning the executor agent through the Agent tool blocks until it completes and returns the result.
 
 **Fallback rule:** If a spawned agent completes its work (commits visible, SUMMARY.md exists) but the orchestrator never receives the completion signal, treat it as successful based on spot-checks and continue. Never block indefinitely waiting for a signal — always verify via filesystem and git state.
 </runtime_compatibility>

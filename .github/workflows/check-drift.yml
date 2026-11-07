@@ -157,6 +157,8 @@ jobs:
         run: node tests/craft-skill-sdk-parity.test.cjs
       - name: Run craft-skill propose-on-fit wiring guard
         run: node tests/craft-skill-propose-on-fit-guard.test.cjs
+      - name: Run workflow spawn model-argument guard
+        run: node tests/workflow-spawn-model.test.cjs
       - name: Smoke test verify drift JSON output
         run: |
           node bin/gsd-tools.cjs verify drift --scope . --json | node -e \
