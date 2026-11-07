@@ -184,12 +184,18 @@ Spawn the bm-code-fixer agent with config:
 # Build config for agent
 echo "Applying fixes from ${REVIEW_PATH}..."
 echo "Fix scope: ${FIX_SCOPE}"
+FIXER_MODEL=$(bm-sdk query resolve-model bm-code-fixer 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const o=JSON.parse(s);console.log((o.data??o).model||"inherit")}catch{console.log("inherit")}})')
+if [ -z "$FIXER_MODEL" ] || [ "$FIXER_MODEL" = "inherit" ]; then FIXER_MODEL_ARG=""; else FIXER_MODEL_ARG="model=\"$FIXER_MODEL\","; fi
+REVIEWER_MODEL=$(bm-sdk query resolve-model bm-code-reviewer 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const o=JSON.parse(s);console.log((o.data??o).model||"inherit")}catch{console.log("inherit")}})')
+if [ -z "$REVIEWER_MODEL" ] || [ "$REVIEWER_MODEL" = "inherit" ]; then REVIEWER_MODEL_ARG=""; else REVIEWER_MODEL_ARG="model=\"$REVIEWER_MODEL\","; fi
 ```
+
+Carry `FIXER_MODEL_ARG` and `REVIEWER_MODEL_ARG` into the spawns below verbatim (empty means inherit).
 
 Use Agent() to spawn agent:
 
 ```text
-Agent(subagent_type="gsd:bm-code-fixer", prompt="
+Agent(${FIXER_MODEL_ARG} subagent_type="gsd:bm-code-fixer", prompt="
 <files_to_read>
 ${REVIEW_PATH}
 </files_to_read>
@@ -287,7 +293,7 @@ if [ "$AUTO_MODE" = "true" ]; then
     
     # Spawn bm-code-reviewer agent to re-review
     # (This overwrites REVIEW_PATH with latest review state)
-    Agent(subagent_type="gsd:bm-code-reviewer", prompt="
+    Agent(${REVIEWER_MODEL_ARG} subagent_type="gsd:bm-code-reviewer", prompt="
 <config>
 depth: ${REVIEW_DEPTH}
 phase_dir: ${PHASE_DIR}

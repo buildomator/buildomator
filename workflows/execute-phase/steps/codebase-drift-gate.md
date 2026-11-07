@@ -26,13 +26,18 @@ from step `init_context` is for `bm-executor`, not the mapper):
 
 ```bash
 AGENT_SKILLS_MAPPER=$(bm-sdk query agent-skills bm-codebase-mapper)
+MAPPER_MODEL=$(bm-sdk query resolve-model bm-codebase-mapper 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const o=JSON.parse(s);console.log((o.data??o).model||"inherit")}catch{console.log("inherit")}})')
+if [ -z "$MAPPER_MODEL" ] || [ "$MAPPER_MODEL" = "inherit" ]; then MAPPER_MODEL_ARG=""; else MAPPER_MODEL_ARG="model=\"$MAPPER_MODEL\","; fi
 ```
+
+This step is non-blocking: a failed resolution leaves `MAPPER_MODEL_ARG` empty. Carry `MAPPER_MODEL_ARG` into the spawn below verbatim (empty means inherit).
 
 Then spawn `bm-codebase-mapper` agents with the `--paths` hint:
 
 ```text
 Agent(
   subagent_type="gsd:bm-codebase-mapper",
+  ${MAPPER_MODEL_ARG}
   description="Incremental codebase remap (drift)",
   prompt="Focus: arch
 Today's date: {date}

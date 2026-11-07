@@ -24,7 +24,8 @@ AGENT_SKILLS_UI_REVIEWER=$(bm-sdk query agent-skills bm-ui-auditor)
 Parse: `phase_dir`, `phase_number`, `phase_name`, `phase_slug`, `padded_phase`, `commit_docs`.
 
 ```bash
-UI_AUDITOR_MODEL=$(bm-sdk query resolve-model bm-ui-auditor --raw)
+UI_AUDITOR_MODEL=$(bm-sdk query resolve-model bm-ui-auditor 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const o=JSON.parse(s);console.log((o.data??o).model||"inherit")}catch{console.log("inherit")}})')
+if [ -z "$UI_AUDITOR_MODEL" ] || [ "$UI_AUDITOR_MODEL" = "inherit" ]; then UI_AUDITOR_MODEL_ARG=""; else UI_AUDITOR_MODEL_ARG="model=\"$UI_AUDITOR_MODEL\","; fi
 ```
 
 Display heading: `GSD ► UI AUDIT — PHASE {N}: {name}`
@@ -103,7 +104,7 @@ Omit null file paths.
 Agent(
   prompt=ui_audit_prompt,
   subagent_type="gsd:bm-ui-auditor",
-  model="{UI_AUDITOR_MODEL}",
+  ${UI_AUDITOR_MODEL_ARG}
   description="UI Audit Phase {N}"
 )
 ```

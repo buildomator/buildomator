@@ -58,11 +58,15 @@ Load all context in one call:
 INIT=$(bm-sdk query init.execute-phase "${PHASE_ARG}")
 if [[ "$INIT" == @file:* ]]; then INIT=$(cat "${INIT#@file:}"); fi
 AGENT_SKILLS=$(bm-sdk query agent-skills bm-executor)
+EXECUTOR_MODEL=$(bm-sdk query resolve-model bm-executor 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const o=JSON.parse(s);console.log((o.data??o).model||"inherit")}catch{console.log("inherit")}})')
+if [ -z "$EXECUTOR_MODEL" ] || [ "$EXECUTOR_MODEL" = "inherit" ]; then EXECUTOR_MODEL_ARG=""; else EXECUTOR_MODEL_ARG="model=\"$EXECUTOR_MODEL\","; fi
+VERIFIER_MODEL=$(bm-sdk query resolve-model bm-verifier 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const o=JSON.parse(s);console.log((o.data??o).model||"inherit")}catch{console.log("inherit")}})')
+if [ -z "$VERIFIER_MODEL" ] || [ "$VERIFIER_MODEL" = "inherit" ]; then VERIFIER_MODEL_ARG=""; else VERIFIER_MODEL_ARG="model=\"$VERIFIER_MODEL\","; fi
 ```
 
 Parse JSON for: `executor_model`, `verifier_model`, `commit_docs`, `parallelization`, `branching_strategy`, `branch_name`, `phase_found`, `phase_dir`, `phase_number`, `phase_name`, `phase_slug`, `plans`, `incomplete_plans`, `plan_count`, `incomplete_count`, `state_exists`, `roadmap_exists`, `phase_req_ids`, `response_language`.
 
-**Model resolution:** If `executor_model` is `"inherit"`, omit the `model=` parameter from all `Agent()` calls — do NOT pass `model="inherit"` to Agent. Omitting the `model=` parameter causes Claude Code to inherit the current orchestrator model automatically. Only set `model=` when `executor_model` is an explicit model name (e.g., `"claude-sonnet-5"`, `"claude-opus-5"`).
+**Model resolution:** The executor and verifier model arguments are resolved in the init block above into `EXECUTOR_MODEL_ARG` and `VERIFIER_MODEL_ARG`. Capture both values and embed them verbatim in the matching `Agent()` calls. When the resolved model is `inherit` the fragment is already an empty string, so no `Agent()` call is ever edited by hand and `model="inherit"` is never passed.
 
 **If `response_language` is set:** Include `response_language: {value}` in all spawned subagent prompts so any user-facing output stays in the configured language.
 
@@ -549,11 +553,8 @@ To keep the SSE stream warm (it can otherwise terminate with `Stream idle timeou
    ```text
    Agent(
      subagent_type="gsd:bm-executor",
+     ${EXECUTOR_MODEL_ARG}
      description="Execute plan {plan_number} of phase {phase_number}",
-     # Only include model= when executor_model is an explicit model name.
-     # When executor_model is "inherit", omit this parameter entirely so
-     # Claude Code inherits the orchestrator model automatically.
-     model="{executor_model}",  # omit this line when executor_model == "inherit"
      isolation="worktree",
      prompt="
        <objective>
@@ -1517,8 +1518,8 @@ ${CONTEXT_WINDOW >= 500000 ? `- {phase_dir}/*-CONTEXT.md (User decisions — ver
 </files_to_read>
 
 ${VERIFIER_SKILLS}",
-  subagent_type="gsd:bm-verifier",
-  model="{verifier_model}"
+  ${VERIFIER_MODEL_ARG}
+  subagent_type="gsd:bm-verifier"
 )
 ```
 

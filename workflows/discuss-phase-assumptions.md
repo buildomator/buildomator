@@ -67,7 +67,14 @@ Phase number from argument (required).
 INIT=$(bm-sdk query init.phase-op "${PHASE}")
 if [[ "$INIT" == @file:* ]]; then INIT=$(cat "${INIT#@file:}"); fi
 AGENT_SKILLS_ANALYZER=$(bm-sdk query agent-skills bm-assumptions-analyzer)
+ANALYZER_MODEL=$(bm-sdk query resolve-model bm-assumptions-analyzer 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const o=JSON.parse(s);console.log((o.data??o).model||"inherit")}catch{console.log("inherit")}})')
+if [ -z "$ANALYZER_MODEL" ] || [ "$ANALYZER_MODEL" = "inherit" ]; then ANALYZER_MODEL_ARG=""; else ANALYZER_MODEL_ARG="model=\"$ANALYZER_MODEL\","; fi
+# general-purpose has no profile entry: the research spawn borrows the bm-phase-researcher tier
+RESEARCH_MODEL=$(bm-sdk query resolve-model bm-phase-researcher 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const o=JSON.parse(s);console.log((o.data??o).model||"inherit")}catch{console.log("inherit")}})')
+if [ -z "$RESEARCH_MODEL" ] || [ "$RESEARCH_MODEL" = "inherit" ]; then RESEARCH_MODEL_ARG=""; else RESEARCH_MODEL_ARG="model=\"$RESEARCH_MODEL\","; fi
 ```
+
+Carry `ANALYZER_MODEL_ARG` and `RESEARCH_MODEL_ARG` into the spawns below verbatim (empty means inherit).
 
 Parse JSON for: `commit_docs`, `phase_found`, `phase_dir`, `phase_number`, `phase_name`,
 `phase_slug`, `padded_phase`, `has_research`, `has_context`, `has_plans`, `has_verification`,
@@ -254,7 +261,7 @@ If no USER-PROFILE.md: calibration_tier = "standard"
 **Spawn Explore subagent:**
 
 ```
-Agent(subagent_type="gsd:bm-assumptions-analyzer", prompt="""
+Agent(${ANALYZER_MODEL_ARG} subagent_type="gsd:bm-assumptions-analyzer", prompt="""
 Analyze the codebase for Phase {PHASE}: {phase_name}.
 
 Phase goal: {roadmap_description}
@@ -312,7 +319,7 @@ Parse the subagent's response. Extract:
 If research topics were flagged, spawn a general-purpose research agent:
 
 ```
-Agent(subagent_type="general-purpose", prompt="""
+Agent(${RESEARCH_MODEL_ARG} subagent_type="general-purpose", prompt="""
 Research the following topics for Phase {PHASE}: {phase_name}.
 
 Topics needing research:

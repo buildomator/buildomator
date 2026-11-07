@@ -94,9 +94,18 @@ final output — do not proceed to fixing.
 For each **auto-fixable** finding (up to `--max`, ordered by severity desc):
 
 **a. Spawn executor agent:**
+
+```bash
+EXECUTOR_MODEL=$(bm-sdk query resolve-model bm-executor 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const o=JSON.parse(s);console.log((o.data??o).model||"inherit")}catch{console.log("inherit")}})')
+if [ -z "$EXECUTOR_MODEL" ] || [ "$EXECUTOR_MODEL" = "inherit" ]; then EXECUTOR_MODEL_ARG=""; else EXECUTOR_MODEL_ARG="model=\"$EXECUTOR_MODEL\","; fi
+```
+
+Carry `EXECUTOR_MODEL_ARG` into the spawn verbatim (empty means inherit).
+
 ```
 Agent(
   prompt="Fix finding {ID}: {description}. Files: {file_refs}. Make the minimal change to resolve this specific finding. Do not refactor surrounding code.",
+  ${EXECUTOR_MODEL_ARG}
   subagent_type="gsd:bm-executor"
 )
 ```

@@ -58,10 +58,19 @@ This would take ~30 seconds and might surface useful context.
 [Yes, research this] / [No, let's keep exploring]
 ```
 
-If yes, spawn a research agent:
+If yes, resolve the researcher model and spawn a research agent:
+
+```bash
+RESEARCHER_MODEL=$(bm-sdk query resolve-model bm-phase-researcher 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const o=JSON.parse(s);console.log((o.data??o).model||"inherit")}catch{console.log("inherit")}})')
+if [ -z "$RESEARCHER_MODEL" ] || [ "$RESEARCHER_MODEL" = "inherit" ]; then RESEARCHER_MODEL_ARG=""; else RESEARCHER_MODEL_ARG="model=\"$RESEARCHER_MODEL\","; fi
+```
+
+Carry `RESEARCHER_MODEL_ARG` into the spawn verbatim (empty means inherit).
+
 ```
 Agent(
   prompt="Quick research: {specific_question}. Return 3-5 key findings, no more than 200 words.",
+  ${RESEARCHER_MODEL_ARG}
   subagent_type="gsd:bm-phase-researcher"
 )
 ```

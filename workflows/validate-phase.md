@@ -24,7 +24,8 @@ AGENT_SKILLS_AUDITOR=$(bm-sdk query agent-skills bm-nyquist-auditor)
 Parse: `phase_dir`, `phase_number`, `phase_name`, `phase_slug`, `padded_phase`.
 
 ```bash
-AUDITOR_MODEL=$(bm-sdk query resolve-model bm-nyquist-auditor --raw)
+AUDITOR_MODEL=$(bm-sdk query resolve-model bm-nyquist-auditor 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const o=JSON.parse(s);console.log((o.data??o).model||"inherit")}catch{console.log("inherit")}})')
+if [ -z "$AUDITOR_MODEL" ] || [ "$AUDITOR_MODEL" = "inherit" ]; then AUDITOR_MODEL_ARG=""; else AUDITOR_MODEL_ARG="model=\"$AUDITOR_MODEL\","; fi
 NYQUIST_CFG=$(bm-sdk query config-get workflow.nyquist_validation --raw --default true)
 ```
 
@@ -103,7 +104,7 @@ Agent(
     "<constraints>Never modify impl files. Max 3 debug iterations. Escalate impl bugs.</constraints>" +
     "${AGENT_SKILLS_AUDITOR}",
   subagent_type="gsd:bm-nyquist-auditor",
-  model="{AUDITOR_MODEL}",
+  ${AUDITOR_MODEL_ARG}
   description="Fill validation gaps for Phase {N}"
 )
 ```
