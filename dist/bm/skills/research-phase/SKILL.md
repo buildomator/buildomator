@@ -47,7 +47,8 @@ Extract from init JSON: `phase_dir`, `phase_number`, `phase_name`, `phase_found`
 
 Resolve researcher model:
 ```bash
-RESEARCHER_MODEL=$(bm-sdk query resolve-model bm-phase-researcher --raw)
+RESEARCHER_MODEL=$(bm-sdk query resolve-model bm-phase-researcher 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const o=JSON.parse(s);console.log((o.data??o).model||"inherit")}catch{console.log("inherit")}})')
+if [ -z "$RESEARCHER_MODEL" ] || [ "$RESEARCHER_MODEL" = "inherit" ]; then RESEARCHER_MODEL_ARG=""; else RESEARCHER_MODEL_ARG="model=\"$RESEARCHER_MODEL\","; fi
 ```
 
 ## 1. Validate Phase
@@ -143,7 +144,7 @@ Write to: .planning/phases/${PHASE}-{slug}/${PHASE}-RESEARCH.md
 Task(
   prompt=filled_prompt,
   subagent_type="bm:bm-phase-researcher",
-  model="{researcher_model}",
+  ${RESEARCHER_MODEL_ARG}
   description="Research Phase {phase}"
 )
 ```
@@ -179,7 +180,7 @@ Continue research for Phase {phase_number}: {phase_name}
 Task(
   prompt=continuation_prompt,
   subagent_type="bm:bm-phase-researcher",
-  model="{researcher_model}",
+  ${RESEARCHER_MODEL_ARG}
   description="Continue research Phase {phase}"
 )
 ```

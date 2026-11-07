@@ -25,7 +25,8 @@ Extract from init JSON: `milestone_version`, `milestone_name`, `phase_count`, `c
 
 Resolve integration checker model:
 ```bash
-integration_checker_model=$(bm-sdk query resolve-model bm-integration-checker --raw)
+INTEGRATION_CHECKER_MODEL=$(bm-sdk query resolve-model bm-integration-checker 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const o=JSON.parse(s);console.log((o.data??o).model||"inherit")}catch{console.log("inherit")}})')
+if [ -z "$INTEGRATION_CHECKER_MODEL" ] || [ "$INTEGRATION_CHECKER_MODEL" = "inherit" ]; then INTEGRATION_CHECKER_MODEL_ARG=""; else INTEGRATION_CHECKER_MODEL_ARG="model=\"$INTEGRATION_CHECKER_MODEL\","; fi
 ```
 
 ## 1. Determine Milestone Scope
@@ -81,8 +82,8 @@ MUST map each integration finding to affected requirement IDs where applicable.
 
 Verify cross-phase wiring and E2E user flows.
 ${AGENT_SKILLS_CHECKER}",
-  subagent_type="bm:bm-integration-checker",
-  model="{integration_checker_model}"
+  ${INTEGRATION_CHECKER_MODEL_ARG}
+  subagent_type="bm:bm-integration-checker"
 )
 ```
 

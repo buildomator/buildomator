@@ -460,6 +460,8 @@ MATCH=$(bm-sdk query craft-skill.match "$SCOPE" 2>/dev/null || echo '{"candidate
 # keep only candidates targeting an agent this flow spawns
 MATCH=$(printf '%s' "$MATCH" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{let j;try{j=JSON.parse(s)}catch{j={}}const A=["bm-code-reviewer"];j.candidates=(j.candidates||[]).filter(c=>(c.target_agents||[]).some(a=>A.includes(a)));console.log(JSON.stringify(j))})')
 AGENT_SKILLS_REVIEWER=$(bm-sdk query agent-skills bm-code-reviewer)
+REVIEWER_MODEL=$(bm-sdk query resolve-model bm-code-reviewer 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const o=JSON.parse(s);console.log((o.data??o).model||"inherit")}catch{console.log("inherit")}})')
+if [ -z "$REVIEWER_MODEL" ] || [ "$REVIEWER_MODEL" = "inherit" ]; then REVIEWER_MODEL_ARG=""; else REVIEWER_MODEL_ARG="model=\"$REVIEWER_MODEL\","; fi
 ```
 
 If `candidates` is empty, continue silently. Otherwise Read `references/craft-skill-propose-on-fit.md`, apply Step 2, then Step 3b when `--auto` is in `$ARGUMENTS` (autonomous passes it) else Step 3a, substituting `bm-code-reviewer` for `bm-executor` in the question line, insert command and log lines. On `inserted:true` set `CRAFT_SKILL_ID=<id>`; the `AGENT_SKILLS_REVIEWER` capture above runs after the match so it carries any inserted skill into the reviewer prompt.
@@ -467,7 +469,7 @@ If `candidates` is empty, continue silently. Otherwise Read `references/craft-sk
 Spawn the bm-code-reviewer agent:
 
 ```
-Agent(subagent_type="bm:bm-code-reviewer", prompt="
+Agent(${REVIEWER_MODEL_ARG} subagent_type="bm:bm-code-reviewer", prompt="
 <files_to_read>
 ${FILES_TO_READ}
 </files_to_read>

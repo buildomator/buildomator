@@ -35,7 +35,8 @@ Map to calibration tier:
 
 Resolve advisor model:
 ```bash
-ADVISOR_MODEL=$(bm-sdk query resolve-model bm-advisor-researcher --raw)
+ADVISOR_MODEL=$(bm-sdk query resolve-model bm-advisor-researcher 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const o=JSON.parse(s);console.log((o.data??o).model||"inherit")}catch{console.log("inherit")}})')
+if [ -z "$ADVISOR_MODEL" ] || [ "$ADVISOR_MODEL" = "inherit" ]; then ADVISOR_MODEL_ARG=""; else ADVISOR_MODEL_ARG="model=\"$ADVISOR_MODEL\","; fi
 ```
 
 ## Non-technical owner detection
@@ -99,7 +100,7 @@ research agents.
      Research this gray area and return a structured comparison table with rationale.
      ${AGENT_SKILLS_ADVISOR}",
      subagent_type="general-purpose",
-     model="{ADVISOR_MODEL}",
+     ${ADVISOR_MODEL_ARG}
      description="Research: {area_name}"
    )
    ```

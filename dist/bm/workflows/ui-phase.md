@@ -35,8 +35,10 @@ SKETCH_FINDINGS_PATH=$(ls ./.claude/skills/sketch-findings-*/SKILL.md 2>/dev/nul
 Resolve UI agent models:
 
 ```bash
-UI_RESEARCHER_MODEL=$(bm-sdk query resolve-model bm-ui-researcher --raw)
-UI_CHECKER_MODEL=$(bm-sdk query resolve-model bm-ui-checker --raw)
+UI_RESEARCHER_MODEL=$(bm-sdk query resolve-model bm-ui-researcher 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const o=JSON.parse(s);console.log((o.data??o).model||"inherit")}catch{console.log("inherit")}})')
+if [ -z "$UI_RESEARCHER_MODEL" ] || [ "$UI_RESEARCHER_MODEL" = "inherit" ]; then UI_RESEARCHER_MODEL_ARG=""; else UI_RESEARCHER_MODEL_ARG="model=\"$UI_RESEARCHER_MODEL\","; fi
+UI_CHECKER_MODEL=$(bm-sdk query resolve-model bm-ui-checker 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const o=JSON.parse(s);console.log((o.data??o).model||"inherit")}catch{console.log("inherit")}})')
+if [ -z "$UI_CHECKER_MODEL" ] || [ "$UI_CHECKER_MODEL" = "inherit" ]; then UI_CHECKER_MODEL_ARG=""; else UI_CHECKER_MODEL_ARG="model=\"$UI_CHECKER_MODEL\","; fi
 ```
 
 Check config:
@@ -178,7 +180,7 @@ Omit null file paths from `<files_to_read>`.
 Agent(
   prompt=ui_research_prompt,
   subagent_type="bm:bm-ui-researcher",
-  model="{UI_RESEARCHER_MODEL}",
+  ${UI_RESEARCHER_MODEL_ARG}
   description="UI Design Contract Phase {N}"
 )
 ```
@@ -228,7 +230,7 @@ ui_safety_gate: {ui_safety_gate config value}
 Agent(
   prompt=ui_checker_prompt,
   subagent_type="bm:bm-ui-checker",
-  model="{UI_CHECKER_MODEL}",
+  ${UI_CHECKER_MODEL_ARG}
   description="Verify UI-SPEC Phase {N}"
 )
 ```
