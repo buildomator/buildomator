@@ -137,6 +137,7 @@ export const NON_FAMILY_COMMAND_ALIASES: readonly NonFamilyCommandAlias[] = [
   { canonical: 'reconcile.record', aliases: ['reconcile record'], mutation: true },
   { canonical: 'reconcile.sweep', aliases: ['reconcile sweep'], mutation: false },
   { canonical: 'requirements.mark-complete', aliases: ['requirements mark-complete'], mutation: true },
+  { canonical: 'resolve-package-manager', aliases: [], mutation: false },
   { canonical: 'stats.json', aliases: ['stats json'], mutation: false },
   { canonical: 'task.is-behavior-adding', aliases: ['task is-behavior-adding'], mutation: false },
   { canonical: 'template.fill', aliases: [], mutation: true },

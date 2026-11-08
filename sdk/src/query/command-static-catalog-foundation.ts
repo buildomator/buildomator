@@ -26,6 +26,7 @@ import { checkGates } from './check-gates.js';
 import { checkVerificationStatus } from './check-verification-status.js';
 import { checkShipReady } from './check-ship-ready.js';
 import { agentClassifyFailure } from './agent-failure-classifier.js';
+import { resolvePackageManager } from './normalize-test-command.js';
 
 export const FOUNDATION_STATIC_CATALOG: ReadonlyArray<readonly [string, QueryHandler]> = [
   ['generate-slug', generateSlug],
@@ -34,6 +35,7 @@ export const FOUNDATION_STATIC_CATALOG: ReadonlyArray<readonly [string, QueryHan
   ['config-get', configGet],
   ['config-path', configPath],
   ['resolve-model', resolveModel],
+  ['resolve-package-manager', resolvePackageManager],
 ] as const;
 
 export const STATE_SUPPORT_STATIC_CATALOG: ReadonlyArray<readonly [string, QueryHandler]> = [
