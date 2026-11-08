@@ -43,7 +43,7 @@ export const NON_FAMILY_COMMAND_MANIFEST: readonly NonFamilyCommandManifestEntry
 
   { canonical: 'stats.json', aliases: ['stats json'], mutation: false, outputMode: 'json' },
 
-  { canonical: 'resolve-package-manager', aliases: [], mutation: false, outputMode: 'raw' },
+  { canonical: 'resolve-package-manager', aliases: [], mutation: false, outputMode: 'json' },
 
   { canonical: 'task.is-behavior-adding', aliases: ['task is-behavior-adding'], mutation: false, outputMode: 'json' },
 
