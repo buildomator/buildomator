@@ -24,7 +24,7 @@ export const NON_FAMILY_COMMAND_MANIFEST = [
     { canonical: 'phase.mvp-mode', aliases: ['phase mvp-mode'], mutation: false, outputMode: 'json' },
     { canonical: 'progress.bar', aliases: ['progress bar'], mutation: false, outputMode: 'json' },
     { canonical: 'stats.json', aliases: ['stats json'], mutation: false, outputMode: 'json' },
-    { canonical: 'resolve-package-manager', aliases: [], mutation: false, outputMode: 'raw' },
+    { canonical: 'resolve-package-manager', aliases: [], mutation: false, outputMode: 'json' },
     { canonical: 'task.is-behavior-adding', aliases: ['task is-behavior-adding'], mutation: false, outputMode: 'json' },
     { canonical: 'todo.match-phase', aliases: ['todo match-phase'], mutation: false, outputMode: 'json' },
     { canonical: 'uat.render-checkpoint', aliases: ['uat render-checkpoint'], mutation: false, outputMode: 'json' },
