@@ -130,6 +130,26 @@ export declare function planRowPattern(planId: string, opts?: {
  * of the line after the box.
  */
 export declare function phaseChecklistBullet(phaseSource: string, anyState?: boolean): RegExp;
+/** A fence-masked view of some content, plus the inverse that puts the blocks back. */
+export interface FenceMask {
+    /** The content with every fenced block (delimiters and body) replaced by one placeholder line. */
+    masked: string;
+    /**
+     * Put the fenced blocks back into `edited` (the masked text after an edit). Returns `null` when
+     * a placeholder was lost or duplicated by the edit, so the caller can refuse to write.
+     */
+    restore(edited: string): string | null;
+}
+/**
+ * Hide every fenced code block from a line-oriented edit (#5460). Writers that
+ * locate a field with a `^Field:.*$`-style pattern match a fenced EXAMPLE of the
+ * field as readily as the live line, so the example got the new value and the
+ * live line stayed stale. Each block (fence lines included, same fence grammar
+ * as maskFencedBlocks) is swapped for one placeholder line; `restore` splices the
+ * blocks back byte for byte. An unterminated fence masks to the end of the
+ * content. Content without a fence is returned as given.
+ */
+export declare function maskFences(content: string): FenceMask;
 /**
  * Extract the phase token from a directory name.
  *

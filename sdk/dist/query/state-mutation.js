@@ -23,7 +23,7 @@ import { isAbsolute, join, relative, resolve } from 'node:path';
 import { GSDError, ErrorClassification } from '../errors.js';
 import { extractFrontmatter, stripFrontmatter } from './frontmatter.js';
 import { reconstructFrontmatter } from './frontmatter-mutation.js';
-import { comparePhaseNum, normalizePhaseName, phaseTokenMatches, planningPaths, normalizeMd, } from './helpers.js';
+import { comparePhaseNum, normalizePhaseName, phaseTokenMatches, planningPaths, normalizeMd, maskFences, } from './helpers.js';
 import { buildStateFrontmatter, getMilestonePhaseFilter } from './state.js';
 import { scanPhasePlans, planSummaryBaseId, summaryFileIsComplete, resolveSummaryPath, } from './plan-scan.js';
 import { stateExtractField, stateReplaceField, stateReplaceFieldIfTemplate, stateReplaceFieldIfTemplateWithFallback, isStateTemplateDefault, } from './state-document.js';
@@ -237,10 +237,21 @@ async function readModifyWriteStateMd(projectDir, modifier, workstream, options 
         // syncStateFrontmatter rebuilds frontmatter from the modified body + disk.
         const preFm = extractFrontmatter(content);
         const body = stripFrontmatter(content);
-        const modified = await modifier(body);
+        // Field writers run over the body with fenced code blocks hidden, so a fenced
+        // example of a field is never the line that gets rewritten (#5460). If the
+        // blocks cannot be restored the write is refused.
+        const fenceMask = options.maskFences ? maskFences(body) : null;
+        let modified = await modifier(fenceMask ? fenceMask.masked : body);
         // Nothing parsed: leave the file exactly as it was found on disk.
         if (modified === null)
             return content;
+        if (fenceMask) {
+            const restored = fenceMask.restore(modified);
+            if (restored === null) {
+                throw new GSDError('fenced code blocks could not be restored after the edit; refusing to write STATE.md', ErrorClassification.Validation);
+            }
+            modified = restored;
+        }
         let synced = await syncStateFrontmatter(modified, projectDir, workstream, {
             preserveExistingProgress: options.preserveExistingProgress,
         });
@@ -322,6 +333,7 @@ export const stateUpdate = async (args, projectDir, workstream) => {
     }, workstream, {
         resync: shouldResync,
         preserveExistingProgress: !shouldResync,
+        maskFences: true,
     });
     return { data: { updated } };
 };
@@ -375,6 +387,7 @@ export const statePatch = async (args, projectDir, workstream) => {
     }, workstream, {
         resync: shouldResync,
         preserveExistingProgress: !shouldResync,
+        maskFences: true,
     });
     return { data: { updated, failed } };
 };
@@ -516,7 +529,9 @@ export const stateBeginPhase = async (args, projectDir, workstream) => {
         // next heading, so a wrapped old value is replaced whole and no stale
         // continuation line is left behind.
         const focusLabel = phaseName ? `Phase ${phaseNumber}: ${phaseName}` : `Phase ${phaseNumber}`;
-        const focusPattern = /(\*\*Current focus:\*\*[ \t]*)([^\n]*(?:\n(?![ \t]*(?:\n|$|\*\*|#))[^\n]*)*)/i;
+        // U+2028 / U+2029 are line starts to the `m`-flag readers, so they end a line
+        // here exactly as \n does (#5460). Each is one UTF-16 unit, like \n.
+        const focusPattern = /(\*\*Current focus:\*\*[ \t]*)([^\n\u2028\u2029]*(?:[\n\u2028\u2029](?![ \t]*(?:[\n\u2028\u2029]|$|\*\*|#))[^\n\u2028\u2029]*)*)/i;
         if (focusPattern.test(content)) {
             content = content.replace(focusPattern, (_match, prefix) => `${prefix}${focusLabel}`);
             updated.push('Current focus');
@@ -553,7 +568,7 @@ export const stateBeginPhase = async (args, projectDir, workstream) => {
             updated.push('Current Position');
         }
         return content;
-    }, workstream);
+    }, workstream, { maskFences: true });
     return {
         data: {
             updated,
@@ -646,7 +661,7 @@ export const stateAdvancePlan = async (_args, projectDir, workstream) => {
         });
         result = { advanced: true, previous_plan: currentPlan, current_plan: newPlan, total_plans: totalPlans };
         return content;
-    }, workstream);
+    }, workstream, { maskFences: true });
     return { data: result };
 };
 /**

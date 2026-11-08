@@ -373,6 +373,7 @@ __export(helpers_exports, {
   findProjectRoot: () => findProjectRoot,
   getRuntimeConfigDir: () => getRuntimeConfigDir,
   maskFencedBlocks: () => maskFencedBlocks,
+  maskFences: () => maskFences,
   normalizeMd: () => normalizeMd,
   normalizePhaseName: () => normalizePhaseName,
   phaseChecklistBullet: () => phaseChecklistBullet,
@@ -572,6 +573,54 @@ function planRowPattern(planId, opts = {}) {
 }
 function phaseChecklistBullet(phaseSource, anyState = false) {
   return new RegExp(`^([ \\t]*-[ \\t]*\\[)${anyState ? "[ x]" : " "}(\\][ \\t]*(?:\\*\\*|__)?[ \\t]*Phase[ \\t]+${phaseSource}(?=[:\\s]|$)[^\\n]*)`, "im");
+}
+function maskFences(content) {
+  const identity = { masked: content, restore: (edited) => edited };
+  if (typeof content !== "string" || content.length === 0)
+    return identity;
+  const lines = content.split("\n");
+  const isFence = (line) => {
+    const t = line.trimStart();
+    return t.startsWith("```") || t.startsWith("~~~");
+  };
+  let nonce = 0;
+  while (content.includes(`<!-- gsd-masked-fence-${nonce}-`))
+    nonce += 1;
+  const placeholder = (i3) => `<!-- gsd-masked-fence-${nonce}-${i3} -->`;
+  const kept = [];
+  const originals = [];
+  for (let i3 = 0; i3 < lines.length; i3++) {
+    if (!isFence(lines[i3])) {
+      kept.push(lines[i3]);
+      continue;
+    }
+    let end = i3 + 1;
+    while (end < lines.length && !isFence(lines[end]))
+      end++;
+    if (end >= lines.length)
+      end = lines.length - 1;
+    originals.push(lines.slice(i3, end + 1).join("\n"));
+    kept.push(placeholder(originals.length - 1));
+    i3 = end;
+  }
+  if (originals.length === 0)
+    return identity;
+  return {
+    masked: kept.join("\n"),
+    restore(edited) {
+      if (typeof edited !== "string")
+        return null;
+      let restored = edited;
+      for (let i3 = 0; i3 < originals.length; i3++) {
+        const marker = placeholder(i3);
+        const at = restored.indexOf(marker);
+        if (at === -1 || restored.indexOf(marker, at + marker.length) !== -1)
+          return null;
+        restored = restored.slice(0, at) + originals[i3] + restored.slice(at + marker.length);
+      }
+      return restored;
+    }
+  };
 }
 function extractPhaseToken(dirName) {
   const codePrefixed = dirName.match(/^([A-Z]{1,6}-\d+[A-Z]?(?:\.\d+)*)(?:-|$)/i);
@@ -9654,9 +9703,17 @@ async function readModifyWriteStateMd(projectDir, modifier, workstream, options 
     }
     const preFm = extractFrontmatter2(content);
     const body = stripFrontmatter(content);
-    const modified = await modifier(body);
+    const fenceMask = options.maskFences ? maskFences(body) : null;
+    let modified = await modifier(fenceMask ? fenceMask.masked : body);
     if (modified === null)
       return content;
+    if (fenceMask) {
+      const restored = fenceMask.restore(modified);
+      if (restored === null) {
+        throw new GSDError("fenced code blocks could not be restored after the edit; refusing to write STATE.md", ErrorClassification.Validation);
+      }
+      modified = restored;
+    }
     let synced = await syncStateFrontmatter(modified, projectDir, workstream, {
       preserveExistingProgress: options.preserveExistingProgress
     });
@@ -9717,7 +9774,8 @@ var stateUpdate = async (args, projectDir, workstream) => {
     return content;
   }, workstream, {
     resync: shouldResync,
-    preserveExistingProgress: !shouldResync
+    preserveExistingProgress: !shouldResync,
+    maskFences: true
   });
   return { data: { updated } };
 };
@@ -9758,7 +9816,8 @@ var statePatch = async (args, projectDir, workstream) => {
     return content;
   }, workstream, {
     resync: shouldResync,
-    preserveExistingProgress: !shouldResync
+    preserveExistingProgress: !shouldResync,
+    maskFences: true
   });
   return { data: { updated, failed } };
 };
@@ -9867,7 +9926,7 @@ var stateBeginPhase = async (args, projectDir, workstream) => {
       }
     }
     const focusLabel = phaseName ? `Phase ${phaseNumber}: ${phaseName}` : `Phase ${phaseNumber}`;
-    const focusPattern = /(\*\*Current focus:\*\*[ \t]*)([^\n]*(?:\n(?![ \t]*(?:\n|$|\*\*|#))[^\n]*)*)/i;
+    const focusPattern = /(\*\*Current focus:\*\*[ \t]*)([^\n\u2028\u2029]*(?:[\n\u2028\u2029](?![ \t]*(?:[\n\u2028\u2029]|$|\*\*|#))[^\n\u2028\u2029]*)*)/i;
     if (focusPattern.test(content)) {
       content = content.replace(focusPattern, (_match, prefix) => `${prefix}${focusLabel}`);
       updated.push("Current focus");
@@ -9902,7 +9961,7 @@ ${newPlan}`);
       updated.push("Current Position");
     }
     return content;
-  }, workstream);
+  }, workstream, { maskFences: true });
   return {
     data: {
       updated,
@@ -9974,7 +10033,7 @@ var stateAdvancePlan = async (_args, projectDir, workstream) => {
     });
     result = { advanced: true, previous_plan: currentPlan, current_plan: newPlan, total_plans: totalPlans };
     return content;
-  }, workstream);
+  }, workstream, { maskFences: true });
   return { data: result };
 };
 var stateRecordMetric = async (args, projectDir, workstream) => {
@@ -14137,6 +14196,81 @@ function replaceFieldInCurrentPosition(content, primary, fallback, value) {
   }
   return stateReplaceFieldWithFallback(content, primary, fallback, value);
 }
+function normalizeMilestoneToken(value) {
+  if (typeof value !== "string" && typeof value !== "number")
+    return "";
+  const unlinked = String(value).trim().replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
+  const first = unlinked.split(/\s+/)[0] ?? "";
+  return first.replace(/^[*_`]+|[*_`:,;]+$/g, "").replace(/^v/i, "").toLowerCase();
+}
+function splitTableCells(line) {
+  const trimmed = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+  return trimmed.split("|").map((c) => c.trim());
+}
+function locateProgressTable(content) {
+  const lines = content.split("\n");
+  for (let i3 = 0; i3 < lines.length; i3++) {
+    if (!lines[i3].trim().startsWith("|"))
+      continue;
+    const header = splitTableCells(lines[i3]);
+    const lower = header.map((h) => h.toLowerCase());
+    const plansIdx = lower.findIndex((h) => /^plans/.test(h));
+    if (lower[0] !== "phase" || plansIdx < 0 || !lower.includes("status") || !lower.includes("completed"))
+      continue;
+    const columns = header.map((h, idx) => idx === plansIdx ? "Plans" : h);
+    const rows = [];
+    let j = i3 + 1;
+    if (j < lines.length && /^\|?[\s:|-]+\|?$/.test(lines[j].trim()))
+      j++;
+    for (; j < lines.length && lines[j].trim().startsWith("|"); j++) {
+      const cells = splitTableCells(lines[j]);
+      const row = {};
+      columns.forEach((c, idx) => {
+        row[c] = cells[idx] ?? "";
+      });
+      rows.push(row);
+    }
+    return { columns, rows };
+  }
+  return null;
+}
+var COMPLETE_CELL = /^\W*complete\W*$/i;
+function tableRowsForMilestone(table, milestone) {
+  const want = normalizeMilestoneToken(milestone);
+  return want !== "" && table.columns.includes("Milestone") ? table.rows.filter((r3) => normalizeMilestoneToken(r3["Milestone"]) === want) : table.rows;
+}
+function deriveProgressFromRoadmap(scope, milestone) {
+  const table = locateProgressTable(scope);
+  if (!table)
+    return { completedPhases: null, totalPhases: null, totalPlans: null };
+  const scoped = tableRowsForMilestone(table, milestone);
+  const dataRows = scoped.filter((r3) => /^\d/.test((r3["Phase"] ?? "").trim()));
+  const completed = dataRows.filter((r3) => COMPLETE_CELL.test((r3["Status"] ?? "").trim())).length;
+  let plans = 0;
+  for (const r3 of dataRows) {
+    const m3 = /(\d+)\s*\/\s*(\d+)/.exec(r3["Plans"] ?? "");
+    if (m3)
+      plans += parseInt(m3[2], 10);
+  }
+  return {
+    completedPhases: completed > 0 ? completed : null,
+    totalPhases: dataRows.length > 0 ? dataRows.length : null,
+    totalPlans: plans > 0 ? plans : null
+  };
+}
+function isStatePastPhase(rawState, phaseNum) {
+  const fmMatch = rawState.match(/^(---\r?\n[\s\S]*?\r?\n---)\s*/);
+  const frontmatter = fmMatch ? fmMatch[1] : "";
+  const body = fmMatch ? rawState.slice(fmMatch[0].length) : rawState;
+  let raw = frontmatter.match(/^current_phase:[ \t]*(.+)$/m)?.[1]?.trim().replace(/^["']|["']$/g, "") ?? null;
+  if (raw === null || raw === "") {
+    raw = stateExtractField(body, "Current Phase") || stateExtractField(body, "Phase") || null;
+  }
+  const m3 = raw === null ? null : /^\s*(?:phase\s+)?(\d+(?:\.\d+)*)/i.exec(raw);
+  if (!m3)
+    return false;
+  return comparePhaseNum(m3[1], phaseNum) > 0;
+}
 var phaseComplete = async (args, projectDir, workstream) => {
   const phaseNum = args[0];
   if (!phaseNum) {
@@ -14186,6 +14320,31 @@ var phaseComplete = async (args, projectDir, workstream) => {
     } catch {
     }
   }
+  let stateMilestone = null;
+  if (existsSync19(paths.state)) {
+    try {
+      const stateRawForMilestone = await readFile25(paths.state, "utf-8");
+      stateMilestone = stateRawForMilestone.match(/^milestone:[ \t]*(.+)$/m)?.[1]?.trim().replace(/^["']|["']$/g, "") ?? null;
+    } catch {
+    }
+  }
+  let phaseWasAlreadyComplete = false;
+  if (existsSync19(paths.roadmap)) {
+    try {
+      const originalRoadmap = await readFile25(paths.roadmap, "utf-8");
+      const originalScope = await extractCurrentMilestone(originalRoadmap, projectDir, workstream);
+      const phaseEsc = escapeRegex2(phaseNum);
+      phaseWasAlreadyComplete = new RegExp(`^[ \\t]*-[ \\t]*\\[[xX]\\][ \\t]*(?:\\*\\*|__)?[ \\t]*Phase[ \\t]+${phaseEsc}(?=[:\\s]|$)`, "im").test(originalScope);
+      if (!phaseWasAlreadyComplete) {
+        const table = locateProgressTable(originalScope) ?? locateProgressTable(stripShippedMilestones(originalRoadmap));
+        if (table) {
+          const phaseCell = new RegExp(`^${phaseEsc}\\.?$`);
+          phaseWasAlreadyComplete = tableRowsForMilestone(table, stateMilestone).some((r3) => phaseCell.test((r3["Phase"] ?? "").trim()) && COMPLETE_CELL.test((r3["Status"] ?? "").trim()));
+        }
+      }
+    } catch {
+    }
+  }
   if (existsSync19(paths.roadmap)) {
     await readModifyWriteRoadmapMd(projectDir, async (roadmapContent) => {
       const phaseEscaped = escapeRegex2(phaseNum);
@@ -14194,15 +14353,19 @@ var phaseComplete = async (args, projectDir, workstream) => {
         const tableRowPattern = new RegExp(`^(\\|\\s*${phaseEscaped}\\.?\\s[^|]*(?:\\|[^\\n]*))$`, "im");
         roadmapContent2 = roadmapContent2.replace(tableRowPattern, (fullRow) => {
           const cells = fullRow.split("|").slice(1, -1);
-          if (cells.length === 5) {
-            cells[2] = ` ${summaryCount}/${planCount} `;
-            cells[3] = " Complete    ";
-            cells[4] = ` ${today} `;
-          } else if (cells.length === 4) {
-            cells[1] = ` ${summaryCount}/${planCount} `;
-            cells[2] = " Complete    ";
-            cells[3] = ` ${today} `;
-          }
+          const apply = (plansIdx, statusIdx, dateIdx) => {
+            const wasComplete = COMPLETE_CELL.test(cells[statusIdx].trim());
+            cells[plansIdx] = ` ${summaryCount}/${planCount} `;
+            if (!wasComplete)
+              cells[statusIdx] = " Complete    ";
+            if (!(wasComplete && /^\d{4}-\d{2}-\d{2}$/.test(cells[dateIdx].trim()))) {
+              cells[dateIdx] = ` ${today} `;
+            }
+          };
+          if (cells.length === 5)
+            apply(2, 3, 4);
+          else if (cells.length === 4)
+            apply(1, 2, 3);
           return "|" + cells.join("|") + "|";
         });
         const planCountPattern = new RegExp(`(#{2,4}\\s*Phase\\s+${phaseEscaped}(?:(?!\\n#{2,4})[\\s\\S])*?\\*\\*Plans:\\*\\*[ \\t]*)[^\\n]+`, "i");
@@ -14337,107 +14500,98 @@ var phaseComplete = async (args, projectDir, workstream) => {
     const lockPath = await acquireStateLock(paths.state);
     try {
       const rawState = await readFile25(paths.state, "utf-8");
-      const fmMatch = rawState.match(/^(---\r?\n[\s\S]*?\r?\n---)\s*/);
-      let frontmatter = fmMatch ? fmMatch[1] : "";
-      let body = fmMatch ? rawState.slice(fmMatch[0].length) : rawState;
-      const phaseValue = nextPhaseNum || phaseNum;
-      const existingPhaseField = stateExtractField(body, "Current Phase") || stateExtractField(body, "Phase");
-      let newPhaseValue = String(phaseValue);
-      if (existingPhaseField) {
-        const totalMatch = existingPhaseField.match(/of\s+(\d+)/);
-        const nameMatch = existingPhaseField.match(/\(([^)]+)\)/);
-        if (totalMatch) {
-          const total = totalMatch[1];
-          const nameStr = nextPhaseName ? ` (${nextPhaseName.replace(/-/g, " ")})` : nameMatch ? ` (${nameMatch[1]})` : "";
-          newPhaseValue = `${phaseValue} of ${total}${nameStr}`;
-        }
-      }
-      body = stateReplaceFieldWithFallback(body, "Current Phase", "Phase", newPhaseValue);
-      body = replaceFieldInCurrentPosition(body, "Status", null, nextStatus);
-      body = replaceFieldInCurrentPosition(body, "Current Plan", "Plan", nextPlanValue);
-      body = stateReplaceFieldWithFallback(body, "Last Activity", "Last activity", today);
-      body = updatePerformanceMetricsSection(body, phaseNum, planCount, summaryCount);
-      let derivedCompletedPhases = null;
-      let derivedTotalPhases = null;
-      let derivedTotalPlans = null;
-      if (existsSync19(paths.roadmap)) {
-        try {
-          const freshRoadmap = await readFile25(paths.roadmap, "utf-8");
-          const tableCompletePattern = /\|\s*\d+[A-Z]?\S*\s*\|[^|]*\|\s*Complete\s*\|/gi;
-          const completeMatches = freshRoadmap.match(tableCompletePattern);
-          derivedCompletedPhases = completeMatches ? completeMatches.length : null;
-          const progressTableMatch = freshRoadmap.match(/\|\s*Phase\s*\|\s*Plans\s*\|\s*Status\s*\|\s*Completed\s*\|(.*\n)*?(?:\n|$)/i);
-          if (progressTableMatch) {
-            const tableText = progressTableMatch[0];
-            const dataRowPattern = /^\|\s*\d+[A-Z]?\S*\s*\|/gm;
-            const dataRows = tableText.match(dataRowPattern);
-            derivedTotalPhases = dataRows ? dataRows.length : null;
+      const stateAlreadyPast = phaseWasAlreadyComplete && isStatePastPhase(rawState, phaseNum);
+      if (!stateAlreadyPast) {
+        const fmMatch = rawState.match(/^(---\r?\n[\s\S]*?\r?\n---)\s*/);
+        let frontmatter = fmMatch ? fmMatch[1] : "";
+        let body = fmMatch ? rawState.slice(fmMatch[0].length) : rawState;
+        const phaseValue = nextPhaseNum || phaseNum;
+        const existingPhaseField = stateExtractField(body, "Current Phase") || stateExtractField(body, "Phase");
+        let newPhaseValue = String(phaseValue);
+        if (existingPhaseField) {
+          const totalMatch = existingPhaseField.match(/of\s+(\d+)/);
+          const nameMatch = existingPhaseField.match(/\(([^)]+)\)/);
+          if (totalMatch) {
+            const total = totalMatch[1];
+            const nameStr = nextPhaseName ? ` (${nextPhaseName.replace(/-/g, " ")})` : nameMatch ? ` (${nameMatch[1]})` : "";
+            newPhaseValue = `${phaseValue} of ${total}${nameStr}`;
           }
-          let totalPlansSum = 0;
-          const planCellPattern = /\|\s*\d+[A-Z]?\S*\s*\|\s*(\d+)\/(\d+)\s*\|/gi;
-          let pm;
-          while ((pm = planCellPattern.exec(freshRoadmap)) !== null) {
-            totalPlansSum += parseInt(pm[2], 10);
-          }
-          if (totalPlansSum > 0)
-            derivedTotalPlans = totalPlansSum;
-        } catch {
         }
-      }
-      let derivedCompletedPlans = null;
-      try {
-        const phaseEntries = await readdir13(paths.phases, { withFileTypes: true });
-        let summaryTotal = 0;
-        for (const entry of phaseEntries) {
-          if (!entry.isDirectory())
-            continue;
+        body = stateReplaceFieldWithFallback(body, "Current Phase", "Phase", newPhaseValue);
+        body = replaceFieldInCurrentPosition(body, "Status", null, nextStatus);
+        body = replaceFieldInCurrentPosition(body, "Current Plan", "Plan", nextPlanValue);
+        body = stateReplaceFieldWithFallback(body, "Last Activity", "Last activity", today);
+        body = updatePerformanceMetricsSection(body, phaseNum, planCount, summaryCount);
+        let derivedCompletedPhases = null;
+        let derivedTotalPhases = null;
+        let derivedTotalPlans = null;
+        if (existsSync19(paths.roadmap)) {
           try {
-            const files = await readdir13(join26(paths.phases, entry.name));
-            summaryTotal += files.filter((f) => f.endsWith("-SUMMARY.md") || f === "SUMMARY.md").length;
+            const freshRoadmap = await readFile25(paths.roadmap, "utf-8");
+            const currentScope = await extractCurrentMilestone(freshRoadmap, projectDir, workstream);
+            const progressScope = locateProgressTable(currentScope) ? currentScope : stripShippedMilestones(freshRoadmap);
+            const derived = deriveProgressFromRoadmap(progressScope, stateMilestone);
+            derivedCompletedPhases = derived.completedPhases;
+            derivedTotalPhases = derived.totalPhases;
+            derivedTotalPlans = derived.totalPlans;
           } catch {
           }
         }
-        derivedCompletedPlans = summaryTotal;
-      } catch {
-      }
-      if (derivedCompletedPhases !== null && frontmatter.includes("completed_phases:")) {
-        frontmatter = frontmatter.replace(/completed_phases:\s*\d+/, `completed_phases: ${derivedCompletedPhases}`);
-      }
-      if (derivedTotalPhases !== null && frontmatter.includes("total_phases:")) {
-        frontmatter = frontmatter.replace(/total_phases:\s*\d+/, `total_phases: ${derivedTotalPhases}`);
-      }
-      if (derivedTotalPlans !== null && frontmatter.includes("total_plans:")) {
-        frontmatter = frontmatter.replace(/total_plans:\s*\d+/, `total_plans: ${derivedTotalPlans}`);
-      }
-      if (derivedCompletedPlans !== null && frontmatter.includes("completed_plans:")) {
-        frontmatter = frontmatter.replace(/completed_plans:\s*\d+/, `completed_plans: ${derivedCompletedPlans}`);
-      }
-      const effectiveCompleted = derivedCompletedPhases ?? parseInt(frontmatter.match(/completed_phases:\s*(\d+)/)?.[1] ?? "0", 10);
-      const effectiveTotal = derivedTotalPhases ?? parseInt(frontmatter.match(/total_phases:\s*(\d+)/)?.[1] ?? "0", 10);
-      if (effectiveTotal > 0 && frontmatter.includes("percent:")) {
-        const newPercent = Math.round(effectiveCompleted / effectiveTotal * 100);
-        frontmatter = frontmatter.replace(/(percent:\s*)\d+/, `$1${newPercent}`);
-      }
-      const nowIso = (/* @__PURE__ */ new Date()).toISOString();
-      if (frontmatter.includes("last_updated:")) {
-        frontmatter = frontmatter.replace(/last_updated:\s*\S+/, `last_updated: ${nowIso}`);
-      }
-      const stoppedAtValue = isLastPhase ? `Milestone complete (Phase ${phaseNum} was final phase)` : `Phase ${phaseNum} complete (${summaryCount}/${planCount}) \u2014 ready to discuss Phase ${nextPhaseNum}`;
-      if (frontmatter.includes("stopped_at:")) {
-        frontmatter = frontmatter.replace(/stopped_at:\s*.+/, `stopped_at: ${stoppedAtValue}`);
-      } else {
-        frontmatter = frontmatter.replace(/(---\s*)$/, `stopped_at: ${stoppedAtValue}
+        let derivedCompletedPlans = null;
+        try {
+          const phaseEntries = await readdir13(paths.phases, { withFileTypes: true });
+          let summaryTotal = 0;
+          for (const entry of phaseEntries) {
+            if (!entry.isDirectory())
+              continue;
+            try {
+              const files = await readdir13(join26(paths.phases, entry.name));
+              summaryTotal += files.filter((f) => f.endsWith("-SUMMARY.md") || f === "SUMMARY.md").length;
+            } catch {
+            }
+          }
+          derivedCompletedPlans = summaryTotal;
+        } catch {
+        }
+        if (derivedCompletedPhases !== null && frontmatter.includes("completed_phases:")) {
+          frontmatter = frontmatter.replace(/completed_phases:\s*\d+/, `completed_phases: ${derivedCompletedPhases}`);
+        }
+        if (derivedTotalPhases !== null && frontmatter.includes("total_phases:")) {
+          frontmatter = frontmatter.replace(/total_phases:\s*\d+/, `total_phases: ${derivedTotalPhases}`);
+        }
+        if (derivedTotalPlans !== null && frontmatter.includes("total_plans:")) {
+          frontmatter = frontmatter.replace(/total_plans:\s*\d+/, `total_plans: ${derivedTotalPlans}`);
+        }
+        if (derivedCompletedPlans !== null && frontmatter.includes("completed_plans:")) {
+          frontmatter = frontmatter.replace(/completed_plans:\s*\d+/, `completed_plans: ${derivedCompletedPlans}`);
+        }
+        const effectiveCompleted = derivedCompletedPhases ?? parseInt(frontmatter.match(/completed_phases:\s*(\d+)/)?.[1] ?? "0", 10);
+        const effectiveTotal = derivedTotalPhases ?? parseInt(frontmatter.match(/total_phases:\s*(\d+)/)?.[1] ?? "0", 10);
+        if (effectiveTotal > 0 && frontmatter.includes("percent:")) {
+          const newPercent = Math.round(effectiveCompleted / effectiveTotal * 100);
+          frontmatter = frontmatter.replace(/(percent:\s*)\d+/, `$1${newPercent}`);
+        }
+        const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+        if (frontmatter.includes("last_updated:")) {
+          frontmatter = frontmatter.replace(/last_updated:\s*\S+/, `last_updated: ${nowIso}`);
+        }
+        const stoppedAtValue = isLastPhase ? `Milestone complete (Phase ${phaseNum} was final phase)` : `Phase ${phaseNum} complete (${summaryCount}/${planCount}) \u2014 ready to discuss Phase ${nextPhaseNum}`;
+        if (frontmatter.includes("stopped_at:")) {
+          frontmatter = frontmatter.replace(/stopped_at:\s*.+/, `stopped_at: ${stoppedAtValue}`);
+        } else {
+          frontmatter = frontmatter.replace(/(---\s*)$/, `stopped_at: ${stoppedAtValue}
 $1`);
+        }
+        const focusValue = isLastPhase ? "Milestone complete" : nextPhaseName ? `Phase ${nextPhaseNum} \u2014 ${nextPhaseName.replace(/-/g, " ")}` : `Phase ${nextPhaseNum}`;
+        const focusPattern = /(\*\*Current focus:\*\*\s*).*/i;
+        if (focusPattern.test(body)) {
+          body = body.replace(focusPattern, (_m, prefix) => `${prefix}${focusValue}`);
+        }
+        frontmatter = frontmatter.replace(/status:\s*.+/, `status: ${isLastPhase ? "milestone_complete" : "ready_to_plan"}`);
+        const stateContent = frontmatter + "\n\n" + body;
+        await writeFile8(paths.state, stateContent, "utf-8");
+        stateUpdated = true;
       }
-      const focusValue = isLastPhase ? "Milestone complete" : nextPhaseName ? `Phase ${nextPhaseNum} \u2014 ${nextPhaseName.replace(/-/g, " ")}` : `Phase ${nextPhaseNum}`;
-      const focusPattern = /(\*\*Current focus:\*\*\s*).*/i;
-      if (focusPattern.test(body)) {
-        body = body.replace(focusPattern, (_m, prefix) => `${prefix}${focusValue}`);
-      }
-      frontmatter = frontmatter.replace(/status:\s*.+/, `status: ${isLastPhase ? "milestone_complete" : "ready_to_plan"}`);
-      const stateContent = frontmatter + "\n\n" + body;
-      await writeFile8(paths.state, stateContent, "utf-8");
-      stateUpdated = true;
     } finally {
       await releaseStateLock(lockPath);
     }

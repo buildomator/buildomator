@@ -726,6 +726,44 @@ Progress: [..........] 0%
     const content = await readFile(join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
     expect(content).toContain('Plan: 2 of 3');
   });
+
+  it('writes the live lines and leaves a fenced example byte-identical (#5460)', async () => {
+    const { stateBeginPhase } = await import('./state-mutation.js');
+    const fence = '```';
+    const example = [
+      'Status: Not started',
+      'Phase: 9 (Example) -- READY',
+      'Plan: 9 of 9',
+      'Last activity: 2020-01-01 -- example',
+      '**Current focus:** Example focus',
+    ].join('\n');
+    await setupTestProject(tmpDir, [
+      '# Project State', '', fence, example, fence, '',
+      '**Current focus:** Phase 2: Old', '', '## Current Position', '',
+      'Phase: 2 (Old) -- READY', 'Plan: 1 of 1', 'Status: Ready to execute',
+      'Last activity: 2024-01-01 -- old', '',
+    ].join('\n'));
+
+    await stateBeginPhase(['--phase', '3', '--name', 'Build', '--plans', '2'], tmpDir);
+
+    const content = await readFile(join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
+    expect(content).toContain(`${fence}\n${example}\n${fence}`);
+    expect(content).toMatch(/^\*\*Current focus:\*\* Phase 3: Build$/m);
+    expect(content).toMatch(/^Status: Executing Phase 3$/m);
+    expect(content).toMatch(/^Plan: 1 of 2$/m);
+  });
+
+  it('keeps the next field after a U+2028 inside a wrapped Current focus value (#5460)', async () => {
+    const { stateBeginPhase } = await import('./state-mutation.js');
+    await setupTestProject(tmpDir,
+      '# State\n\n**Current focus:** Phase 2: wrapped\u2028**Stopped at:** x\n\n## Current Position\n\nStatus: Ready\n');
+
+    await stateBeginPhase(['--phase', '3', '--name', 'Build', '--plans', '2'], tmpDir);
+
+    const content = await readFile(join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
+    expect(content).toContain('**Stopped at:** x');
+    expect(content).toContain('**Current focus:** Phase 3: Build');
+  });
 });
 
 // ─── stateAdvancePlan ───────────────────────────────────────────────────────

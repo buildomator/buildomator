@@ -893,6 +893,59 @@ function maskFencedBlocks(content) {
 }
 
 /**
+ * Hide every fenced code block from a line-oriented edit (#5460). Writers that
+ * locate a field with a `^Field:.*$`-style pattern match a fenced EXAMPLE of the
+ * field as readily as the live line, so the example got the new value and the
+ * live line stayed stale. Each block (fence lines included, same fence grammar
+ * as maskFencedBlocks) is swapped for one placeholder line; `restore` splices the
+ * blocks back byte for byte. `restore` returns null when an edit lost or
+ * duplicated a placeholder, so the caller can refuse to write instead of
+ * emitting a document with a block missing. An unterminated fence masks to the
+ * end of the content. Content without a fence is returned as given.
+ *
+ * @param {string} content
+ * @returns {{ masked: string, restore: (edited: string) => (string|null) }}
+ */
+function maskFences(content) {
+  const identity = { masked: content, restore: (edited) => edited };
+  if (typeof content !== 'string' || content.length === 0) return identity;
+  const lines = content.split('\n');
+  const isFence = (line) => {
+    const t = line.trimStart();
+    return t.startsWith('```') || t.startsWith('~~~');
+  };
+  let nonce = 0;
+  while (content.includes(`<!-- gsd-masked-fence-${nonce}-`)) nonce += 1;
+  const placeholder = (i) => `<!-- gsd-masked-fence-${nonce}-${i} -->`;
+  const kept = [];
+  const originals = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (!isFence(lines[i])) { kept.push(lines[i]); continue; }
+    let end = i + 1;
+    while (end < lines.length && !isFence(lines[end])) end++;
+    if (end >= lines.length) end = lines.length - 1;
+    originals.push(lines.slice(i, end + 1).join('\n'));
+    kept.push(placeholder(originals.length - 1));
+    i = end;
+  }
+  if (originals.length === 0) return identity;
+  return {
+    masked: kept.join('\n'),
+    restore(edited) {
+      if (typeof edited !== 'string') return null;
+      let restored = edited;
+      for (let i = 0; i < originals.length; i++) {
+        const marker = placeholder(i);
+        const at = restored.indexOf(marker);
+        if (at === -1 || restored.indexOf(marker, at + marker.length) !== -1) return null;
+        restored = restored.slice(0, at) + originals[i] + restored.slice(at + marker.length);
+      }
+      return restored;
+    },
+  };
+}
+
+/**
  * Extract the phase token from a directory name.
  * Supports: '01-name', '1009A-name', '999.6-name', 'CK-01-name', 'PROJ-42-name'.
  * Returns the token portion (e.g. '01', '1009A', '999.6', 'PROJ-42') or the full name if no separator.
@@ -2268,6 +2321,7 @@ module.exports = {
   phaseMarkdownRegexSourceExact,
   comparePhaseNum,
   maskFencedBlocks,
+  maskFences,
   planRowPattern,
   phaseChecklistBullet,
   editOutsideShippedBlocks,
