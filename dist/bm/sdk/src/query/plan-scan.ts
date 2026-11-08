@@ -106,6 +106,16 @@ export function countMatchedSummaries(planFiles: string[], summaryFiles: string[
 }
 
 /**
+ * Does `summaryFile` pair with ANY of `planFiles`, by the same rule the counts
+ * use? The ROADMAP plan-checkbox writers tick a row only for a summary that
+ * does, never by id prefix (#5542), so a leftover `47-1` summary cannot tick a
+ * row because a live `47-10` plan starts with `47-1`.
+ */
+export function summaryPairsWithAnyPlan(planFiles: string[], summaryFile: string): boolean {
+  return countMatchedSummaries(planFiles, [summaryFile]) > 0;
+}
+
+/**
  * Count summaries that pair with a real plan AND count as complete.
  *
  * Extends countMatchedSummaries with a status read: a matched summary whose

@@ -82,6 +82,56 @@ check('state get reads the real indented row past a prose lookalike', () => {
   }
 });
 
+// ─── #5460: begin-phase writes the live lines, not fenced examples ─────────────
+
+function beginPhase(stateText, phaseArgs) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'state-fence-'));
+  const planning = path.join(dir, '.planning');
+  fs.mkdirSync(path.join(planning, 'phases', '03-build'), { recursive: true });
+  fs.writeFileSync(path.join(planning, 'STATE.md'), stateText, 'utf-8');
+  try {
+    execFileSync(process.execPath, [GSD_TOOLS, 'state', 'begin-phase', ...phaseArgs], { cwd: dir, encoding: 'utf-8' });
+    return fs.readFileSync(path.join(planning, 'STATE.md'), 'utf-8');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+const FENCE = '```';
+const EXAMPLE = ['Status: Not started', 'Phase: 9 (Example) -- READY', 'Plan: 9 of 9', 'Last activity: 2020-01-01 -- example', '**Current focus:** Example focus'].join('\n');
+
+check('#5460 begin-phase rewrites the live lines and leaves a fenced example byte-identical', () => {
+  const state = [
+    '# Project State', '', 'Example of the layout:', '', FENCE, EXAMPLE, FENCE, '',
+    '**Current focus:** Phase 2: Old', '', '## Current Position', '',
+    'Phase: 2 (Old) -- READY', 'Plan: 1 of 1', 'Status: Ready to execute', 'Last activity: 2024-01-01 -- old', '',
+  ].join('\n');
+  const out = beginPhase(state, ['--phase', '3', '--name', 'Build', '--plans', '2']);
+  assert.ok(out.includes(`${FENCE}\n${EXAMPLE}\n${FENCE}`), 'fenced example untouched');
+  assert.match(out, /^\*\*Current focus:\*\* Phase 3: Build$/m);
+  assert.match(out, /^Phase: 3 \(Build\) . EXECUTING$/m);
+  assert.match(out, /^Plan: 1 of 2$/m);
+  assert.match(out, /^Status: Executing Phase 3$/m);
+  assert.match(out, /^Last activity: \d{4}-\d{2}-\d{2} -- Phase 3 execution started$/m);
+});
+
+check('#5460 a fence opener in a frontmatter block scalar does not swallow the closing ---', () => {
+  const state = [
+    '---', 'note: |', '  ```', 'milestone: v1.0', '---', '', '**Current focus:** Phase 2: Old', '',
+    '## Current Position', '', 'Status: Ready to execute', '',
+  ].join('\n');
+  const out = beginPhase(state, ['--phase', '3', '--name', 'Build', '--plans', '2']);
+  assert.match(out, /^\*\*Current focus:\*\* Phase 3: Build$/m);
+  assert.match(out, /^Status: Executing Phase 3$/m);
+});
+
+check('#5460 a U+2028 inside a wrapped Current focus value keeps the next field', () => {
+  const state = '# State\n\n**Current focus:** Phase 2: wrapped **Stopped at:** x\n\n## Current Position\n\nStatus: Ready\n';
+  const out = beginPhase(state, ['--phase', '3', '--name', 'Build', '--plans', '2']);
+  assert.ok(out.includes('**Stopped at:** x'), 'Stopped at survived: ' + JSON.stringify(out));
+  assert.match(out, /\*\*Current focus:\*\* Phase 3: Build/);
+});
+
 if (failures > 0) {
   console.error(`\n${failures} test(s) failed`);
   process.exit(1);

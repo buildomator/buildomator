@@ -25,6 +25,7 @@ import { checkGates } from './check-gates.js';
 import { checkVerificationStatus } from './check-verification-status.js';
 import { checkShipReady } from './check-ship-ready.js';
 import { agentClassifyFailure } from './agent-failure-classifier.js';
+import { resolvePackageManager } from './normalize-test-command.js';
 export const FOUNDATION_STATIC_CATALOG = [
     ['generate-slug', generateSlug],
     ['current-timestamp', currentTimestamp],
@@ -32,6 +33,7 @@ export const FOUNDATION_STATIC_CATALOG = [
     ['config-get', configGet],
     ['config-path', configPath],
     ['resolve-model', resolveModel],
+    ['resolve-package-manager', resolvePackageManager],
 ];
 export const STATE_SUPPORT_STATIC_CATALOG = [
     ['state-snapshot', stateSnapshot],

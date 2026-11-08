@@ -4,7 +4,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { escapeRegex, loadConfig, getMilestoneInfo, getMilestonePhaseFilter, output, error } = require('./core.cjs');
+const { escapeRegex, loadConfig, getMilestoneInfo, getMilestonePhaseFilter, output, error, maskFences } = require('./core.cjs');
 const { platformWriteSync, platformReadSync, platformEnsureDir } = require('./shell-command-projection.cjs');
 const { planningDir, planningPaths } = require('./planning-workspace.cjs');
 const { extractFrontmatter, reconstructFrontmatter } = require('./frontmatter.cjs');
@@ -168,7 +168,7 @@ function cmdStatePatch(cwd, patches, raw) {
         }
       }
       return content;
-    }, cwd);
+    }, cwd, { maskFences: true });
 
     output(results, raw, results.updated.length > 0 ? 'true' : 'false');
   } catch {
@@ -206,7 +206,7 @@ function cmdStateUpdate(cwd, field, value) {
         return result;
       }
       return content;
-    }, cwd, { resync: shouldResync });
+    }, cwd, { resync: shouldResync, maskFences: true });
     if (updated) {
       output({ updated: true });
     } else {
@@ -321,7 +321,7 @@ function cmdStateAdvancePlan(cwd, raw) {
       result = { advanced: true, previous_plan: currentPlan, current_plan: newPlan, total_plans: totalPlans };
     }
     return content;
-  }, cwd);
+  }, cwd, { maskFences: true });
 
   if (!result || result.error) {
     output({ error: 'Cannot parse Current Plan or Total Plans in Phase from STATE.md' }, raw);
@@ -1046,8 +1046,34 @@ function writeStateMd(statePath, content, cwd) {
  *   must not be touched (no frontmatter sync, no write). The writer also skips
  *   the disk write when the serialized result equals the on-disk bytes.
  */
+/**
+ * Run a body-field `edit` over STATE.md content with fenced code blocks hidden,
+ * then put them back byte for byte (#5460). Only the body is masked: a fence
+ * opener inside a frontmatter block scalar must not swallow the closing `---`.
+ * A null/undefined edit result passes through (nothing parsed, nothing written).
+ * If the blocks cannot be restored after the edit, the write is refused rather
+ * than emitting a document with a block missing.
+ */
+function editStateOutsideFences(content, edit) {
+  const body = stripFrontmatter(content);
+  if (!content.endsWith(body)) return edit(content);
+  const prefix = content.slice(0, content.length - body.length);
+  const mask = maskFences(body);
+  const result = edit(prefix + mask.masked);
+  if (typeof result !== 'string') return result;
+  const restored = mask.restore(result);
+  if (restored === null) {
+    throw new Error('fenced code blocks could not be restored after the edit; refusing to write STATE.md');
+  }
+  return restored;
+}
+
 function readModifyWriteStateMd(statePath, transformFn, cwd, options) {
   const resync = !options || options.resync !== false;
+  if (options && options.maskFences) {
+    const fieldEdit = transformFn;
+    transformFn = (content) => editStateOutsideFences(content, fieldEdit);
+  }
   const lockPath = acquireStateLock(statePath);
   try {
     const content = platformReadSync(statePath) || '';
@@ -1252,7 +1278,9 @@ function cmdStateBeginPhase(cwd, phaseNumber, phaseName, planCount, raw) {
       // the next bold field, or the next heading, so a wrapped old value is
       // replaced whole and no stale continuation line is left behind.
       const focusLabel = phaseName ? `Phase ${phaseNumber}: ${phaseName}` : `Phase ${phaseNumber}`;
-      const focusPattern = /(\*\*Current focus:\*\*[ \t]*)([^\n]*(?:\n(?![ \t]*(?:\n|$|\*\*|#))[^\n]*)*)/i;
+      // U+2028 / U+2029 are line starts to the `m`-flag readers, so they end a
+      // line here exactly as \n does (#5460). Each is one UTF-16 unit, like \n.
+      const focusPattern = /(\*\*Current focus:\*\*[ \t]*)([^\n\u2028\u2029]*(?:[\n\u2028\u2029](?![ \t]*(?:[\n\u2028\u2029]|$|\*\*|#))[^\n\u2028\u2029]*)*)/i;
       if (focusPattern.test(content)) {
         content = content.replace(focusPattern, (_match, prefix) => `${prefix}${focusLabel}`);
         updated.push('Current focus');
@@ -1314,7 +1342,7 @@ function cmdStateBeginPhase(cwd, phaseNumber, phaseName, planCount, raw) {
     }
 
     return content;
-  }, cwd);
+  }, cwd, { maskFences: true });
 
   output({ updated, phase: phaseNumber, phase_name: phaseName || null, plan_count: planCount || null }, raw, updated.length > 0 ? 'true' : 'false');
 }
@@ -1998,7 +2026,7 @@ function cmdStateCompletePhase(cwd, raw, overridePhase) {
     }
 
     return content;
-  }, cwd);
+  }, cwd, { maskFences: true });
 
   output(
     { updated, phase: resolvedPhase },

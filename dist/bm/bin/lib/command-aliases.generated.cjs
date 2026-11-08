@@ -759,6 +759,11 @@ const NON_FAMILY_COMMAND_ALIASES = [
     "mutation": true
   },
   {
+    "canonical": "resolve-package-manager",
+    "aliases": [],
+    "mutation": false
+  },
+  {
     "canonical": "stats.json",
     "aliases": [
       "stats json"

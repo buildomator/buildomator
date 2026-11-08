@@ -2272,3 +2272,157 @@ describe('collectDecimalSuffixesFromDirNames — CR-3267 finding 3: alphanumeric
     expect(result.has(2)).toBe(true);
   });
 });
+
+describe('phaseComplete shipped-block confinement', () => {
+  it('leaves a shipped details block untouched when no milestone resolves', async () => {
+    const { phaseComplete } = await import('./phase-lifecycle.js');
+    const shipped = '<details>\n<summary>v1.0 (shipped)</summary>\n\n- [ ] **Phase 2: Old**\n\n</details>\n';
+    await setupTestProject(tmpDir, {
+      roadmap: `# Roadmap\n\n${shipped}\n## Active\n\n- [ ] **Phase 2: New**\n`,
+      state: '# State\n',
+      phases: ['02-new'],
+    });
+    const pd = join(tmpDir, '.planning', 'phases', '02-new');
+    await writeFile(join(pd, '02-01-PLAN.md'), 'plan', 'utf-8');
+    await writeFile(join(pd, '02-01-SUMMARY.md'), 'summary', 'utf-8');
+    await phaseComplete(['2'], tmpDir);
+    const roadmap = await readFile(join(tmpDir, '.planning', 'ROADMAP.md'), 'utf-8');
+    expect(roadmap).toContain(shipped);
+    expect(roadmap).toMatch(/- \[x\] \*\*Phase 2: New\*\* \(completed/);
+  });
+
+  it('editOutsideShippedBlocks returns the original when a placeholder is lost', async () => {
+    const { editOutsideShippedBlocks } = await import('./phase-roadmap-mutation.js');
+    const doc = 'a<details>b</details>c';
+    expect(editOutsideShippedBlocks(doc, () => 'gone')).toBe(doc);
+    expect(editOutsideShippedBlocks(doc, (x) => `[${x}]`)).toBe(`[${doc}]`);
+  });
+});
+
+// ─── phaseComplete progress scoping and idempotency ──────────────────────
+
+describe('normalizeMilestoneToken', () => {
+  it('compares milestone tokens by identity, not spelling', async () => {
+    const { normalizeMilestoneToken } = await import('./phase-lifecycle.js');
+    expect(normalizeMilestoneToken('v1.1')).toBe('1.1');
+    expect(normalizeMilestoneToken('V1.1')).toBe('1.1');
+    expect(normalizeMilestoneToken(' 1.1 ')).toBe('1.1');
+    expect(normalizeMilestoneToken('**v1.1**')).toBe('1.1');
+    expect(normalizeMilestoneToken('v1.1 (current)')).toBe('1.1');
+    expect(normalizeMilestoneToken('[v1.1](ROADMAP.md#v11)')).toBe('1.1');
+    expect(normalizeMilestoneToken(undefined)).toBe('');
+  });
+});
+
+describe('deriveProgressFromRoadmap', () => {
+  const GROUPED = [
+    '## Progress',
+    '',
+    '| Phase | Milestone | Plans Complete | Status | Completed |',
+    '|-------|-----------|----------------|--------|-----------|',
+    '| 1. Old | v1.0 | 2/2 | Complete | 2026-01-01 |',
+    '| 2. Old | v1.0 | 1/1 | Complete | 2026-01-02 |',
+    '| 3. New | v1.1 | 2/2 | Complete | 2026-02-01 |',
+    '| 4. New | v1.1 | 0/3 | Planned |  |',
+    '',
+  ].join('\n');
+
+  it('counts only the named milestone rows in the 5-column table', async () => {
+    const { deriveProgressFromRoadmap } = await import('./phase-lifecycle.js');
+    expect(deriveProgressFromRoadmap(GROUPED, 'V1.1')).toEqual({ completedPhases: 1, totalPhases: 2, totalPlans: 5 });
+  });
+
+  it('yields nulls when the named milestone matches no row', async () => {
+    const { deriveProgressFromRoadmap } = await import('./phase-lifecycle.js');
+    expect(deriveProgressFromRoadmap(GROUPED, 'v9.9')).toEqual({ completedPhases: null, totalPhases: null, totalPlans: null });
+  });
+
+  it('keeps whole-table counting for a 4-column table', async () => {
+    const { deriveProgressFromRoadmap } = await import('./phase-lifecycle.js');
+    const four = '| Phase | Plans | Status | Completed |\n|---|---|---|---|\n| 1. A | 1/1 | Complete | x |\n| 2. B | 0/2 | Planned |  |\n';
+    expect(deriveProgressFromRoadmap(four, 'v1.1')).toEqual({ completedPhases: 1, totalPhases: 2, totalPlans: 3 });
+  });
+});
+
+describe('phaseComplete shipped milestone and re-run', () => {
+  const ROADMAP = [
+    '# Roadmap',
+    '',
+    '## Current Milestone: v1.1',
+    '',
+    '- [ ] **Phase 3: New**',
+    '- [ ] **Phase 4: Next**',
+    '',
+    '### Phase 3: New',
+    '',
+    '**Plans:** 1 plan',
+    '',
+    '## Progress',
+    '',
+    '| Phase | Milestone | Plans Complete | Status | Completed |',
+    '|-------|-----------|----------------|--------|-----------|',
+    '| 1. Old | v1.0 | 2/2 | Complete | 2026-01-01 |',
+    '| 2. Old | v1.0 | 1/1 | Complete | 2026-01-02 |',
+    '| 3. New | v1.1 | 0/1 | Planned |  |',
+    '| 4. Next | v1.1 | 0/1 | Planned |  |',
+    '',
+  ].join('\n');
+
+  const STATE = [
+    '---',
+    'gsd_state_version: 1.0',
+    'milestone: v1.1',
+    'status: executing',
+    'progress:',
+    '  total_phases: 2',
+    '  completed_phases: 0',
+    '  total_plans: 2',
+    '  completed_plans: 0',
+    '  percent: 0',
+    '---',
+    '',
+    '# Project State',
+    '',
+    '## Current Position',
+    '',
+    'Phase: 3 of 4 (New) -- EXECUTING',
+    'Status: Executing Phase 3',
+    'Last activity: 2026-02-01',
+    '',
+  ].join('\n');
+
+  async function seed(): Promise<void> {
+    await setupTestProject(tmpDir, { roadmap: ROADMAP, state: STATE, phases: ['03-new', '04-next'] });
+    const pd = join(tmpDir, '.planning', 'phases', '03-new');
+    await writeFile(join(pd, '03-01-PLAN.md'), 'plan', 'utf-8');
+    await writeFile(join(pd, '03-01-SUMMARY.md'), 'summary', 'utf-8');
+  }
+
+  it('does not count a shipped milestone Complete rows into completed_phases', async () => {
+    const { phaseComplete } = await import('./phase-lifecycle.js');
+    await seed();
+    await phaseComplete(['3'], tmpDir);
+    const state = await readFile(join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
+    expect(state).toMatch(/completed_phases:\s*1\b/);
+    expect(state).toMatch(/total_phases:\s*2\b/);
+  });
+
+  it('a re-run leaves the Status cell and STATE.md untouched', async () => {
+    const { phaseComplete } = await import('./phase-lifecycle.js');
+    await seed();
+    await phaseComplete(['3'], tmpDir);
+    // STATE moves past phase 3, as the next phase begins.
+    const statePath = join(tmpDir, '.planning', 'STATE.md');
+    const moved = (await readFile(statePath, 'utf-8')).replace(/^Phase: .*$/m, 'Phase: 4 of 4 (Next) -- EXECUTING');
+    await writeFile(statePath, moved, 'utf-8');
+    const roadmapBefore = await readFile(join(tmpDir, '.planning', 'ROADMAP.md'), 'utf-8');
+    const stateBefore = await readFile(statePath, 'utf-8');
+    const row = roadmapBefore.split('\n').find((l) => l.startsWith('| 3. New'))!;
+
+    await phaseComplete(['3'], tmpDir);
+
+    const roadmapAfter = await readFile(join(tmpDir, '.planning', 'ROADMAP.md'), 'utf-8');
+    expect(roadmapAfter.split('\n').find((l) => l.startsWith('| 3. New'))).toBe(row);
+    expect(await readFile(statePath, 'utf-8')).toBe(stateBefore);
+  });
+});

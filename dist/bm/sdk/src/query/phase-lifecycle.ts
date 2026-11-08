@@ -30,11 +30,13 @@ import {
   phaseTokenMatches,
   toPosixPath,
   planningPaths,
+  planRowPattern,
+  phaseChecklistBullet,
 } from './helpers.js';
 import { extractFrontmatter } from './frontmatter.js';
-import { extractCurrentMilestone, phaseEntryInsertOffset, extractPhaseFieldMultiline } from './roadmap.js';
+import { extractCurrentMilestone, currentMilestoneSectionRange, stripShippedMilestones, phaseEntryInsertOffset, extractPhaseFieldMultiline } from './roadmap.js';
 import { determinePhaseStatus } from './progress.js';
-import { scanPhasePlans } from './plan-scan.js';
+import { scanPhasePlans, summaryPairsWithAnyPlan } from './plan-scan.js';
 import { getMilestonePhaseFilter } from './state.js';
 import {
   acquireStateLock,
@@ -67,6 +69,7 @@ import {
 import {
   readModifyWriteRoadmapMd,
   replaceInCurrentMilestone,
+  editOutsideShippedBlocks,
 } from './phase-roadmap-mutation.js';
 
 export { readModifyWriteRoadmapMd, replaceInCurrentMilestone };
@@ -1067,6 +1070,117 @@ function replaceFieldInCurrentPosition(
   return stateReplaceFieldWithFallback(content, primary, fallback, value);
 }
 
+// ─── Progress derivation helpers ──────────────────────────────────────────
+
+/**
+ * A milestone token compared by identity, not spelling: `v1.1`, `V1.1` and
+ * ` 1.1 ` name one milestone, and a hand-decorated Progress cell (`**v1.1**`,
+ * `` `v1.1` ``, `v1.1 (current)`, `[v1.1](ROADMAP.md#v11)`) names its first
+ * whitespace-separated token. Absent or blank values normalize to ''. (#5165)
+ */
+export function normalizeMilestoneToken(value: unknown): string {
+  if (typeof value !== 'string' && typeof value !== 'number') return '';
+  const unlinked = String(value).trim().replace(/\[([^\]]*)\]\([^)]*\)/g, '$1');
+  const first = unlinked.split(/\s+/)[0] ?? '';
+  return first.replace(/^[*_`]+|[*_`:,;]+$/g, '').replace(/^v/i, '').toLowerCase();
+}
+
+interface ProgressTable {
+  columns: string[];
+  rows: Record<string, string>[];
+}
+
+function splitTableCells(line: string): string[] {
+  const trimmed = line.trim().replace(/^\|/, '').replace(/\|$/, '');
+  return trimmed.split('|').map((c) => c.trim());
+}
+
+/**
+ * Find the phase Progress table in ROADMAP content: a pipe table whose header
+ * names Phase, a Plans column, Status and Completed. Both the 4-column form
+ * (Phase | Plans | Status | Completed) and the milestone-grouped 5-column form
+ * (Phase | Milestone | Plans | Status | Completed) are recognized.
+ */
+export function locateProgressTable(content: string): ProgressTable | null {
+  const lines = content.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    if (!lines[i].trim().startsWith('|')) continue;
+    const header = splitTableCells(lines[i]);
+    const lower = header.map((h) => h.toLowerCase());
+    const plansIdx = lower.findIndex((h) => /^plans/.test(h));
+    if (lower[0] !== 'phase' || plansIdx < 0 || !lower.includes('status') || !lower.includes('completed')) continue;
+    const columns = header.map((h, idx) => (idx === plansIdx ? 'Plans' : h));
+    const rows: Record<string, string>[] = [];
+    let j = i + 1;
+    if (j < lines.length && /^\|?[\s:|-]+\|?$/.test(lines[j].trim())) j++;
+    for (; j < lines.length && lines[j].trim().startsWith('|'); j++) {
+      const cells = splitTableCells(lines[j]);
+      const row: Record<string, string> = {};
+      columns.forEach((c, idx) => { row[c] = cells[idx] ?? ''; });
+      rows.push(row);
+    }
+    return { columns, rows };
+  }
+  return null;
+}
+
+const COMPLETE_CELL = /^\W*complete\W*$/i;
+
+function tableRowsForMilestone(table: ProgressTable, milestone: string | null | undefined): Record<string, string>[] {
+  const want = normalizeMilestoneToken(milestone);
+  return want !== '' && table.columns.includes('Milestone')
+    ? table.rows.filter((r) => normalizeMilestoneToken(r['Milestone']) === want)
+    : table.rows;
+}
+
+/**
+ * Derive completed_phases, total_phases and total_plans from the Progress
+ * table. When the table carries a Milestone column and a milestone is named,
+ * only that milestone's rows count; a named milestone that matches no row
+ * yields nulls (nothing countable) rather than a foreign count. (#5165)
+ */
+export function deriveProgressFromRoadmap(
+  scope: string,
+  milestone?: string | null,
+): { completedPhases: number | null; totalPhases: number | null; totalPlans: number | null } {
+  const table = locateProgressTable(scope);
+  if (!table) return { completedPhases: null, totalPhases: null, totalPlans: null };
+  const scoped = tableRowsForMilestone(table, milestone);
+  const dataRows = scoped.filter((r) => /^\d/.test((r['Phase'] ?? '').trim()));
+  const completed = dataRows.filter((r) => COMPLETE_CELL.test((r['Status'] ?? '').trim())).length;
+  let plans = 0;
+  for (const r of dataRows) {
+    const m = /(\d+)\s*\/\s*(\d+)/.exec(r['Plans'] ?? '');
+    if (m) plans += parseInt(m[2], 10);
+  }
+  return {
+    completedPhases: completed > 0 ? completed : null,
+    totalPhases: dataRows.length > 0 ? dataRows.length : null,
+    totalPlans: plans > 0 ? plans : null,
+  };
+}
+
+/**
+ * Is STATE.md already positioned PAST phase `phaseNum`? True when its current
+ * phase (frontmatter `current_phase`, else the body `Current Phase` / `Phase`
+ * field's leading phase token) compares greater than `phaseNum`. Re-completing
+ * a phase STATE has already moved past must not rewind the position. An absent
+ * or unparseable current phase is "not past". (#5165)
+ */
+export function isStatePastPhase(rawState: string, phaseNum: string): boolean {
+  const fmMatch = rawState.match(/^(---\r?\n[\s\S]*?\r?\n---)\s*/);
+  const frontmatter = fmMatch ? fmMatch[1] : '';
+  const body = fmMatch ? rawState.slice(fmMatch[0].length) : rawState;
+  let raw: string | null = frontmatter.match(/^current_phase:[ \t]*(.+)$/m)?.[1]?.trim().replace(/^["']|["']$/g, '') ?? null;
+  if (raw === null || raw === '') {
+    raw = stateExtractField(body, 'Current Phase') || stateExtractField(body, 'Phase') || null;
+  }
+  const m = raw === null ? null : /^\s*(?:phase\s+)?(\d+(?:\.\d+)*)/i.exec(raw);
+  if (!m) return false;
+  return comparePhaseNum(m[1], phaseNum) > 0;
+}
+
+
 /**
  * Query handler for phase.complete.
  *
@@ -1129,58 +1243,104 @@ export const phaseComplete: QueryHandler = async (args, projectDir, workstream) 
     } catch { /* intentionally empty */ }
   }
 
+  // The milestone STATE asserts scopes the Progress-table reads below to that
+  // milestone's rows when the table is milestone-grouped. (#5165)
+  let stateMilestone: string | null = null;
+  if (existsSync(paths.state)) {
+    try {
+      const stateRawForMilestone = await readFile(paths.state, 'utf-8');
+      stateMilestone = stateRawForMilestone.match(/^milestone:[ \t]*(.+)$/m)?.[1]?.trim().replace(/^["']|["']$/g, '') ?? null;
+    } catch { /* intentionally empty */ }
+  }
+
+  // Was the phase ALREADY complete in the ROADMAP this run started from (read
+  // before any mutation below)? Its checklist box is checked, or its
+  // milestone-scoped Progress-table row reads Complete. (#5165)
+  let phaseWasAlreadyComplete = false;
+  if (existsSync(paths.roadmap)) {
+    try {
+      const originalRoadmap = await readFile(paths.roadmap, 'utf-8');
+      const originalScope = await extractCurrentMilestone(originalRoadmap, projectDir, workstream);
+      const phaseEsc = escapeRegex(phaseNum);
+      phaseWasAlreadyComplete = new RegExp(
+        `^[ \\t]*-[ \\t]*\\[[xX]\\][ \\t]*(?:\\*\\*|__)?[ \\t]*Phase[ \\t]+${phaseEsc}(?=[:\\s]|$)`,
+        'im',
+      ).test(originalScope);
+      if (!phaseWasAlreadyComplete) {
+        const table = locateProgressTable(originalScope) ?? locateProgressTable(stripShippedMilestones(originalRoadmap));
+        if (table) {
+          const phaseCell = new RegExp(`^${phaseEsc}\\.?$`);
+          phaseWasAlreadyComplete = tableRowsForMilestone(table, stateMilestone).some((r) =>
+            phaseCell.test((r['Phase'] ?? '').trim()) && COMPLETE_CELL.test((r['Status'] ?? '').trim()));
+        }
+      }
+    } catch { /* intentionally empty */ }
+  }
+
   // Step C: Update ROADMAP.md atomically
   if (existsSync(paths.roadmap)) {
     await readModifyWriteRoadmapMd(projectDir, async (roadmapContent) => {
       const phaseEscaped = escapeRegex(phaseNum);
 
-      // Checkbox: - [ ] Phase N: -> - [x] Phase N: (...completed DATE)
-      const checkboxPattern = new RegExp(
-        `(-\\s*\\[)[ ](\\]\\s*.*Phase\\s+${phaseEscaped}[:\\s][^\\n]*)`,
-        'i',
-      );
-      roadmapContent = replaceInCurrentMilestone(roadmapContent, checkboxPattern, `$1x$2 (completed ${today})`);
+      // With no resolvable active milestone the edits would otherwise land on
+      // the first `Phase N` in document order, which can sit inside a shipped
+      // <details> block. Hide shipped blocks from the edit and restore them
+      // untouched. When the phase only exists inside a <details> block (the
+      // current milestone wrapped in one), edit the whole document as before. (#5543)
+      const mutateRoadmap = (roadmapContent: string): string => {
+        // Checkbox: - [ ] Phase N: -> - [x] Phase N: (...completed DATE)
+        roadmapContent = roadmapContent.replace(phaseChecklistBullet(phaseEscaped), `$1x$2 (completed ${today})`);
 
-      // Progress table: update Status to Complete, add date
-      const tableRowPattern = new RegExp(
-        `^(\\|\\s*${phaseEscaped}\\.?\\s[^|]*(?:\\|[^\\n]*))$`,
-        'im',
-      );
-      roadmapContent = roadmapContent.replace(tableRowPattern, (fullRow) => {
-        const cells = fullRow.split('|').slice(1, -1);
-        if (cells.length === 5) {
-          cells[2] = ` ${summaryCount}/${planCount} `;
-          cells[3] = ' Complete    ';
-          cells[4] = ` ${today} `;
-        } else if (cells.length === 4) {
-          cells[1] = ` ${summaryCount}/${planCount} `;
-          cells[2] = ' Complete    ';
-          cells[3] = ` ${today} `;
-        }
-        return '|' + cells.join('|') + '|';
-      });
+        // Progress table: update Status to Complete, add date
+        const tableRowPattern = new RegExp(
+          `^(\\|\\s*${phaseEscaped}\\.?\\s[^|]*(?:\\|[^\\n]*))$`,
+          'im',
+        );
+        roadmapContent = roadmapContent.replace(tableRowPattern, (fullRow) => {
+          const cells = fullRow.split('|').slice(1, -1);
+          // A Status cell that already reads Complete is left byte-identical, with
+          // a valid completion date, so a re-run does not edit a cell it has no
+          // business editing. (#5165)
+          const apply = (plansIdx: number, statusIdx: number, dateIdx: number) => {
+            const wasComplete = COMPLETE_CELL.test(cells[statusIdx].trim());
+            cells[plansIdx] = ` ${summaryCount}/${planCount} `;
+            if (!wasComplete) cells[statusIdx] = ' Complete    ';
+            if (!(wasComplete && /^\d{4}-\d{2}-\d{2}$/.test(cells[dateIdx].trim()))) {
+              cells[dateIdx] = ` ${today} `;
+            }
+          };
+          if (cells.length === 5) apply(2, 3, 4);
+          else if (cells.length === 4) apply(1, 2, 3);
+          return '|' + cells.join('|') + '|';
+        });
 
-      // Update plan count in phase section
-      const planCountPattern = new RegExp(
-        `(#{2,4}\\s*Phase\\s+${phaseEscaped}(?:(?!\\n#{2,4})[\\s\\S])*?\\*\\*Plans:\\*\\*[ \\t]*)[^\\n]+`,
-        'i',
-      );
-      roadmapContent = replaceInCurrentMilestone(
-        roadmapContent, planCountPattern,
-        `$1${summaryCount}/${planCount} plans complete`,
-      );
-
-      // Mark completed plan checkboxes
-      for (const summaryFile of summaries) {
-        const planId = summaryFile.replace('-SUMMARY.md', '').replace('SUMMARY.md', '');
-        if (!planId) continue;
-        const planEscaped = escapeRegex(planId);
-        const planCheckboxPattern = new RegExp(
-          `(-\\s*\\[) (\\]\\s*(?:\\*\\*)?${planEscaped}(?:\\*\\*)?)`,
+        // Update plan count in phase section
+        const planCountPattern = new RegExp(
+          `(#{2,4}\\s*Phase\\s+${phaseEscaped}(?:(?!\\n#{2,4})[\\s\\S])*?\\*\\*Plans:\\*\\*[ \\t]*)[^\\n]+`,
           'i',
         );
-        roadmapContent = roadmapContent.replace(planCheckboxPattern, '$1x$2');
-      }
+        roadmapContent = replaceInCurrentMilestone(
+          roadmapContent, planCountPattern,
+          `$1${summaryCount}/${planCount} plans complete`,
+        );
+
+        // Mark completed plan checkboxes
+        for (const summaryFile of summaries) {
+          const planId = summaryFile.replace('-SUMMARY.md', '').replace('SUMMARY.md', '');
+          if (!planId) continue;
+          // A summary ticks a row only when it pairs with a live plan (#5542).
+          if (!summaryPairsWithAnyPlan(plans, summaryFile)) continue;
+          roadmapContent = roadmapContent.replace(planRowPattern(planId), '$1x$2');
+        }
+
+        return roadmapContent;
+      };
+      const phaseVisibleOutsideShipped = new RegExp(`Phase\\s+${phaseEscaped}(?=[:\\s]|$)`, 'i')
+        .test(stripShippedMilestones(roadmapContent));
+      const milestoneResolved = (await currentMilestoneSectionRange(roadmapContent, projectDir, workstream)) !== null;
+      roadmapContent = (!milestoneResolved && phaseVisibleOutsideShipped)
+        ? editOutsideShippedBlocks(roadmapContent, mutateRoadmap)
+        : mutateRoadmap(roadmapContent);
 
       // Step D: Update REQUIREMENTS.md
       const reqPath = paths.requirements;
@@ -1366,6 +1526,13 @@ export const phaseComplete: QueryHandler = async (args, projectDir, workstream) 
     try {
       const rawState = await readFile(paths.state, 'utf-8');
 
+      // Re-completing a phase that is already complete in the ROADMAP while STATE
+      // has moved past it would rewind STATE's position, so it is left untouched.
+      // A first-time completion (checkbox ticked by the per-plan updater, STATE
+      // still on this phase) still transitions. (#5165)
+      const stateAlreadyPast = phaseWasAlreadyComplete && isStatePastPhase(rawState, phaseNum);
+      if (!stateAlreadyPast) {
+
       // Split into frontmatter and body to prevent field replacement from
       // matching YAML keys (e.g., `status:` in frontmatter vs `Status:` in body).
       // Pattern 11: Strip frontmatter before modifier (from Phase 11 decisions).
@@ -1414,31 +1581,15 @@ export const phaseComplete: QueryHandler = async (args, projectDir, workstream) 
       if (existsSync(paths.roadmap)) {
         try {
           const freshRoadmap = await readFile(paths.roadmap, 'utf-8');
-          // Count Complete rows in the progress table (Status column = "Complete")
-          const tableCompletePattern = /\|\s*\d+[A-Z]?\S*\s*\|[^|]*\|\s*Complete\s*\|/gi;
-          const completeMatches = freshRoadmap.match(tableCompletePattern);
-          derivedCompletedPhases = completeMatches ? completeMatches.length : null;
-
-          // Count total phase rows in progress table (header + separator + data rows)
-          // Identify the progress table by looking for Phase|Plans|Status|Completed header
-          const progressTableMatch = freshRoadmap.match(
-            /\|\s*Phase\s*\|\s*Plans\s*\|\s*Status\s*\|\s*Completed\s*\|(.*\n)*?(?:\n|$)/i,
-          );
-          if (progressTableMatch) {
-            const tableText = progressTableMatch[0];
-            const dataRowPattern = /^\|\s*\d+[A-Z]?\S*\s*\|/gm;
-            const dataRows = tableText.match(dataRowPattern);
-            derivedTotalPhases = dataRows ? dataRows.length : null;
-          }
-
-          // Sum plan counts from M/N or 0/N columns in the progress table
-          let totalPlansSum = 0;
-          const planCellPattern = /\|\s*\d+[A-Z]?\S*\s*\|\s*(\d+)\/(\d+)\s*\|/gi;
-          let pm: RegExpExecArray | null;
-          while ((pm = planCellPattern.exec(freshRoadmap)) !== null) {
-            totalPlansSum += parseInt(pm[2], 10);
-          }
-          if (totalPlansSum > 0) derivedTotalPlans = totalPlansSum;
+          // Read the current milestone's Progress rows only: a shipped
+          // milestone's Complete rows must not count, and a milestone-grouped
+          // table is filtered to the milestone STATE asserts. (#5165)
+          const currentScope = await extractCurrentMilestone(freshRoadmap, projectDir, workstream);
+          const progressScope = locateProgressTable(currentScope) ? currentScope : stripShippedMilestones(freshRoadmap);
+          const derived = deriveProgressFromRoadmap(progressScope, stateMilestone);
+          derivedCompletedPhases = derived.completedPhases;
+          derivedTotalPhases = derived.totalPhases;
+          derivedTotalPlans = derived.totalPlans;
         } catch { /* intentionally empty — fall through to existing values */ }
       }
 
@@ -1537,6 +1688,7 @@ export const phaseComplete: QueryHandler = async (args, projectDir, workstream) 
       const stateContent = frontmatter + '\n\n' + body;
       await writeFile(paths.state, stateContent, 'utf-8');
       stateUpdated = true;
+      }
     } finally {
       await releaseStateLock(lockPath);
     }

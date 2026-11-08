@@ -71,6 +71,43 @@ export declare const phaseScaffold: QueryHandler;
  */
 export declare const phaseRemove: QueryHandler;
 /**
+ * A milestone token compared by identity, not spelling: `v1.1`, `V1.1` and
+ * ` 1.1 ` name one milestone, and a hand-decorated Progress cell (`**v1.1**`,
+ * `` `v1.1` ``, `v1.1 (current)`, `[v1.1](ROADMAP.md#v11)`) names its first
+ * whitespace-separated token. Absent or blank values normalize to ''. (#5165)
+ */
+export declare function normalizeMilestoneToken(value: unknown): string;
+interface ProgressTable {
+    columns: string[];
+    rows: Record<string, string>[];
+}
+/**
+ * Find the phase Progress table in ROADMAP content: a pipe table whose header
+ * names Phase, a Plans column, Status and Completed. Both the 4-column form
+ * (Phase | Plans | Status | Completed) and the milestone-grouped 5-column form
+ * (Phase | Milestone | Plans | Status | Completed) are recognized.
+ */
+export declare function locateProgressTable(content: string): ProgressTable | null;
+/**
+ * Derive completed_phases, total_phases and total_plans from the Progress
+ * table. When the table carries a Milestone column and a milestone is named,
+ * only that milestone's rows count; a named milestone that matches no row
+ * yields nulls (nothing countable) rather than a foreign count. (#5165)
+ */
+export declare function deriveProgressFromRoadmap(scope: string, milestone?: string | null): {
+    completedPhases: number | null;
+    totalPhases: number | null;
+    totalPlans: number | null;
+};
+/**
+ * Is STATE.md already positioned PAST phase `phaseNum`? True when its current
+ * phase (frontmatter `current_phase`, else the body `Current Phase` / `Phase`
+ * field's leading phase token) compares greater than `phaseNum`. Re-completing
+ * a phase STATE has already moved past must not rewind the position. An absent
+ * or unparseable current phase is "not past". (#5165)
+ */
+export declare function isStatePastPhase(rawState: string, phaseNum: string): boolean;
+/**
  * Query handler for phase.complete.
  *
  * Port of cmdPhaseComplete from phase.cjs lines 663-932.

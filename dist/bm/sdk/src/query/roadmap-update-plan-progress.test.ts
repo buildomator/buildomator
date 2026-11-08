@@ -319,3 +319,83 @@ describe('roadmapUpdatePlanProgress', () => {
     expect(updated).not.toContain('**Plans:** 0/1 plans');
   });
 });
+
+// ─── Writer anchoring: plan-id boundary and phase checklist bullet ────────
+
+describe('roadmapUpdatePlanProgress anchoring', () => {
+  it('a 47-1 summary leaves the 47-10 row unticked', async () => {
+    const { roadmapUpdatePlanProgress } = await import('./roadmap-update-plan-progress.js');
+    const roadmap = [
+      '# Roadmap',
+      '',
+      '## v3.0',
+      '',
+      '- [ ] **Phase 47: Foo**',
+      '',
+      '### Phase 47: Foo',
+      '**Plans:** 0/2',
+      'Plans:',
+      '- [ ] 47-10-PLAN.md',
+      '- [ ] 47-1-PLAN.md',
+      '',
+    ].join('\n');
+    const { roadmapPath } = await setupProject({
+      roadmap,
+      phaseDir: '47-foo',
+      plans: ['47-1-PLAN.md', '47-10-PLAN.md'],
+      summaries: ['47-1-SUMMARY.md'],
+    });
+    await roadmapUpdatePlanProgress(['47'], tmpDir, undefined);
+    const updated = await readFile(roadmapPath, 'utf-8');
+    expect(updated).toContain('- [ ] 47-10-PLAN.md');
+    expect(updated).toContain('- [x] 47-1-PLAN.md');
+  });
+
+  it('a summary with no live plan ticks nothing', async () => {
+    const { roadmapUpdatePlanProgress } = await import('./roadmap-update-plan-progress.js');
+    const roadmap = [
+      '# Roadmap', '', '## v3.0', '', '- [ ] **Phase 47: Foo**', '',
+      '### Phase 47: Foo', '**Plans:** 0/1', 'Plans:', '- [ ] 47-10-PLAN.md', '',
+    ].join('\n');
+    const { roadmapPath } = await setupProject({
+      roadmap,
+      phaseDir: '47-foo',
+      plans: ['47-10-PLAN.md'],
+      summaries: ['47-1-SUMMARY.md'],
+    });
+    await roadmapUpdatePlanProgress(['47'], tmpDir, undefined);
+    expect(await readFile(roadmapPath, 'utf-8')).toContain('- [ ] 47-10-PLAN.md');
+  });
+
+  async function stampOutcome(bullets: string[]): Promise<string[]> {
+    const { roadmapUpdatePlanProgress } = await import('./roadmap-update-plan-progress.js');
+    const { roadmapPath } = await setupProject({
+      roadmap: ['# Roadmap', '', '## v3.0', '', ...bullets, ''].join('\n'),
+      phaseDir: '02-new',
+      plans: ['02-01-PLAN.md'],
+      summaries: ['02-01-SUMMARY.md'],
+    });
+    await roadmapUpdatePlanProgress(['2'], tmpDir, undefined);
+    return (await readFile(roadmapPath, 'utf-8')).split('\n').filter((l) => /^\s*- \[/.test(l));
+  }
+
+  it('ticks only the phase own bullet, not one that merely mentions it', async () => {
+    const [mention, own] = await stampOutcome([
+      '- [ ] v1.0 - Phase 1 through Phase 2',
+      '- [ ] **Phase 2: New**',
+    ]);
+    expect(mention).toBe('- [ ] v1.0 - Phase 1 through Phase 2');
+    expect(own).toMatch(/^- \[x\] \*\*Phase 2: New\*\* \(completed \d{4}-\d{2}-\d{2}\)$/);
+  });
+
+  it('keeps the annotation on its own line when the label ends the line', async () => {
+    const [own, other] = await stampOutcome(['- [ ] Phase 2', '- [ ] Other work']);
+    expect(own).toMatch(/^- \[x\] Phase 2 \(completed \d{4}-\d{2}-\d{2}\)$/);
+    expect(other).toBe('- [ ] Other work');
+  });
+
+  it('does not match a decimal sub-phase for its parent', async () => {
+    const [sub] = await stampOutcome(['- [ ] Phase 2.1: Sub']);
+    expect(sub).toBe('- [ ] Phase 2.1: Sub');
+  });
+});

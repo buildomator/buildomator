@@ -28,6 +28,7 @@
  *   verify-summary <path>              Verify a SUMMARY.md file
  *   generate-slug <text>               Convert text to URL-safe slug
  *   current-timestamp [format]         Get timestamp (full|date|filename)
+ *   resolve-package-manager <script>   Package-manager command for a script (test|build)
  *   list-todos [area]                  Count and enumerate pending todos
  *   verify-path-exists <path>          Check file/directory existence
  *   config-ensure-section              Initialize .planning/config.json
@@ -375,7 +376,7 @@ async function main() {
     'from-gsd2, frontmatter, gap-analysis, generate-claude-md, generate-claude-profile, ' +
     'generate-dev-preferences, generate-slug, graphify, history-digest, init, intel, ' +
     'learnings, list-todos, milestone, phase, phase-plan-index, phases, profile-questionnaire, ' +
-    'profile-sample, progress, requirements, resolve-model, roadmap, scaffold, state, ' +
+    'profile-sample, progress, requirements, resolve-model, resolve-package-manager, roadmap, scaffold, state, ' +
     'template, validate, verify, verify-path-exists, verify-summary, workstream, worktree\n\n' +
     'Global flags:\n' +
     '  --raw              Emit raw output without post-processing\n' +
@@ -419,7 +420,7 @@ async function main() {
   // Skip for pure-utility commands that don't touch .planning/ to avoid unnecessary
   // filesystem traversal on every invocation.
   const SKIP_ROOT_RESOLUTION = new Set([
-    'generate-slug', 'current-timestamp', 'verify-path-exists',
+    'generate-slug', 'current-timestamp', 'verify-path-exists', 'resolve-package-manager',
     'verify-summary', 'template', 'frontmatter', 'detect-custom-files',
     'worktree',
   ]);
@@ -628,6 +629,13 @@ async function runCommand(command, args, cwd, raw, defaultValue, originalCommand
 
     case 'current-timestamp': {
       commands.cmdCurrentTimestamp(args[1] || 'full', raw);
+      break;
+    }
+
+    case 'resolve-package-manager': {
+      // The gates' no-configured-command fallback asks here for the project's
+      // package manager (packageManager field, then lockfile, else npm).
+      require('./lib/normalize-test-command.cjs').cmdResolvePackageManager(cwd, args[1]);
       break;
     }
 
