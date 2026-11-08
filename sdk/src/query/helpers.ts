@@ -288,6 +288,51 @@ export function maskFencedBlocks(content: string): string {
   return lines.join('\n');
 }
 
+// ─── ROADMAP checkbox writer grammar ────────────────────────────────────────
+
+// Ends a plan id inside a ROADMAP checkbox row, so `47-1` never matches the
+// start of `47-10-PLAN.md`. The id ends at `.md` or at any character that is
+// not a word character or a `.`/`-` followed by a digit: a dotted sub-id
+// (`01-01.1`) or a longer numeric id (`05-01-02`) is a distinct plan, while
+// sentence punctuation (`01-01. Setup`) and a slug (`05-01-scaffold`) still
+// end the id. (#5542)
+const PLAN_ID_ROW_BOUNDARY_SOURCE = '(?=\\.md|(?!\\w|[.-]\\d))';
+
+/**
+ * The checkbox-row regex for one plan id. By default it matches an UNCHECKED
+ * row (the tick target); `anyState` matches either box state, for presence
+ * detection; `anchored` pins the row to a line start. Group 1 is the opening
+ * `- [`, group 2 the rest after the box, so a caller ticks with `$1x$2`.
+ */
+export function planRowPattern(
+  planId: string,
+  opts: { anchored?: boolean; anyState?: boolean } = {},
+): RegExp {
+  const box = opts.anyState ? '[x ]' : ' ';
+  const lead = opts.anchored ? '^(\\s*-\\s*\\[)' : '(-\\s*\\[)';
+  return new RegExp(
+    `${lead}${box}(\\]\\s*(?:\\*\\*)?${escapeRegex(planId)}${PLAN_ID_ROW_BOUNDARY_SOURCE}(?:\\*\\*)?)`,
+    'i',
+  );
+}
+
+/**
+ * The phase-checklist bullet grammar, defined once for the writer (#5545).
+ * Line-anchored, horizontal whitespace only, and at most one optional `**` (or
+ * `__`) before the label, so a bullet that merely MENTIONS "Phase N" is not the
+ * phase's bullet and no `\s` can run past the line end (which used to land the
+ * `(completed ...)` annotation on the NEXT line). The trailing lookahead only
+ * peeks: the label must be followed by `:`, whitespace or end of line, so
+ * `Phase 2.1` is not `Phase 2`. Group 1 is the opening `- [`, group 2 the rest
+ * of the line after the box.
+ */
+export function phaseChecklistBullet(phaseSource: string, anyState = false): RegExp {
+  return new RegExp(
+    `^([ \\t]*-[ \\t]*\\[)${anyState ? '[ x]' : ' '}(\\][ \\t]*(?:\\*\\*|__)?[ \\t]*Phase[ \\t]+${phaseSource}(?=[:\\s]|$)[^\\n]*)`,
+    'im',
+  );
+}
+
 // ─── extractPhaseToken ──────────────────────────────────────────────────────
 
 /**

@@ -375,7 +375,9 @@ __export(helpers_exports, {
   maskFencedBlocks: () => maskFencedBlocks,
   normalizeMd: () => normalizeMd,
   normalizePhaseName: () => normalizePhaseName,
+  phaseChecklistBullet: () => phaseChecklistBullet,
   phaseTokenMatches: () => phaseTokenMatches,
+  planRowPattern: () => planRowPattern,
   planningPaths: () => planningPaths,
   renderGlobalSkillDisplayPath: () => renderGlobalSkillDisplayPath,
   renderGlobalSkillsBaseDisplayPath: () => renderGlobalSkillsBaseDisplayPath,
@@ -562,6 +564,14 @@ function maskFencedBlocks(content) {
     }
   }
   return lines.join("\n");
+}
+function planRowPattern(planId, opts = {}) {
+  const box = opts.anyState ? "[x ]" : " ";
+  const lead = opts.anchored ? "^(\\s*-\\s*\\[)" : "(-\\s*\\[)";
+  return new RegExp(`${lead}${box}(\\]\\s*(?:\\*\\*)?${escapeRegex2(planId)}${PLAN_ID_ROW_BOUNDARY_SOURCE}(?:\\*\\*)?)`, "i");
+}
+function phaseChecklistBullet(phaseSource, anyState = false) {
+  return new RegExp(`^([ \\t]*-[ \\t]*\\[)${anyState ? "[ x]" : " "}(\\][ \\t]*(?:\\*\\*|__)?[ \\t]*Phase[ \\t]+${phaseSource}(?=[:\\s]|$)[^\\n]*)`, "im");
 }
 function extractPhaseToken(dirName) {
   const codePrefixed = dirName.match(/^([A-Z]{1,6}-\d+[A-Z]?(?:\.\d+)*)(?:-|$)/i);
@@ -805,7 +815,7 @@ function sanitizeForDisplay(text) {
   sanitized = sanitized.split("\n").filter((line) => !protocolLeakPatterns.some((pattern) => pattern.test(line))).join("\n");
   return sanitized;
 }
-var FIND_PROJECT_ROOT_MAX_DEPTH;
+var PLAN_ID_ROW_BOUNDARY_SOURCE, FIND_PROJECT_ROOT_MAX_DEPTH;
 var init_helpers = __esm({
   "dist/query/helpers.js"() {
     "use strict";
@@ -815,6 +825,7 @@ var init_helpers = __esm({
     init_workspace();
     init_state_document();
     init_workstream_utils();
+    PLAN_ID_ROW_BOUNDARY_SOURCE = "(?=\\.md|(?!\\w|[.-]\\d))";
     FIND_PROJECT_ROOT_MAX_DEPTH = 10;
   }
 });
@@ -6545,6 +6556,18 @@ function planSummaryBaseId(filename) {
   base = base.replace(/^(PLAN|SUMMARY)-/i, "");
   base = base.replace(/-(PLAN|SUMMARY)-/i, "-");
   return base;
+}
+function countMatchedSummaries(planFiles, summaryFiles) {
+  const planIds = new Set(planFiles.map(planSummaryBaseId));
+  let matched = 0;
+  for (const summary of summaryFiles) {
+    if (planIds.has(planSummaryBaseId(summary)))
+      matched++;
+  }
+  return matched;
+}
+function summaryPairsWithAnyPlan(planFiles, summaryFile) {
+  return countMatchedSummaries(planFiles, [summaryFile]) > 0;
 }
 function countMatchedCompleteSummaries(planFiles, summaryFiles, phaseDir) {
   const planIds = new Set(planFiles.map(planSummaryBaseId));
@@ -13424,6 +13447,33 @@ async function readModifyWriteRoadmapMd(projectDir, modifier, workstream) {
     await releaseStateLock(lockPath);
   }
 }
+function editOutsideShippedBlocks(content, edit) {
+  if (typeof content !== "string" || content.length === 0)
+    return content;
+  const blocks = [];
+  let nonce = 0;
+  while (content.includes(`<!-- gsd-masked-details-${nonce}-`))
+    nonce += 1;
+  const placeholder = (i3) => `<!-- gsd-masked-details-${nonce}-${i3} -->`;
+  const masked = content.replace(/<details>[\s\S]*?<\/details>/gi, (block) => {
+    blocks.push(block);
+    return placeholder(blocks.length - 1);
+  });
+  if (blocks.length === 0)
+    return edit(content);
+  const edited = edit(masked);
+  if (typeof edited !== "string")
+    return content;
+  let restored = edited;
+  for (let i3 = 0; i3 < blocks.length; i3++) {
+    const marker = placeholder(i3);
+    const at = restored.indexOf(marker);
+    if (at === -1 || restored.indexOf(marker, at + marker.length) !== -1)
+      return content;
+    restored = restored.slice(0, at) + blocks[i3] + restored.slice(at + marker.length);
+  }
+  return restored;
+}
 
 // dist/query/phase-lifecycle.js
 var phaseAdd = async (args, projectDir, workstream) => {
@@ -14139,32 +14189,37 @@ var phaseComplete = async (args, projectDir, workstream) => {
   if (existsSync19(paths.roadmap)) {
     await readModifyWriteRoadmapMd(projectDir, async (roadmapContent) => {
       const phaseEscaped = escapeRegex2(phaseNum);
-      const checkboxPattern = new RegExp(`(-\\s*\\[)[ ](\\]\\s*.*Phase\\s+${phaseEscaped}[:\\s][^\\n]*)`, "i");
-      roadmapContent = replaceInCurrentMilestone(roadmapContent, checkboxPattern, `$1x$2 (completed ${today})`);
-      const tableRowPattern = new RegExp(`^(\\|\\s*${phaseEscaped}\\.?\\s[^|]*(?:\\|[^\\n]*))$`, "im");
-      roadmapContent = roadmapContent.replace(tableRowPattern, (fullRow) => {
-        const cells = fullRow.split("|").slice(1, -1);
-        if (cells.length === 5) {
-          cells[2] = ` ${summaryCount}/${planCount} `;
-          cells[3] = " Complete    ";
-          cells[4] = ` ${today} `;
-        } else if (cells.length === 4) {
-          cells[1] = ` ${summaryCount}/${planCount} `;
-          cells[2] = " Complete    ";
-          cells[3] = ` ${today} `;
+      const mutateRoadmap = (roadmapContent2) => {
+        roadmapContent2 = roadmapContent2.replace(phaseChecklistBullet(phaseEscaped), `$1x$2 (completed ${today})`);
+        const tableRowPattern = new RegExp(`^(\\|\\s*${phaseEscaped}\\.?\\s[^|]*(?:\\|[^\\n]*))$`, "im");
+        roadmapContent2 = roadmapContent2.replace(tableRowPattern, (fullRow) => {
+          const cells = fullRow.split("|").slice(1, -1);
+          if (cells.length === 5) {
+            cells[2] = ` ${summaryCount}/${planCount} `;
+            cells[3] = " Complete    ";
+            cells[4] = ` ${today} `;
+          } else if (cells.length === 4) {
+            cells[1] = ` ${summaryCount}/${planCount} `;
+            cells[2] = " Complete    ";
+            cells[3] = ` ${today} `;
+          }
+          return "|" + cells.join("|") + "|";
+        });
+        const planCountPattern = new RegExp(`(#{2,4}\\s*Phase\\s+${phaseEscaped}(?:(?!\\n#{2,4})[\\s\\S])*?\\*\\*Plans:\\*\\*[ \\t]*)[^\\n]+`, "i");
+        roadmapContent2 = replaceInCurrentMilestone(roadmapContent2, planCountPattern, `$1${summaryCount}/${planCount} plans complete`);
+        for (const summaryFile of summaries) {
+          const planId = summaryFile.replace("-SUMMARY.md", "").replace("SUMMARY.md", "");
+          if (!planId)
+            continue;
+          if (!summaryPairsWithAnyPlan(plans, summaryFile))
+            continue;
+          roadmapContent2 = roadmapContent2.replace(planRowPattern(planId), "$1x$2");
         }
-        return "|" + cells.join("|") + "|";
-      });
-      const planCountPattern = new RegExp(`(#{2,4}\\s*Phase\\s+${phaseEscaped}(?:(?!\\n#{2,4})[\\s\\S])*?\\*\\*Plans:\\*\\*[ \\t]*)[^\\n]+`, "i");
-      roadmapContent = replaceInCurrentMilestone(roadmapContent, planCountPattern, `$1${summaryCount}/${planCount} plans complete`);
-      for (const summaryFile of summaries) {
-        const planId = summaryFile.replace("-SUMMARY.md", "").replace("SUMMARY.md", "");
-        if (!planId)
-          continue;
-        const planEscaped = escapeRegex2(planId);
-        const planCheckboxPattern = new RegExp(`(-\\s*\\[) (\\]\\s*(?:\\*\\*)?${planEscaped}(?:\\*\\*)?)`, "i");
-        roadmapContent = roadmapContent.replace(planCheckboxPattern, "$1x$2");
-      }
+        return roadmapContent2;
+      };
+      const phaseVisibleOutsideShipped = new RegExp(`Phase\\s+${phaseEscaped}(?=[:\\s]|$)`, "i").test(stripShippedMilestones(roadmapContent));
+      const milestoneResolved = await currentMilestoneSectionRange(roadmapContent, projectDir, workstream) !== null;
+      roadmapContent = !milestoneResolved && phaseVisibleOutsideShipped ? editOutsideShippedBlocks(roadmapContent, mutateRoadmap) : mutateRoadmap(roadmapContent);
       const reqPath = paths.requirements;
       if (existsSync19(reqPath)) {
         const currentMilestoneRoadmap = await extractCurrentMilestone(roadmapContent, projectDir);
@@ -20198,8 +20253,7 @@ var roadmapUpdatePlanProgress = async (args, projectDir, workstream) => {
     const planCountText = isComplete ? `${summaryCount}/${planCount} plans complete` : `${summaryCount}/${planCount} plans executed`;
     roadmapContent = replaceInCurrentMilestone(roadmapContent, planCountPattern, `$1${planCountText}`);
     if (isComplete) {
-      const checkboxPattern = new RegExp(`(-\\s*\\[)[ ](\\]\\s*.*Phase\\s+${phasePattern}[:\\s][^\\n]*)`, "i");
-      roadmapContent = replaceInCurrentMilestone(roadmapContent, checkboxPattern, `$1x$2 (completed ${today})`);
+      roadmapContent = replaceInCurrentMilestone(roadmapContent, phaseChecklistBullet(phasePattern), `$1x$2 (completed ${today})`);
     }
     const summaries = info.summaries;
     for (const summaryFile of summaries) {
@@ -20208,9 +20262,9 @@ var roadmapUpdatePlanProgress = async (args, projectDir, workstream) => {
       const planId = summaryFile.replace("-SUMMARY.md", "").replace("SUMMARY.md", "");
       if (!planId)
         continue;
-      const planEscaped = escapeRegex2(planId);
-      const planCheckboxPattern = new RegExp(`(-\\s*\\[) (\\]\\s*(?:\\*\\*)?${planEscaped}(?:\\*\\*)?)`, "i");
-      roadmapContent = roadmapContent.replace(planCheckboxPattern, "$1x$2");
+      if (!summaryPairsWithAnyPlan(info.plans, summaryFile))
+        continue;
+      roadmapContent = roadmapContent.replace(planRowPattern(planId), "$1x$2");
     }
     return roadmapContent;
   }, workstream);

@@ -1271,6 +1271,83 @@ function replaceInCurrentMilestone(content, pattern, replacement) {
   return before + after.replace(pattern, replacement);
 }
 
+// ─── ROADMAP checkbox writer grammar ─────────────────────────────────────────
+
+// #5542: ends a plan id inside a ROADMAP checkbox row, so `47-1` never matches
+// the start of `47-10-PLAN.md`. The id ends at `.md` or at any character that
+// is not a word character or a `.`/`-` followed by a digit: a dotted sub-id
+// (`01-01.1`) or a longer numeric id (`05-01-02`) is a distinct plan, not a
+// continuation of `01-01`/`05-01`, while sentence punctuation (`01-01. Setup`)
+// and a slug (`05-01-scaffold`) still end the id.
+const PLAN_ID_ROW_BOUNDARY_SOURCE = '(?=\\.md|(?!\\w|[.-]\\d))';
+
+/**
+ * The checkbox-row regex for one plan id. By default it matches an UNCHECKED
+ * row (the tick target); `anyState` matches either box state, for presence
+ * detection; `anchored` pins the row to a line start. Capture group 1 is the
+ * opening `- [`, group 2 the rest after the box, so a caller ticks with `$1x$2`.
+ */
+function planRowPattern(planId, opts = {}) {
+  const box = opts.anyState ? '[x ]' : ' ';
+  const lead = opts.anchored ? '^(\\s*-\\s*\\[)' : '(-\\s*\\[)';
+  return new RegExp(
+    `${lead}${box}(\\]\\s*(?:\\*\\*)?${escapeRegex(planId)}${PLAN_ID_ROW_BOUNDARY_SOURCE}(?:\\*\\*)?)`,
+    'i'
+  );
+}
+
+/**
+ * #5545: the phase-checklist bullet grammar, defined once for the writer.
+ * Line-anchored, horizontal whitespace only, and at most one optional `**`
+ * (or `__`) before the label, so a bullet that merely MENTIONS "Phase N" is not
+ * the phase's bullet and no `\s` can run past the line end (which used to land
+ * the `(completed ...)` annotation on the NEXT line). The trailing lookahead
+ * only peeks: the label must be followed by `:`, whitespace or end of line, so
+ * `Phase 2.1` is not `Phase 2`. Group 1 is the opening `- [`, group 2 the rest
+ * of the line after the box. `anyState` matches a checked box too.
+ *
+ * @param {string} phaseSource - regex source for the phase token
+ * @param {boolean} [anyState]
+ * @returns {RegExp}
+ */
+function phaseChecklistBullet(phaseSource, anyState = false) {
+  return new RegExp(
+    `^([ \\t]*-[ \\t]*\\[)${anyState ? '[ x]' : ' '}(\\][ \\t]*(?:\\*\\*|__)?[ \\t]*Phase[ \\t]+${phaseSource}(?=[:\\s]|$)[^\\n]*)`,
+    'im'
+  );
+}
+
+/**
+ * #5543: run `edit` over the ROADMAP with every shipped `<details>` block hidden
+ * and restored byte for byte afterwards. For writers whose active milestone
+ * could not be resolved: the first `Phase N` in document order must never be
+ * the one inside a shipped block. If `edit` loses or duplicates a placeholder
+ * the original content is returned. Nested blocks are not supported (the first
+ * `</details>` closes a block), matching stripShippedMilestones.
+ */
+function editOutsideShippedBlocks(content, edit) {
+  if (typeof content !== 'string' || content.length === 0) return content;
+  const blocks = [];
+  let nonce = 0;
+  while (content.includes(`<!-- gsd-masked-details-${nonce}-`)) nonce += 1;
+  const placeholder = (i) => `<!-- gsd-masked-details-${nonce}-${i} -->`;
+  const masked = content.replace(/<details>[\s\S]*?<\/details>/gi, (block) => {
+    blocks.push(block);
+    return placeholder(blocks.length - 1);
+  });
+  if (blocks.length === 0) return edit(content);
+  const edited = edit(masked);
+  if (typeof edited !== 'string') return content;
+  let restored = edited;
+  for (let i = 0; i < blocks.length; i++) {
+    const marker = placeholder(i);
+    const at = restored.indexOf(marker);
+    if (at === -1 || restored.indexOf(marker, at + marker.length) !== -1) return content;
+    restored = restored.slice(0, at) + blocks[i] + restored.slice(at + marker.length);
+  }
+  return restored;
+}
+
 // ─── Roadmap & model utilities ────────────────────────────────────────────────
 
 function getRoadmapPhaseInternal(cwd, phaseNum) {
@@ -2191,6 +2268,10 @@ module.exports = {
   phaseMarkdownRegexSourceExact,
   comparePhaseNum,
   maskFencedBlocks,
+  planRowPattern,
+  phaseChecklistBullet,
+  editOutsideShippedBlocks,
+  resolveMilestoneSection,
   searchPhaseInDir,
   extractPhaseToken,
   phaseTokenMatches,

@@ -62,4 +62,39 @@ export async function readModifyWriteRoadmapMd(projectDir, modifier, workstream)
         await releaseStateLock(lockPath);
     }
 }
+/**
+ * Run `edit` over the ROADMAP with every shipped `<details>` block hidden and
+ * restored byte for byte afterwards (#5543). For writers whose active milestone
+ * could not be resolved: the first `Phase N` in document order must never be
+ * the one inside a shipped block. If `edit` loses or duplicates a placeholder
+ * the original content is returned. Nested blocks are not supported (the first
+ * `</details>` closes a block).
+ */
+export function editOutsideShippedBlocks(content, edit) {
+    if (typeof content !== 'string' || content.length === 0)
+        return content;
+    const blocks = [];
+    let nonce = 0;
+    while (content.includes(`<!-- gsd-masked-details-${nonce}-`))
+        nonce += 1;
+    const placeholder = (i) => `<!-- gsd-masked-details-${nonce}-${i} -->`;
+    const masked = content.replace(/<details>[\s\S]*?<\/details>/gi, (block) => {
+        blocks.push(block);
+        return placeholder(blocks.length - 1);
+    });
+    if (blocks.length === 0)
+        return edit(content);
+    const edited = edit(masked);
+    if (typeof edited !== 'string')
+        return content;
+    let restored = edited;
+    for (let i = 0; i < blocks.length; i++) {
+        const marker = placeholder(i);
+        const at = restored.indexOf(marker);
+        if (at === -1 || restored.indexOf(marker, at + marker.length) !== -1)
+            return content;
+        restored = restored.slice(0, at) + blocks[i] + restored.slice(at + marker.length);
+    }
+    return restored;
+}
 //# sourceMappingURL=phase-roadmap-mutation.js.map

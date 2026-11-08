@@ -30,11 +30,13 @@ import {
   phaseTokenMatches,
   toPosixPath,
   planningPaths,
+  planRowPattern,
+  phaseChecklistBullet,
 } from './helpers.js';
 import { extractFrontmatter } from './frontmatter.js';
-import { extractCurrentMilestone, phaseEntryInsertOffset, extractPhaseFieldMultiline } from './roadmap.js';
+import { extractCurrentMilestone, currentMilestoneSectionRange, stripShippedMilestones, phaseEntryInsertOffset, extractPhaseFieldMultiline } from './roadmap.js';
 import { determinePhaseStatus } from './progress.js';
-import { scanPhasePlans } from './plan-scan.js';
+import { scanPhasePlans, summaryPairsWithAnyPlan } from './plan-scan.js';
 import { getMilestonePhaseFilter } from './state.js';
 import {
   acquireStateLock,
@@ -67,6 +69,7 @@ import {
 import {
   readModifyWriteRoadmapMd,
   replaceInCurrentMilestone,
+  editOutsideShippedBlocks,
 } from './phase-roadmap-mutation.js';
 
 export { readModifyWriteRoadmapMd, replaceInCurrentMilestone };
@@ -1134,53 +1137,61 @@ export const phaseComplete: QueryHandler = async (args, projectDir, workstream) 
     await readModifyWriteRoadmapMd(projectDir, async (roadmapContent) => {
       const phaseEscaped = escapeRegex(phaseNum);
 
-      // Checkbox: - [ ] Phase N: -> - [x] Phase N: (...completed DATE)
-      const checkboxPattern = new RegExp(
-        `(-\\s*\\[)[ ](\\]\\s*.*Phase\\s+${phaseEscaped}[:\\s][^\\n]*)`,
-        'i',
-      );
-      roadmapContent = replaceInCurrentMilestone(roadmapContent, checkboxPattern, `$1x$2 (completed ${today})`);
+      // With no resolvable active milestone the edits would otherwise land on
+      // the first `Phase N` in document order, which can sit inside a shipped
+      // <details> block. Hide shipped blocks from the edit and restore them
+      // untouched. When the phase only exists inside a <details> block (the
+      // current milestone wrapped in one), edit the whole document as before. (#5543)
+      const mutateRoadmap = (roadmapContent: string): string => {
+        // Checkbox: - [ ] Phase N: -> - [x] Phase N: (...completed DATE)
+        roadmapContent = roadmapContent.replace(phaseChecklistBullet(phaseEscaped), `$1x$2 (completed ${today})`);
 
-      // Progress table: update Status to Complete, add date
-      const tableRowPattern = new RegExp(
-        `^(\\|\\s*${phaseEscaped}\\.?\\s[^|]*(?:\\|[^\\n]*))$`,
-        'im',
-      );
-      roadmapContent = roadmapContent.replace(tableRowPattern, (fullRow) => {
-        const cells = fullRow.split('|').slice(1, -1);
-        if (cells.length === 5) {
-          cells[2] = ` ${summaryCount}/${planCount} `;
-          cells[3] = ' Complete    ';
-          cells[4] = ` ${today} `;
-        } else if (cells.length === 4) {
-          cells[1] = ` ${summaryCount}/${planCount} `;
-          cells[2] = ' Complete    ';
-          cells[3] = ` ${today} `;
-        }
-        return '|' + cells.join('|') + '|';
-      });
+        // Progress table: update Status to Complete, add date
+        const tableRowPattern = new RegExp(
+          `^(\\|\\s*${phaseEscaped}\\.?\\s[^|]*(?:\\|[^\\n]*))$`,
+          'im',
+        );
+        roadmapContent = roadmapContent.replace(tableRowPattern, (fullRow) => {
+          const cells = fullRow.split('|').slice(1, -1);
+          if (cells.length === 5) {
+            cells[2] = ` ${summaryCount}/${planCount} `;
+            cells[3] = ' Complete    ';
+            cells[4] = ` ${today} `;
+          } else if (cells.length === 4) {
+            cells[1] = ` ${summaryCount}/${planCount} `;
+            cells[2] = ' Complete    ';
+            cells[3] = ` ${today} `;
+          }
+          return '|' + cells.join('|') + '|';
+        });
 
-      // Update plan count in phase section
-      const planCountPattern = new RegExp(
-        `(#{2,4}\\s*Phase\\s+${phaseEscaped}(?:(?!\\n#{2,4})[\\s\\S])*?\\*\\*Plans:\\*\\*[ \\t]*)[^\\n]+`,
-        'i',
-      );
-      roadmapContent = replaceInCurrentMilestone(
-        roadmapContent, planCountPattern,
-        `$1${summaryCount}/${planCount} plans complete`,
-      );
-
-      // Mark completed plan checkboxes
-      for (const summaryFile of summaries) {
-        const planId = summaryFile.replace('-SUMMARY.md', '').replace('SUMMARY.md', '');
-        if (!planId) continue;
-        const planEscaped = escapeRegex(planId);
-        const planCheckboxPattern = new RegExp(
-          `(-\\s*\\[) (\\]\\s*(?:\\*\\*)?${planEscaped}(?:\\*\\*)?)`,
+        // Update plan count in phase section
+        const planCountPattern = new RegExp(
+          `(#{2,4}\\s*Phase\\s+${phaseEscaped}(?:(?!\\n#{2,4})[\\s\\S])*?\\*\\*Plans:\\*\\*[ \\t]*)[^\\n]+`,
           'i',
         );
-        roadmapContent = roadmapContent.replace(planCheckboxPattern, '$1x$2');
-      }
+        roadmapContent = replaceInCurrentMilestone(
+          roadmapContent, planCountPattern,
+          `$1${summaryCount}/${planCount} plans complete`,
+        );
+
+        // Mark completed plan checkboxes
+        for (const summaryFile of summaries) {
+          const planId = summaryFile.replace('-SUMMARY.md', '').replace('SUMMARY.md', '');
+          if (!planId) continue;
+          // A summary ticks a row only when it pairs with a live plan (#5542).
+          if (!summaryPairsWithAnyPlan(plans, summaryFile)) continue;
+          roadmapContent = roadmapContent.replace(planRowPattern(planId), '$1x$2');
+        }
+
+        return roadmapContent;
+      };
+      const phaseVisibleOutsideShipped = new RegExp(`Phase\\s+${phaseEscaped}(?=[:\\s]|$)`, 'i')
+        .test(stripShippedMilestones(roadmapContent));
+      const milestoneResolved = (await currentMilestoneSectionRange(roadmapContent, projectDir, workstream)) !== null;
+      roadmapContent = (!milestoneResolved && phaseVisibleOutsideShipped)
+        ? editOutsideShippedBlocks(roadmapContent, mutateRoadmap)
+        : mutateRoadmap(roadmapContent);
 
       // Step D: Update REQUIREMENTS.md
       const reqPath = paths.requirements;

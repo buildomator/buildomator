@@ -4,11 +4,11 @@
 
 const fs = require('fs');
 const path = require('path');
-const { escapeRegex, normalizePhaseName, phaseMarkdownRegexSource, phaseMarkdownRegexSourceExact, output, error, findPhaseInternal, stripShippedMilestones, extractCurrentMilestone, replaceInCurrentMilestone, phaseTokenMatches, maskFencedBlocks } = require('./core.cjs');
+const { escapeRegex, normalizePhaseName, phaseMarkdownRegexSource, phaseMarkdownRegexSourceExact, output, error, findPhaseInternal, stripShippedMilestones, extractCurrentMilestone, replaceInCurrentMilestone, phaseTokenMatches, maskFencedBlocks, planRowPattern, phaseChecklistBullet } = require('./core.cjs');
 const { platformWriteSync } = require('./shell-command-projection.cjs');
 const { planningPaths, withPlanningLock } = require('./planning-workspace.cjs');
 const scanPhasePlans = require('./plan-scan.cjs');
-const { countMatchedCompleteSummaries, summaryFileIsComplete, resolveSummaryPath } = require('./plan-scan.cjs');
+const { countMatchedCompleteSummaries, summaryFileIsComplete, resolveSummaryPath, summaryPairsWithAnyPlan } = require('./plan-scan.cjs');
 
 /**
  * Coerce an arbitrary YAML scalar/object into a string for cross-cutting
@@ -465,11 +465,7 @@ function cmdRoadmapUpdatePlanProgress(cwd, phaseNum, raw) {
 
     // If complete: check checkbox
     if (isComplete) {
-      const checkboxPattern = new RegExp(
-        `(-\\s*\\[)[ ](\\]\\s*.*Phase\\s+${phasePattern}[:\\s][^\\n]*)`,
-        'i'
-      );
-      roadmapContent = replaceInCurrentMilestone(roadmapContent, checkboxPattern, `$1x$2 (completed ${today})`);
+      roadmapContent = replaceInCurrentMilestone(roadmapContent, phaseChecklistBullet(phasePattern), `$1x$2 (completed ${today})`);
     }
 
     // Mark completed plan checkboxes (e.g. "- [ ] 50-01-PLAN.md", "- [ ] 50-01:", or "- [ ] **50-01**").
@@ -478,12 +474,9 @@ function cmdRoadmapUpdatePlanProgress(cwd, phaseNum, raw) {
       if (!summaryFileIsComplete(resolveSummaryPath(phaseAbsDir, summaryFile))) continue;
       const planId = summaryFile.replace('-SUMMARY.md', '').replace('SUMMARY.md', '');
       if (!planId) continue;
-      const planEscaped = escapeRegex(planId);
-      const planCheckboxPattern = new RegExp(
-        `(-\\s*\\[) (\\]\\s*(?:\\*\\*)?${planEscaped}(?:\\*\\*)?)`,
-        'i'
-      );
-      roadmapContent = roadmapContent.replace(planCheckboxPattern, '$1x$2');
+      // A summary ticks a row only when it pairs with a live plan (#5542).
+      if (!summaryPairsWithAnyPlan(phaseInfo.plans, summaryFile)) continue;
+      roadmapContent = roadmapContent.replace(planRowPattern(planId), '$1x$2');
     }
 
     platformWriteSync(roadmapPath, roadmapContent);

@@ -4,11 +4,11 @@
 
 const fs = require('fs');
 const path = require('path');
-const { escapeRegex, loadConfig, normalizePhaseName, phaseMarkdownRegexSource, comparePhaseNum, findPhaseInternal, getArchivedPhaseDirs, generateSlugInternal, getMilestonePhaseFilter, stripShippedMilestones, extractCurrentMilestone, phaseEntryInsertOffset, replaceInCurrentMilestone, toPosixPath, output, error, readSubdirectories, phaseTokenMatches, ERROR_REASON } = require('./core.cjs');
+const { escapeRegex, planRowPattern, phaseChecklistBullet, editOutsideShippedBlocks, resolveMilestoneSection, loadConfig, normalizePhaseName, phaseMarkdownRegexSource, comparePhaseNum, findPhaseInternal, getArchivedPhaseDirs, generateSlugInternal, getMilestonePhaseFilter, stripShippedMilestones, extractCurrentMilestone, phaseEntryInsertOffset, replaceInCurrentMilestone, toPosixPath, output, error, readSubdirectories, phaseTokenMatches, ERROR_REASON } = require('./core.cjs');
 const { platformWriteSync, platformReadSync, platformEnsureDir } = require('./shell-command-projection.cjs');
 const { planningDir, withPlanningLock } = require('./planning-workspace.cjs');
 const { extractFrontmatter } = require('./frontmatter.cjs');
-const { summaryFileIsComplete, resolveSummaryPath } = require('./plan-scan.cjs');
+const { summaryFileIsComplete, resolveSummaryPath, summaryPairsWithAnyPlan } = require('./plan-scan.cjs');
 const scanPhasePlans = require('./plan-scan.cjs');
 const { determinePhaseStatus } = require('./commands.cjs');
 const { extractPhaseFieldMultiline } = require('./roadmap.cjs');
@@ -1179,66 +1179,73 @@ function cmdPhaseComplete(cwd, phaseNum, raw) {
     withPlanningLock(cwd, () => {
       let roadmapContent = fs.readFileSync(roadmapPath, 'utf-8');
 
-      // Checkbox: - [ ] Phase N: → - [x] Phase N: (...completed DATE)
+      // #5543: with no resolvable active milestone the edits would otherwise
+      // land on the first `Phase N` in document order, which can sit inside a
+      // shipped <details> block. Hide shipped blocks from the edit and restore
+      // them untouched. When the phase only exists inside a <details> block
+      // (the current milestone wrapped in one), edit the whole document as before.
       // #3537: padding-tolerant fragment so the caller-resolved padded id
       // matches un-padded ROADMAP prose.
       const phaseEscaped = phaseMarkdownRegexSource(phaseNum);
-      const checkboxPattern = new RegExp(
-        `(-\\s*\\[)[ ](\\]\\s*.*Phase\\s+${phaseEscaped}[:\\s][^\\n]*)`,
-        'i'
-      );
-      roadmapContent = roadmapContent.replace(checkboxPattern, `$1x$2 (completed ${today})`);
+      const mutateRoadmap = (roadmapContent) => {
+        // Checkbox: - [ ] Phase N: → - [x] Phase N: (...completed DATE)
+        roadmapContent = roadmapContent.replace(phaseChecklistBullet(phaseEscaped), `$1x$2 (completed ${today})`);
 
-      // Progress table: update Status to Complete, add date (handles 4 or 5 column tables)
-      const tableRowPattern = new RegExp(
-        `^(\\|\\s*${phaseEscaped}\\.?\\s[^|]*(?:\\|[^\\n]*))$`,
-        'im'
-      );
-      roadmapContent = roadmapContent.replace(tableRowPattern, (fullRow) => {
-        const cells = fullRow.split('|').slice(1, -1);
-        if (cells.length === 5) {
-          // 5-col: Phase | Milestone | Plans | Status | Completed
-          cells[2] = ` ${summaryCount}/${planCount} `;
-          cells[3] = ' Complete    ';
-          cells[4] = ` ${today} `;
-        } else if (cells.length === 4) {
-          // 4-col: Phase | Plans | Status | Completed
-          cells[1] = ` ${summaryCount}/${planCount} `;
-          cells[2] = ' Complete    ';
-          cells[3] = ` ${today} `;
-        }
-        return '|' + cells.join('|') + '|';
-      });
+        // Progress table: update Status to Complete, add date (handles 4 or 5 column tables)
+        const tableRowPattern = new RegExp(
+          `^(\\|\\s*${phaseEscaped}\\.?\\s[^|]*(?:\\|[^\\n]*))$`,
+          'im'
+        );
+        roadmapContent = roadmapContent.replace(tableRowPattern, (fullRow) => {
+          const cells = fullRow.split('|').slice(1, -1);
+          if (cells.length === 5) {
+            // 5-col: Phase | Milestone | Plans | Status | Completed
+            cells[2] = ` ${summaryCount}/${planCount} `;
+            cells[3] = ' Complete    ';
+            cells[4] = ` ${today} `;
+          } else if (cells.length === 4) {
+            // 4-col: Phase | Plans | Status | Completed
+            cells[1] = ` ${summaryCount}/${planCount} `;
+            cells[2] = ' Complete    ';
+            cells[3] = ` ${today} `;
+          }
+          return '|' + cells.join('|') + '|';
+        });
 
-      // Update plan count in phase section.
-      // Use direct .replace() rather than replaceInCurrentMilestone() so this
-      // works when the current milestone section is itself inside a <details>
-      // block (the standard /gsd:new-project layout). replaceInCurrentMilestone
-      // scopes to content after the last </details>, which misses content inside
-      // the current milestone's own <details> wrapper (#2005).
-      // The phase-scoped heading pattern is specific enough to avoid matching
-      // archived phases (which belong to different milestones).
-      const planCountPattern = new RegExp(
-        `(#{2,4}\\s*Phase\\s+${phaseEscaped}[\\s\\S]*?\\*\\*Plans:\\*\\*\\s*)[^\\n]+`,
-        'i'
-      );
-      roadmapContent = roadmapContent.replace(
-        planCountPattern,
-        `$1${summaryCount}/${planCount} plans complete`
-      );
-
-      // Mark completed plan checkboxes (safety net for missed per-plan updates)
-      // Handles both plain IDs ("- [ ] 01-01-PLAN.md") and bold-wrapped IDs ("- [ ] **01-01**")
-      for (const summaryFile of phaseInfo.summaries) {
-        const planId = summaryFile.replace('-SUMMARY.md', '').replace('SUMMARY.md', '');
-        if (!planId) continue;
-        const planEscaped = escapeRegex(planId);
-        const planCheckboxPattern = new RegExp(
-          `(-\\s*\\[) (\\]\\s*(?:\\*\\*)?${planEscaped}(?:\\*\\*)?)`,
+        // Update plan count in phase section.
+        // Use direct .replace() rather than replaceInCurrentMilestone() so this
+        // works when the current milestone section is itself inside a <details>
+        // block (the standard /gsd:new-project layout). replaceInCurrentMilestone
+        // scopes to content after the last </details>, which misses content inside
+        // the current milestone's own <details> wrapper (#2005).
+        // The phase-scoped heading pattern is specific enough to avoid matching
+        // archived phases (which belong to different milestones).
+        const planCountPattern = new RegExp(
+          `(#{2,4}\\s*Phase\\s+${phaseEscaped}[\\s\\S]*?\\*\\*Plans:\\*\\*\\s*)[^\\n]+`,
           'i'
         );
-        roadmapContent = roadmapContent.replace(planCheckboxPattern, '$1x$2');
-      }
+        roadmapContent = roadmapContent.replace(
+          planCountPattern,
+          `$1${summaryCount}/${planCount} plans complete`
+        );
+
+        // Mark completed plan checkboxes (safety net for missed per-plan updates)
+        // Handles both plain IDs ("- [ ] 01-01-PLAN.md") and bold-wrapped IDs ("- [ ] **01-01**")
+        for (const summaryFile of phaseInfo.summaries) {
+          const planId = summaryFile.replace('-SUMMARY.md', '').replace('SUMMARY.md', '');
+          if (!planId) continue;
+          // A summary ticks a row only when it pairs with a live plan (#5542).
+          if (!summaryPairsWithAnyPlan(phaseInfo.plans, summaryFile)) continue;
+          roadmapContent = roadmapContent.replace(planRowPattern(planId), '$1x$2');
+        }
+
+        return roadmapContent;
+      };
+      const phaseVisibleOutsideShipped = new RegExp(`Phase\\s+${phaseEscaped}(?=[:\\s]|$)`, 'i')
+        .test(stripShippedMilestones(roadmapContent));
+      roadmapContent = (!resolveMilestoneSection(roadmapContent, cwd) && phaseVisibleOutsideShipped)
+        ? editOutsideShippedBlocks(roadmapContent, mutateRoadmap)
+        : mutateRoadmap(roadmapContent);
 
       platformWriteSync(roadmapPath, roadmapContent);
 

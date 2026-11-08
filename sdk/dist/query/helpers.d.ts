@@ -110,6 +110,27 @@ export declare function comparePhaseNum(a: string, b: string): number;
  */
 export declare function maskFencedBlocks(content: string): string;
 /**
+ * The checkbox-row regex for one plan id. By default it matches an UNCHECKED
+ * row (the tick target); `anyState` matches either box state, for presence
+ * detection; `anchored` pins the row to a line start. Group 1 is the opening
+ * `- [`, group 2 the rest after the box, so a caller ticks with `$1x$2`.
+ */
+export declare function planRowPattern(planId: string, opts?: {
+    anchored?: boolean;
+    anyState?: boolean;
+}): RegExp;
+/**
+ * The phase-checklist bullet grammar, defined once for the writer (#5545).
+ * Line-anchored, horizontal whitespace only, and at most one optional `**` (or
+ * `__`) before the label, so a bullet that merely MENTIONS "Phase N" is not the
+ * phase's bullet and no `\s` can run past the line end (which used to land the
+ * `(completed ...)` annotation on the NEXT line). The trailing lookahead only
+ * peeks: the label must be followed by `:`, whitespace or end of line, so
+ * `Phase 2.1` is not `Phase 2`. Group 1 is the opening `- [`, group 2 the rest
+ * of the line after the box.
+ */
+export declare function phaseChecklistBullet(phaseSource: string, anyState?: boolean): RegExp;
+/**
  * Extract the phase token from a directory name.
  *
  * Supports: '01-name', '1009A-name', '999.6-name', 'CK-01-name', 'PROJ-42-name'.

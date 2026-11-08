@@ -2272,3 +2272,29 @@ describe('collectDecimalSuffixesFromDirNames — CR-3267 finding 3: alphanumeric
     expect(result.has(2)).toBe(true);
   });
 });
+
+describe('phaseComplete shipped-block confinement', () => {
+  it('leaves a shipped details block untouched when no milestone resolves', async () => {
+    const { phaseComplete } = await import('./phase-lifecycle.js');
+    const shipped = '<details>\n<summary>v1.0 (shipped)</summary>\n\n- [ ] **Phase 2: Old**\n\n</details>\n';
+    await setupTestProject(tmpDir, {
+      roadmap: `# Roadmap\n\n${shipped}\n## Active\n\n- [ ] **Phase 2: New**\n`,
+      state: '# State\n',
+      phases: ['02-new'],
+    });
+    const pd = join(tmpDir, '.planning', 'phases', '02-new');
+    await writeFile(join(pd, '02-01-PLAN.md'), 'plan', 'utf-8');
+    await writeFile(join(pd, '02-01-SUMMARY.md'), 'summary', 'utf-8');
+    await phaseComplete(['2'], tmpDir);
+    const roadmap = await readFile(join(tmpDir, '.planning', 'ROADMAP.md'), 'utf-8');
+    expect(roadmap).toContain(shipped);
+    expect(roadmap).toMatch(/- \[x\] \*\*Phase 2: New\*\* \(completed/);
+  });
+
+  it('editOutsideShippedBlocks returns the original when a placeholder is lost', async () => {
+    const { editOutsideShippedBlocks } = await import('./phase-roadmap-mutation.js');
+    const doc = 'a<details>b</details>c';
+    expect(editOutsideShippedBlocks(doc, () => 'gone')).toBe(doc);
+    expect(editOutsideShippedBlocks(doc, (x) => `[${x}]`)).toBe(`[${doc}]`);
+  });
+});

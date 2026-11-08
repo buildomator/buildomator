@@ -7,11 +7,11 @@
  * for atomic writes (same pattern as `phase.complete`).
  */
 import { findPhase } from './phase.js';
-import { countMatchedCompleteSummaries, summaryFileIsComplete, resolveSummaryPath } from './plan-scan.js';
+import { countMatchedCompleteSummaries, summaryFileIsComplete, resolveSummaryPath, summaryPairsWithAnyPlan } from './plan-scan.js';
 import { readModifyWriteRoadmapMd, replaceInCurrentMilestone } from './phase-roadmap-mutation.js';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { escapeRegex, planningPaths } from './helpers.js';
+import { escapeRegex, planningPaths, planRowPattern, phaseChecklistBullet } from './helpers.js';
 import { GSDError, ErrorClassification } from '../errors.js';
 function phaseMarkdownRegexSource(phaseNum) {
     const stripped = String(phaseNum).replace(/^[A-Z]{1,6}-(?=\d)/i, '');
@@ -102,8 +102,7 @@ export const roadmapUpdatePlanProgress = async (args, projectDir, workstream) =>
             : `${summaryCount}/${planCount} plans executed`;
         roadmapContent = replaceInCurrentMilestone(roadmapContent, planCountPattern, `$1${planCountText}`);
         if (isComplete) {
-            const checkboxPattern = new RegExp(`(-\\s*\\[)[ ](\\]\\s*.*Phase\\s+${phasePattern}[:\\s][^\\n]*)`, 'i');
-            roadmapContent = replaceInCurrentMilestone(roadmapContent, checkboxPattern, `$1x$2 (completed ${today})`);
+            roadmapContent = replaceInCurrentMilestone(roadmapContent, phaseChecklistBullet(phasePattern), `$1x$2 (completed ${today})`);
         }
         const summaries = info.summaries;
         for (const summaryFile of summaries) {
@@ -113,9 +112,10 @@ export const roadmapUpdatePlanProgress = async (args, projectDir, workstream) =>
             const planId = summaryFile.replace('-SUMMARY.md', '').replace('SUMMARY.md', '');
             if (!planId)
                 continue;
-            const planEscaped = escapeRegex(planId);
-            const planCheckboxPattern = new RegExp(`(-\\s*\\[) (\\]\\s*(?:\\*\\*)?${planEscaped}(?:\\*\\*)?)`, 'i');
-            roadmapContent = roadmapContent.replace(planCheckboxPattern, '$1x$2');
+            // A summary ticks a row only when it pairs with a live plan (#5542).
+            if (!summaryPairsWithAnyPlan(info.plans, summaryFile))
+                continue;
+            roadmapContent = roadmapContent.replace(planRowPattern(planId), '$1x$2');
         }
         return roadmapContent;
     }, workstream);
