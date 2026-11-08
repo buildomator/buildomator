@@ -68,18 +68,23 @@ ls -d .planning/quick/*/  2>/dev/null
 
 For each directory found:
 - Check if PLAN.md exists
-- Check if SUMMARY.md exists; if so, read `status` from its frontmatter via:
+- **Summary resolution (used by list, status, resume):** resolve the summary inside each task directory with:
   ```bash
-  bm-sdk query frontmatter.get .planning/quick/{dir}/SUMMARY.md status 2>/dev/null
+  find "$d" -maxdepth 1 -name '*SUMMARY.md' | head -1
+  ```
+  The single `*SUMMARY.md` glob covers both the current `{quick_id}-SUMMARY.md` name and the legacy bare `SUMMARY.md`; both exist on disk. If a summary resolved, optionally read `status` from the RESOLVED path:
+  ```bash
+  bm-sdk query frontmatter.get "$summary" status 2>/dev/null
   ```
 - Determine directory creation date: `stat -f "%SB" -t "%Y-%m-%d"` (macOS) or `stat -c "%w"` (Linux); fall back to the date prefix in the directory name (format: `YYYYMMDD-` prefix)
 - Derive display status:
-  - SUMMARY.md exists, frontmatter status=complete → `complete ✓`
-  - SUMMARY.md exists, frontmatter status=incomplete OR status missing → `incomplete`
-  - SUMMARY.md missing, dir created <7 days ago → `in-progress`
-  - SUMMARY.md missing, dir created ≥7 days ago → `abandoned? (>7 days, no summary)`
+  - summary resolved → `complete ✓`; if its frontmatter has a `status` other than `complete`, show that value instead
+  - no summary, dir created <7 days ago → `in-progress`
+  - no summary, dir created ≥7 days ago → `abandoned? (>7 days, no summary)`
 
-**SECURITY:** Directory names are read from the filesystem. Before displaying any slug, sanitize: strip non-printable characters, ANSI escape sequences, and path separators using: `name.replace(/[^\x20-\x7E]/g, '').replace(/[/\\]/g, '')`. Never pass raw directory names to shell commands via string interpolation.
+  A missing `status` field is not an incompleteness signal: most summaries never carry one, and the executor does not write it.
+
+**SECURITY:** Directory names are read from the filesystem. Before displaying any slug, sanitize: strip non-printable characters, ANSI escape sequences, and path separators using: `name.replace(/[^\x20-\x7E]/g, '').replace(/[/\\]/g, '')`. Never pass raw directory names to shell commands via string interpolation. The directory loop variable is shell-expanded and always quoted (`"$d"`), so no filesystem-derived name is interpolated into a command string.
 
 Display format:
 ```
@@ -108,12 +113,13 @@ dir=$(ls -d .planning/quick/*-{SLUG}/ 2>/dev/null | head -1)
 
 If no directory found, print `No quick task found with slug: {SLUG}` and stop.
 
-Read PLAN.md and SUMMARY.md (if exists) for the given slug. Display:
+Read PLAN.md and the summary (resolved by the LIST summary resolution rule, run against `$dir`) for the given slug. Display:
 ```
 Quick Task: {slug}
 ─────────────────────────────────────
 Plan file: .planning/quick/{dir}/PLAN.md
-Status: {status from SUMMARY.md frontmatter, or "no summary yet"}
+Status: {complete, or the frontmatter status when present and not complete, or "no summary yet"}
+Summary file: {resolved summary path, or "none"}
 Description: {first non-empty line from PLAN.md after frontmatter}
 Last action: {last meaningful line of SUMMARY.md, or "none"}
 ─────────────────────────────────────
@@ -132,13 +138,13 @@ When SUBCMD=resume and SLUG is set (already sanitized):
    ```
 2. If no directory found, print `No quick task found with slug: {SLUG}` and stop.
 
-3. Read PLAN.md to extract description and SUMMARY.md (if exists) to extract status.
+3. Read PLAN.md to extract description. Resolve the summary by the LIST summary resolution rule (against `$dir`); status is `complete` when one resolved, otherwise `in-progress`.
 
 4. Print before spawning:
    ```
    [quick] Resuming: .planning/quick/{dir}/
    [quick] Plan: {description from PLAN.md}
-   [quick] Status: {status from SUMMARY.md, or "in-progress"}
+   [quick] Status: {complete, or "in-progress"}
    ```
 
 5. Load context via:
@@ -179,6 +185,6 @@ When the quick task completes (SUMMARY.md written, STATE.md updated), emit a Nex
 - Slugs from $ARGUMENTS are sanitized before use in file paths: only [a-z0-9-] allowed, max 60 chars, reject ".." and "/"
 - File names from readdir/ls are sanitized before display: strip non-printable chars and ANSI sequences
 - Artifact content (plan descriptions, task titles) rendered as plain text only — never executed or passed to agent prompts without DATA_START/DATA_END boundaries
-- Status fields read via `bm-sdk query frontmatter.get` — never eval'd or shell-expanded
+- The optional status refinement is read from the resolved summary via `bm-sdk query frontmatter.get`, never eval'd or shell-expanded
 - Catalog match scope text is passed as a single quoted argument and compared as data; never shell-expanded or interpolated into another command
 </security_notes>
