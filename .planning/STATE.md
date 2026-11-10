@@ -111,6 +111,18 @@ None.
 
 ## Deferred Items
 
+Items acknowledged and deferred at milestone v5.1 close on 2026-11-10 (13 open artifacts from `audit-open`, all carry-over, none introduced by v5.1):
+
+| Category | Item | Status |
+|----------|------|--------|
+| verification | Phase 13 (human_needed) and Phase 14 (gaps_found) VERIFICATION.md | carry-over from v4.1; anchors for a verification-integrity milestone |
+| verification | Phase 19 VERIFICATION.md marked human_needed | satisfied in practice: 19-HUMAN-UAT.md is complete, 3 tests, 3 pass, 0 issues |
+| quick_tasks | 260411-12i, 260529-geq, 260609-kb0, 260919-fqh (no SUMMARY.md on disk) | bookkeeping only; carry-over |
+| todos | 5 of 10 pending todos (June 2026) | deferred to next milestone |
+| seeds | SEED-001 evidence-based verification | forward-looking; its trigger fires on a verification or reliability milestone |
+| residual | Session-start reconcile sweep is noisy on same-topic restatements (13 flagged on this repo, most not real contradictions) | candidate for a precision pass; no silent rewrite risk, the agent judges in step 2 |
+| residual | `state.add-decision` injects an em-dash into decision text, violating the repo no-dash rule | pre-existing, out of Phase 19 scope |
+
 Items acknowledged and deferred at milestone v4.1 close on 2026-07-14:
 
 | Category | Item | Status |

@@ -162,46 +162,18 @@ Full details: [milestones/v4.9-ROADMAP.md](milestones/v4.9-ROADMAP.md)
 
 </details>
 
-## Active: v5.1 Decision Reconciliation Guard
+<details>
+<summary>v5.1 Decision Reconciliation Guard (Phase 19) — SHIPPED 2026-11-04</summary>
 
-A guard that reconciles newly recorded decisions against the project's always-loaded
-authority docs. Origin: a recurring failure where a decision logged in STATE.md
-contradicted a rule still asserted in CLAUDE.md / PROJECT.md, and the stale rule, loaded
-every session, kept winning. This is not VibeDrift (that is file-structure drift); it
-reuses the decision phrase-matcher and points it at the authority docs nothing currently
-reconciles. Spec: docs/superpowers/specs/2026-11-03-decision-reconciliation-guard-design.md
+- [x] Phase 19: Decision Reconciliation Guard (4/4 plans) — completed 2026-11-03, released as plugin v5.1.0 on 2026-11-04
 
-### Phase 19: Decision Reconciliation Guard
+Reconciles a newly recorded decision against the always-loaded authority docs: a clear
+contradiction rewrites the stale rule and commits it on its own, an ambiguous one and every
+session-start case ask first. RECON-01 through RECON-07 complete; human UAT 3/3 pass.
 
-**Goal:** When a newly recorded STATE.md decision contradicts a rule in the project
-CLAUDE.md or PROJECT.md, reconcile it (clear, at capture) or surface it (ambiguous, or at
-session start) instead of silently keeping both.
+Full details: [milestones/v5.1-ROADMAP.md](milestones/v5.1-ROADMAP.md)
 
-**Requirements:** RECON-01, RECON-02, RECON-03, RECON-04, RECON-05, RECON-06, RECON-07
-
-**Success criteria:**
-
-1. Recording a decision that clearly contradicts a CLAUDE.md / PROJECT.md rule rewrites that rule, commits it as its own revertible commit, and notifies, with no blocking prompt.
-2. An ambiguous contradiction blocks and asks the user which rule wins before anything changes.
-3. A session started while an unreconciled contradicting decision exists surfaces it at startup for confirmation, and never rewrites silently.
-4. With no candidate rule on topic, no model call is made; the content-hash ledger stops a resolved or dismissed conflict from being raised again.
-5. Logic lands in both the CJS and SDK twins, `dist/bm` is regenerated, and `build-bm --check` reports PASS on a clean tree.
-
-**Plans:** 4/4 plans complete
-
-Plans:
-**Wave 1**
-
-- [x] 19-01-PLAN.md -- Core reconcile engine (decision-log reader, candidate retrieval, content-hash ledger, target-doc safety gate) in both twins, plus the agent-procedure reference and golden fixtures
-
-**Wave 2** *(blocked on 19-01)*
-
-- [x] 19-02-PLAN.md -- Capture-time firing: add-decision attaches a reconcile directive, execute-plan applies clear-rewrite-or-ask
-- [x] 19-03-PLAN.md -- Session-start firing: sweep hook writes a pending-conflict record and systemMessage, plus the on-demand reconcile skill
-
-**Wave 3** *(blocked on 19-02 + 19-03)*
-
-- [x] 19-04-PLAN.md -- Regenerate sdk/dist + dist/bm, build-bm --check PASS on a clean tree, wire reconcile tests into CI
+</details>
 
 ## Backlog
 

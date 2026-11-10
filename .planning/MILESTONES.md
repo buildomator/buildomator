@@ -1,5 +1,23 @@
 # Milestones
 
+## v5.1 Decision Reconciliation Guard (Shipped: 2026-11-04)
+
+**Phases completed:** 1 phase (Phase 19), 4 plans, 11 tasks
+
+**Key accomplishments:**
+
+- A reconcile engine in both the CJS and SDK twins: a decision-log reader, mechanical candidate retrieval over the repo-root CLAUDE.md and PROJECT.md (reusing the decision phrase-matcher), a content-hash ledger, and a target-doc safety gate that refuses ROADMAP.md, STATE.md, the global `~/.claude/CLAUDE.md`, and any rule inside an auto-managed block or `@`-include. When no candidate rule is on topic, no model call is made.
+- Capture-time firing: `state.add-decision` attaches a `reconcile` directive only when a candidate exists and the ledger holds no outcome, and `execute-plan` acts on it. A clear contradiction rewrites the stale rule in place and commits it as its own revertible commit with a notice and no blocking prompt; an ambiguous one goes to the shared pending record instead of asking, because the executor has no ask tool.
+- Session-start firing: `hooks/gsd-reconcile-sweep.js` runs the mechanical sweep on SessionStart, merges un-ledgered contradiction candidates into `.planning/reconcile-pending.json` without dropping earlier undrained entries, and emits a `systemMessage` telling the agent to show each decision, rule and proposed rewrite and ask before changing anything. A bare-named `reconcile` skill drains the same record on demand. Startup never rewrites silently.
+- The content-hash ledger stops a resolved or dismissed conflict from being raised again, and a session with no new decisions does no model work.
+- `sdk/dist` rebuilt and `dist/bm` regenerated with `build-bm --check` reporting PASS on a clean tree; a dedicated `reconcile-guard` CI job runs the SDK build, the reconcile unit tests, both cross-twin parity tests, and the drift gate.
+
+**Release status:** Released as plugin v5.1.0 (tag `v5.1.0`, 2026-11-04). Follows the gsd-core v1.18 provenance line. RECON-01 through RECON-07 complete; human UAT 3/3 pass (19-HUMAN-UAT.md).
+
+**Known deferred items at close:** 13 (see STATE.md Deferred Items). All carry-over, none introduced by v5.1: the Phase 13/14 verification gaps, Phase 19's own `human_needed` verification marker (satisfied by the completed UAT), 4 quick tasks without a SUMMARY.md on disk, 5 June todos, and SEED-001. Two residuals worth carrying forward: the session-start sweep is noisy on same-topic restatements (13 flagged on this repo, most not real contradictions), and `state.add-decision` still injects an em-dash into decision text.
+
+---
+
 ## v4.9 Craft Skill Catalog (Shipped: 2026-10-13)
 
 **Phases completed:** 3 phases, 15 plans, 37 tasks
