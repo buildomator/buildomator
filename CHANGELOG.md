@@ -8,7 +8,11 @@ History before 2.38.2 lives in git + the per-milestone archive (see `.planning/m
 
 ## [Unreleased]
 
-Advances the gsd-core provenance line from v1.18.0 to v1.20.1 for six correctness fixes in logic the plugin carries. Every fix lands in both the CJS and SDK twins, with `sdk/dist` rebuilt.
+Advances the gsd-core provenance line from v1.18.0 to v1.20.1 for six correctness fixes in logic the plugin carries. Every fix lands in both the CJS and SDK twins, with `sdk/dist` rebuilt. It also carries the `fable` model tier refresh to `claude-fable-5-2`.
+
+### Changed
+- **The `fable` tier now resolves to `claude-fable-5-2`.** It supersedes `claude-fable-5-1` (now listed as legacy) and is 20% cheaper at $8/$40 per MTok against $10/$50, with cache reads at $0.20 against $0.25. It is a same-tier drop-in, so the tier union is unchanged and only the `quality` profile's 9 heavy-tier agents move. The `balanced` default keeps `bm-executor` and the researchers on `claude-sonnet-5-5`. Two behavior notes: Fable 5.2 carries its own rate limit, separate from 5.1's, and at `xhigh` or `max` effort it has been observed spawning its own review subagents. GSD sets no `reasoning_effort`, so quality-profile agents inherit the harness default of `high`. There is no 5.2 in the opus, sonnet or haiku lines; those stay at 5.5.
+- **`workflows/settings.md` no longer documents `fable.mode` and `fable.until`.** Both keys were removed in v4.2.0 and are absent from both config schemas.
 
 ### Fixed
 - **A plan whose id prefixes another no longer ticks the wrong ROADMAP row (gsd-core #5542).** A `47-1` summary used to tick `47-10-PLAN.md`, and a summary with no live plan could tick a row at all. Plan ids now end at a real boundary, a dotted sub-id such as `01-01.1` is its own plan, and a summary ticks a row only when it pairs with a live plan by the same rule the counts use.
