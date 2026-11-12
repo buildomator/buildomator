@@ -1,34 +1,33 @@
 ---
 gsd_state_version: 1.0
-milestone: v5.1
-milestone_name: Decision Reconciliation Guard
-status: milestone_complete
-stopped_at: Milestone complete (Phase 19 was final phase)
-last_updated: 2026-11-03T22:28:26.134Z
-last_activity: 2026-11-03 -- Phase 19 execution started
+milestone: v5.2
+milestone_name: Token-lean bm-sdk query
+status: planning
+last_updated: "2026-11-12T09:20:10.573Z"
+last_activity: 2026-11-12
 progress:
-  total_phases: 1
-  completed_phases: 1
-  total_plans: 4
-  completed_plans: 35
-  percent: 100
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-06-29)
+See: .planning/PROJECT.md (updated 2026-11-12)
 
 **Core value:** Reduce GSD's per-turn token overhead and agent spawn latency without breaking multi-CLI compatibility
-**Current focus:** Milestone complete
+**Current focus:** v5.2 Token-lean bm-sdk query (defining requirements)
 
 ## Current Position
 
-Phase: 19
-Plan: Not started
-Status: Milestone complete
-Last activity: 2026-11-11 - Completed quick task 261111-m8x: refreshed the fable tier to claude-fable-5-2
+Phase: Not started (defining requirements)
+Plan: (none yet)
+Status: Defining requirements
+Last activity: 2026-11-12: milestone v5.2 Token-lean bm-sdk query started
 
 ## Performance Metrics
 

@@ -60,11 +60,18 @@ Reduce GSD's per-turn token overhead and agent spawn latency without breaking mu
 - ✓ Propose-on-fit wired into discuss-phase (record), quick (interactive accept/insert/release) and autonomous (allow-gated auto-insert); document deliverables route to Claude Code built-in doc skills (CAT-02, CAT-06), v4.9 (Phase 17)
 - ✓ SKILL.md conformance gate over the plugin's own 86 skills (count ceiling + description ratchet, loud-fail) in pre-commit + CI (CAT-08), v4.9 (Phase 18)
 
+- [x] Decision reconciliation guard: a decision that clearly contradicts a CLAUDE.md or PROJECT.md rule rewrites that rule in place and commits it on its own; an ambiguous one and every session-start case ask first; mechanical candidate retrieval runs no model, a content-hash ledger stops repeat asks, and a safety gate refuses ROADMAP.md, STATE.md, the global CLAUDE.md and auto-managed blocks (RECON-01 through RECON-07), v5.1 (Phase 19)
+
 ### Active
 
-No active milestone. v4.9 Craft Skill Catalog shipped and archived (Phases 16-18, released as plugin v4.9.2 on 2026-10-14); next milestone is defined via `/bm:new-milestone`.
+**v5.2 Token-lean `bm-sdk query`.** Serve the deterministic reads of the most-run Buildomator command from a per-session cache instead of re-querying identical inputs.
 
-Deferred (carried to ROADMAP `## Backlog`): LIFE-02, LIFE-03, BEHAVIOR-01, UPST-03/04, COMPAT-06 (SessionStart first-event TOCTOU). Also deferred: `allowed-tools` on verification skills, tool restriction profiles, empirical token measurement. (COMPAT-05 resolved 2026-07-14 via quick 260714-coq.)
+- [ ] Per-session cache for the deterministic reads: `config-get`, `agent-skills`, `resolve-model`
+- [ ] Correct invalidation: `config-set` busts `config-get`; a craft-skill insert or release busts `agent-skills`
+- [ ] Measured hit rate on a real run, so the saving is a number and not an estimate
+- [ ] Lands in both resolver twins, byte-identical where golden and parity tests cover it, `dist/bm` regenerated and `--check` passing
+
+Deferred (carried to ROADMAP `## Backlog`): LIFE-02, LIFE-03, BEHAVIOR-01, UPST-03/04, COMPAT-06 (SessionStart first-event TOCTOU). Also deferred: `allowed-tools` on verification skills, tool restriction profiles. Field-projected query output is parked by measurement, not by preference: the original "halves the init bundles" estimate came from a source checkout where `agents_installed:false` padded `missing_agents` with all 33 agent names (38% of the bundle); through the installed plugin the bundle is mostly load-bearing and the win is 15 to 20% at full cross-consumer audit risk. (COMPAT-05 resolved 2026-07-14 via quick 260714-coq.)
 
 ### Out of Scope
 
@@ -77,7 +84,7 @@ Deferred (carried to ROADMAP `## Backlog`): LIFE-02, LIFE-03, BEHAVIOR-01, UPST-
 
 ## Current State
 
-**Built (not yet released), v5.1 Phase 19 Decision Reconciliation Guard:** the no-model reconcile engine ships in both the CJS and SDK twins (decision-log reader, same-topic candidate retrieval, content-hash ledger, merge-preserving pending record, target-doc safety gate), plus the agent-procedure reference. Capture-time attaches a reconcile directive so a clear contradiction is rewritten in place and committed on its own with a notice; ambiguous and session-start cases route to one shared pending record and always ask, via the SessionStart sweep hook and the on-demand `/reconcile` skill. `dist/bm` is regenerated, `build-bm --check` passes on a clean tree, and a `reconcile-guard` CI job runs the reconcile unit, parity and drift checks. RECON-01 through RECON-07 verified at the mechanical and wiring level; the three agent-driven behaviors await a human UAT run (19-HUMAN-UAT.md). Not released, not tagged.
+**Shipped (released as plugin v5.1.0 on 2026-11-04):** v5.1 Decision Reconciliation Guard (Phase 19). the no-model reconcile engine ships in both the CJS and SDK twins (decision-log reader, same-topic candidate retrieval, content-hash ledger, merge-preserving pending record, target-doc safety gate), plus the agent-procedure reference. Capture-time attaches a reconcile directive so a clear contradiction is rewritten in place and committed on its own with a notice; ambiguous and session-start cases route to one shared pending record and always ask, via the SessionStart sweep hook and the on-demand `/reconcile` skill. `dist/bm` is regenerated, `build-bm --check` passes on a clean tree, and a `reconcile-guard` CI job runs the reconcile unit, parity and drift checks. RECON-01 through RECON-07 verified at the mechanical and wiring level; the three agent-driven behaviors await a human UAT run (19-HUMAN-UAT.md). Human UAT ran 3 of 3 pass on 2026-11-04 (19-HUMAN-UAT.md), and the milestone was released as plugin v5.1.0 (tag `v5.1.0`) the same day. Two residuals carried forward: the session-start sweep is noisy on same-topic restatements (13 flagged on this repo, most of them refinements rather than contradictions), and `state.add-decision` still injects an em-dash into decision text. Full v5.1 details: [milestones/v5.1-ROADMAP.md](milestones/v5.1-ROADMAP.md).
 
 **Shipped (released as plugin v4.9.2 on 2026-10-14):** v4.9 Craft Skill Catalog (Phases 16-18). Buildomator can now reach external domain-craft skills just in time: a curated catalog holds metadata and pinned commits only (SEO, DuckDB), a two-axis trust gate (safety plus SPDX license) and a one-time human approve gate insertion, and an accepted skill is scoped into exactly one agent type via `agent_skills` + `trusted_global_roots` (ephemeral by default, sticky opt-in), never loaded at startup and never vendored (Phase 16). Propose-on-fit surfaces a candidate when a phase or quick-task scope matches a trigger, wired into discuss-phase, quick, and autonomous; document deliverables route to the built-in doc skills (Phase 17). The plugin's own 86 skills are held to a SKILL.md conformance gate (count ceiling plus description ratchet) in pre-commit and CI, the Agent Skills spec is tracked as a fifth idea-only upstream, and `skills-ref validate` is an opt-in pinned check for untrusted external candidates (Phase 18). CAT-01 through CAT-08 delivered. The work landed additively after the v4.9.1 tag and shipped as plugin v4.9.2 on 2026-10-14, carrying the catalog plus the ship verification-freshness warning. Full v4.9 details: [milestones/v4.9-ROADMAP.md](milestones/v4.9-ROADMAP.md).
 
@@ -89,27 +96,30 @@ Deferred (carried to ROADMAP `## Backlog`): LIFE-02, LIFE-03, BEHAVIOR-01, UPST-
 
 **Previously shipped:** v1.1 Session Continuity (2026-04-20) — checkpoint/resume across `/compact`; details: [milestones/v1.1-ROADMAP.md](milestones/v1.1-ROADMAP.md). v1.0 MVP (2026-04-06) — plugin packaging + MCP + memory; details: [milestones/v1.0-ROADMAP.md](milestones/v1.0-ROADMAP.md).
 
-## Current Milestone: v5.1 Decision Reconciliation Guard
+## Current Milestone: v5.2 Token-lean `bm-sdk query`
 
-**Goal:** When a newly recorded decision contradicts a rule in the project CLAUDE.md or PROJECT.md, reconcile it (clear case) or surface it (ambiguous, or at session start) instead of silently keeping both, so a stale rule can no longer ambush later sessions.
+**Goal:** Cut the token cost of the most-run Buildomator command by serving its deterministic reads from a short-lived per-session cache instead of re-querying identical inputs.
 
 **Target features:**
-- Capture-time guard: a clear contradiction rewrites the stale rule and commits it with a notice; an ambiguous one stops and asks.
-- Session-start sweep: surfaces contradictions since the last reconciliation for the user to confirm (always ask, never a silent rewrite).
-- Agent-driven judgment over mechanical candidate retrieval, a content-hash ledger for cost and noise control, built across both the CJS and SDK twins.
+- Per-session cache for the deterministic reads, sized by real call data: `config-get` (284 calls over 30 days, 16.9% of all queries), `agent-skills` (161, 9.6%) and `resolve-model` (24, 1.4%), about 28% of traffic served from cache after the first call.
+- Invalidation that is correct rather than merely present: `config-set` busts `config-get`, and a craft-skill insert or release busts `agent-skills`, which the propose-on-fit path mutates mid-task on purpose and then deliberately re-reads.
+- A measured hit rate from a real run, so the saving is a number rather than an estimate. Empirical token measurement has been on the deferred list since v1.x; this milestone is the one that needs it, so it stops being deferred.
+- Both resolver twins, byte-identical where golden and parity tests cover them, `dist/bm` regenerated with `--check` passing.
 
-**Spec:** docs/superpowers/specs/2026-11-03-decision-reconciliation-guard-design.md (approved 2026-11-03, builder-check resolved).
+**Evidence:** ogaude's `rtk discover` data on GitHub issue #27 (1,681 queries over 30 days, per-key split in the 2026-07-26 comment). Seed: `.planning/seeds/token-lean-sdk-query.md`.
 
-**Later candidate theme: verification integrity.** GitHub issue #34 reports that a passing VERIFICATION.md is not bound to the revision it evaluated, so `/bm:ship` can ship a stale pass on a clean tree. It pairs with SEED-001 (evidence-based verification) and the open Phase 13/14 verification gaps. A scoped source-tree fingerprint at verify time with explicit PASS_FRESH / STALE / PASS_UNBOUND states, checked at ship time, is the shape of the fix.
+**Scope boundary.** The seed covers two pieces and only one is left. Minified default output shipped in v4.5.0 (quick 260729-09s). Field-projected output is parked by measurement: the original estimate was taken in a source checkout where `agents_installed:false` padded `missing_agents` with all 33 agent names, 38% of the bundle; through the installed plugin the bundle is mostly load-bearing and the remaining win is 15 to 20% at the cost of a full cross-consumer audit. Roughly half of all query traffic is writes (`commit` 218, `worktree.cleanup-wave` 87, `state.*`) with no output to shrink. The RTK companion recipe stays out until ogaude ships the upstream handler; Buildomator still does not bundle or enable RTK.
+
+**Later candidate theme: evidence-based verification.** SEED-001 wants a fix to prove itself by observing real behavior (red to green repro, run-the-app) rather than code-shaped evidence, since the verifier is static by design and UAT delegates to the user. The adjacent half of that theme is already closed: issue #34 (a passing VERIFICATION.md not bound to the revision it evaluated) was fixed and shipped in v4.9.2. What remains is the seed plus the open Phase 13/14 verification gaps.
 
 **Standing context for whatever comes next:**
-- Repo + cache id stay `gsd-plugin` → no `CLAUDE_PLUGIN_ROOT`/hook-path breakage. Full repo/cache rename still deferred (high-risk lever).
-- Backward-compat guarantee: `/gsd:*` keeps working through the 4.x line; **v5.0** is the breaking release that retires `/gsd:` (target 2026-10-01) and flips the authored identity fully to Buildomator.
-- Single version line: the milestone number tracks the plugin v4.x version (see Key Decisions).
+- Repo + cache id stay `gsd-plugin`, so no `CLAUDE_PLUGIN_ROOT` or hook-path breakage. Full repo/cache rename still deferred (high-risk lever).
+- Backward-compat: `/gsd:*` still works. The retirement once targeted at v5.0 is deferred; both prefixes ship from one source, and `gsd-sdk` remains a working alias for `bm-sdk`.
+- Single version line: the milestone number tracks the plugin minor (see Key Decisions).
 
 Carried backlog (see ROADMAP `## Backlog`):
 - **LIFE-02**: staleness threshold detection for HANDOFF.json
-- **LIFE-03**: dedicated `/gsd:checkpoint` skill (optional polish; manual path already works)
+- **LIFE-03**: dedicated `/bm:checkpoint` skill (optional polish; manual path already works)
 - **BEHAVIOR-01**: integration tests for upstream skill behavior drift (needs integration-test infra)
 - **UPST-03/04**: upstream PR packaging (blocked on upstream-direction review)
 - **COMPAT-06**: SessionStart first-event TOCTOU, the one remaining minor non-blocking coexistence residual parked from Phase 14 (COMPAT-05 resolved 2026-07-14 via quick 260714-coq)
@@ -183,4 +193,4 @@ This document evolves at phase transitions and milestone boundaries.
 9. **Run `UPSTREAM_VERSION=v1.x.y node bin/maintenance/check-upstream-schema.cjs`** (use the just-synced version) — must exit 0 before declaring the sync complete. If upstream added fields, decide whether to absorb them into `schema/handoff-v1.json` as optional or bump to a `handoff-v2.json` alongside
 
 ---
-*Last updated: 2026-11-03 after v5.1 Phase 19 Decision Reconciliation Guard was built (reconcile engine, capture-time and session-start firing points across both twins, RECON-01..07 verified at code level, awaiting human UAT and release). Prior: 2026-10-14 after v4.9 Craft Skill Catalog shipped as plugin v4.9.2 (Phases 16-18: the just-in-time craft-skill catalog, two-axis trust gate, propose-on-fit, and the SKILL.md conformance gate; CAT-01 through CAT-08 delivered; released 2026-10-14). Prior: 2026-07-14 after the v4.1 Buildomator Rebrand milestone shipped as plugin v4.1.0 (Phases 12-15: two-plugin build foundation, the `/bm:` plugin, backward-compat coexistence, and Buildomator identity; BUILD/BM/COMPAT/BRAND validated, COMPAT-05/06 parked). Prior: 2026-07-04: Phase 12 complete. Prior: 2026-06-29: started milestone v4.1; adopted a single version line so milestones track the plugin v4.x version. Prior: 2026-06-27 after the v1.3 milestone shipped as plugin v4.0.0 (Phase 10 convention conformance gate + Phase 11 native drift detection, VibeDrift second upstream; plugin moved to its own version line). Prior: 2026-05-11 synced upstream GSD 1.41.2 (plugin v2.42.4). Bundled SDK v1.50.0-canary.0.*
+*Last updated: 2026-11-12: closed v5.1 Decision Reconciliation Guard (released as plugin v5.1.0 on 2026-11-04, human UAT 3 of 3 pass, archived to milestones/v5.1-ROADMAP.md) and started v5.2 Token-lean `bm-sdk query`, scoped to the per-session cache for deterministic reads after the minify half was found already shipped in v4.5.0 and field projection parked by measurement. Prior: 2026-11-03 after v5.1 Phase 19 Decision Reconciliation Guard was built (reconcile engine, capture-time and session-start firing points across both twins, RECON-01..07 verified at code level, awaiting human UAT and release). Prior: 2026-10-14 after v4.9 Craft Skill Catalog shipped as plugin v4.9.2 (Phases 16-18: the just-in-time craft-skill catalog, two-axis trust gate, propose-on-fit, and the SKILL.md conformance gate; CAT-01 through CAT-08 delivered; released 2026-10-14). Prior: 2026-07-14 after the v4.1 Buildomator Rebrand milestone shipped as plugin v4.1.0 (Phases 12-15: two-plugin build foundation, the `/bm:` plugin, backward-compat coexistence, and Buildomator identity; BUILD/BM/COMPAT/BRAND validated, COMPAT-05/06 parked). Prior: 2026-07-04: Phase 12 complete. Prior: 2026-06-29: started milestone v4.1; adopted a single version line so milestones track the plugin v4.x version. Prior: 2026-06-27 after the v1.3 milestone shipped as plugin v4.0.0 (Phase 10 convention conformance gate + Phase 11 native drift detection, VibeDrift second upstream; plugin moved to its own version line). Prior: 2026-05-11 synced upstream GSD 1.41.2 (plugin v2.42.4). Bundled SDK v1.50.0-canary.0.*
