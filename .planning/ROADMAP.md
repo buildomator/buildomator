@@ -9,6 +9,7 @@
 - [x] **v4.1 Buildomator Rebrand** — Phases 12-15 (shipped 2026-07-14, released as plugin v4.1.0)
 - [x] **v4.9 Craft Skill Catalog** (Phases 16-18, shipped 2026-10-13; released as plugin v4.9.2 on 2026-10-14)
 - [x] **v5.1 Decision Reconciliation Guard**: Phase 19 (shipped 2026-11-04)
+- [ ] **v5.2 Token-lean bm-sdk query**: Phases 20-22 (active)
 
 ## Phases
 
@@ -175,6 +176,54 @@ Full details: [milestones/v5.1-ROADMAP.md](milestones/v5.1-ROADMAP.md)
 
 </details>
 
+### v5.2 Token-lean bm-sdk query (Phases 20-22, active)
+
+Cut repeated read-only `bm-sdk query` traffic with a session-scoped, fail-open cache on the
+three read keys with measured repeats: `config-get` (284 calls over 30 days, 16.9% of all
+queries), `agent-skills` (161, 9.6%) and `resolve-model` (24, 1.4%). Writes, `init.*` and
+`roadmap.get-phase` stay uncached. Every behavior change lands in both twins (`bin/lib` CJS
+and `sdk/src` with committed `sdk/dist`), and `dist/bm` is regenerated. Seed:
+`.planning/seeds/token-lean-sdk-query.md`.
+
+- [ ] **Phase 20: Session Cache Core for config-get and resolve-model**
+- [ ] **Phase 21: agent-skills Cache with Craft-Skill Invalidation**
+- [ ] **Phase 22: Measurement, Regression Guard and Twin Parity Close**
+
+### Phase 20: Session Cache Core for config-get and resolve-model
+**Goal**: A repeated `config-get` or `resolve-model` within one session is answered from a session-scoped cache that can never serve a stale or divergent answer, and a user can switch it off with one key.
+**Depends on**: Nothing (first phase of this milestone)
+**Requirements**: CACHE-01, CACHE-03, CACHE-04, CACHE-05, CACHE-06, INVAL-01, INVAL-03
+**Success Criteria** (what must be TRUE):
+  1. Running the same `config-get` key twice in one session reads config from disk once, and the second answer is byte-identical to the live read.
+  2. After a `config-set`, a `config-get` for that key in the same session returns the newly written value, not the cached one.
+  3. Editing the config file by hand (or from another process) between two reads makes the next read return the edited value.
+  4. A new session never receives a value cached by an earlier session, and a corrupt entry, an unwritable cache location or a concurrent writer silently falls back to the live read with the same answer.
+  5. Setting the single config key that disables the cache restores the pre-cache behavior: every query reads live.
+**Plans**: TBD
+
+### Phase 21: agent-skills Cache with Craft-Skill Invalidation
+**Goal**: A repeated `agent-skills` query for the same agent is served from cache, and the craft-skill propose-on-fit flow still observes a skill it just inserted or released.
+**Depends on**: Phase 20 (reuses the cache core, scoping, fail-open and disable switch)
+**Requirements**: CACHE-02, INVAL-02
+**Success Criteria** (what must be TRUE):
+  1. Running `agent-skills` twice for the same agent in one session reads the source once, with a byte-identical second answer.
+  2. After a craft-skill insert for an agent, re-querying `agent-skills` for that agent returns the inserted skill (the `workflows/quick.md` step 2.1 propose-on-fit re-read still sees the change).
+  3. After a craft-skill release, re-querying `agent-skills` for that agent no longer returns the skill.
+  4. An insert or release for one agent does not return stale data for that agent and does not break cached answers for unrelated agents.
+  5. An `agent-skills` source file changed on disk outside the CLI (hand edit, another agent, plugin update) is reflected on the next query.
+**Plans**: TBD
+
+### Phase 22: Measurement, Regression Guard and Twin Parity Close
+**Goal**: The saving is proven with real numbers, protected from silent erosion, and shown to be identical in both twins and in the generated `bm` package.
+**Depends on**: Phase 21
+**Requirements**: MEAS-01, MEAS-02, TWIN-01, TWIN-02
+**Success Criteria** (what must be TRUE):
+  1. A real multi-phase run records the cache hit rate and the call and byte saving per key as measured numbers in a committed record.
+  2. A regression check fails when a cached read path goes back to re-querying, and passes on the current tree.
+  3. A cross-twin parity test shows the CJS and SDK resolvers return identical answers and identical invalidation behavior for `config-get`, `agent-skills` and `resolve-model`, including the insert-then-re-read case.
+  4. `sdk/dist` is rebuilt and `dist/bm` regenerated, and `build-bm --check` reports PASS on a clean tree.
+**Plans**: TBD
+
 ## Backlog
 
 Still-deferred, carried forward (surfaces at next `/gsd:new-milestone`):
@@ -198,3 +247,10 @@ Still-deferred, carried forward (surfaces at next `/gsd:new-milestone`):
 | v4.1 Buildomator Rebrand | 4 | 2026-07-14 |
 | v4.9 Craft Skill Catalog | 3 | 2026-10-13 (released v4.9.2 2026-10-14) |
 | v5.1 Decision Reconciliation Guard | 1 | 2026-11-04 |
+| v5.2 Token-lean bm-sdk query | 3 (active) | - |
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 20. Session Cache Core for config-get and resolve-model | 0/0 | Not started | - |
+| 21. agent-skills Cache with Craft-Skill Invalidation | 0/0 | Not started | - |
+| 22. Measurement, Regression Guard and Twin Parity Close | 0/0 | Not started | - |

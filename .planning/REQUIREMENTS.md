@@ -61,25 +61,25 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| CACHE-01 | TBD | Pending |
-| CACHE-02 | TBD | Pending |
-| CACHE-03 | TBD | Pending |
-| CACHE-04 | TBD | Pending |
-| CACHE-05 | TBD | Pending |
-| CACHE-06 | TBD | Pending |
-| INVAL-01 | TBD | Pending |
-| INVAL-02 | TBD | Pending |
-| INVAL-03 | TBD | Pending |
-| MEAS-01 | TBD | Pending |
-| MEAS-02 | TBD | Pending |
-| TWIN-01 | TBD | Pending |
-| TWIN-02 | TBD | Pending |
+| CACHE-01 | Phase 20 | Pending |
+| CACHE-02 | Phase 21 | Pending |
+| CACHE-03 | Phase 20 | Pending |
+| CACHE-04 | Phase 20 | Pending |
+| CACHE-05 | Phase 20 | Pending |
+| CACHE-06 | Phase 20 | Pending |
+| INVAL-01 | Phase 20 | Pending |
+| INVAL-02 | Phase 21 | Pending |
+| INVAL-03 | Phase 20 | Pending |
+| MEAS-01 | Phase 22 | Pending |
+| MEAS-02 | Phase 22 | Pending |
+| TWIN-01 | Phase 22 | Pending |
+| TWIN-02 | Phase 22 | Pending |
 
 **Coverage:**
 - v5.2 requirements: 13 total
-- Mapped to phases: 0 (roadmap not yet created)
-- Unmapped: 13
+- Mapped to phases: 13 (Phase 20: 7, Phase 21: 2, Phase 22: 4)
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-11-12*
-*Last updated: 2026-11-12 after v5.2 scoping*
+*Last updated: 2026-11-12 after v5.2 roadmap creation*

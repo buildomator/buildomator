@@ -6,7 +6,7 @@ status: planning
 last_updated: "2026-11-12T09:20:10.573Z"
 last_activity: 2026-11-12
 progress:
-  total_phases: 0
+  total_phases: 3
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -20,14 +20,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-12)
 
 **Core value:** Reduce GSD's per-turn token overhead and agent spawn latency without breaking multi-CLI compatibility
-**Current focus:** v5.2 Token-lean bm-sdk query (defining requirements)
+**Current focus:** v5.2 Token-lean bm-sdk query (roadmap created, Phase 20 next)
 
 ## Current Position
 
-Phase: Not started (defining requirements)
+Phase: 20 of 22 (Session Cache Core for config-get and resolve-model), not started
 Plan: (none yet)
-Status: Defining requirements
-Last activity: 2026-11-12: milestone v5.2 Token-lean bm-sdk query started
+Status: Roadmap created, ready to plan Phase 20
+Last activity: 2026-11-12: v5.2 roadmap created (Phases 20-22)
 
 ## Performance Metrics
 
