@@ -178,50 +178,54 @@ Full details: [milestones/v5.1-ROADMAP.md](milestones/v5.1-ROADMAP.md)
 
 ### v5.2 Token-lean bm-sdk query (Phases 20-22, active)
 
-Cut repeated read-only `bm-sdk query` traffic with a session-scoped, fail-open cache on the
-three read keys with measured repeats: `config-get` (284 calls over 30 days, 16.9% of all
-queries), `agent-skills` (161, 9.6%) and `resolve-model` (24, 1.4%). Writes, `init.*` and
-`roadmap.get-phase` stay uncached. Every behavior change lands in both twins (`bin/lib` CJS
-and `sdk/src` with committed `sdk/dist`), and `dist/bm` is regenerated. Seed:
-`.planning/seeds/token-lean-sdk-query.md`.
+Cut the NUMBER of read-only `bm-sdk query` invocations by collapsing single-key reads into
+composite calls. Re-aimed 2026-11-13: the original session-cache plan was measured dead (0.032ms
+of removable work inside a ~110ms call, zero token saving) and withdrawn. The cost is the call,
+not the read, so the fix is fewer calls.
 
-- [ ] **Phase 20: Session Cache Core for config-get and resolve-model**
-- [ ] **Phase 21: agent-skills Cache with Craft-Skill Invalidation**
+Starting position, measured in this tree: 111 `config-get` call sites across `workflows/`,
+`skills/` and `agents/`. `check.config-gates` already exists, is registered, returns 26 config
+keys in one call, and is used by nothing. 37 of the 111 sites are replaceable with it today.
+The densest single cluster is `workflows/review.md` with 13 `review.*` reads.
+
+- [ ] **Phase 20: Adopt the composite that already exists**
+- [ ] **Phase 21: Extend the composite surface and adopt the remainder**
 - [ ] **Phase 22: Measurement, Regression Guard and Twin Parity Close**
 
-### Phase 20: Session Cache Core for config-get and resolve-model
-**Goal**: A repeated `config-get` or `resolve-model` within one session is answered from a session-scoped cache that can never serve a stale or divergent answer, and a user can switch it off with one key.
+### Phase 20: Adopt the composite that already exists
+**Goal**: Every file that reads two or more config keys `check.config-gates` already exposes gets them in one call instead of one call per key, with no value or default changing.
 **Depends on**: Nothing (first phase of this milestone)
-**Requirements**: CACHE-01, CACHE-03, CACHE-04, CACHE-05, CACHE-06, INVAL-01, INVAL-03
+**Requirements**: CALL-01, CALL-02, CALL-03
 **Success Criteria** (what must be TRUE):
-  1. Running the same `config-get` key twice in one session reads config from disk once, and the second answer is byte-identical to the live read.
-  2. After a `config-set`, a `config-get` for that key in the same session returns the newly written value, not the cached one.
-  3. Editing the config file by hand (or from another process) between two reads makes the next read return the edited value.
-  4. A new session never receives a value cached by an earlier session, and a corrupt entry, an unwritable cache location or a concurrent writer silently falls back to the live read with the same answer.
-  5. Setting the single config key that disables the cache restores the pre-cache behavior: every query reads live.
+  1. The seven files with two or more covered sites (`plan-phase.md` 8, `autonomous.md` 4, `execute-phase.md` 4, `code-review.md` 3, `verify-work.md` 2, `quick.md` 2, `agents/bm-code-fixer.md` 2) each issue one `check.config-gates` call in place of those reads: 25 invocations become 7.
+  2. For every replaced key, the value the workflow ends up with is the same as before, including when the key is absent from `config.json`, checked against the inline `--default` or `|| echo` fallback it replaced.
+  3. A key whose composite default disagrees with the inline fallback it replaces is reported, not silently adopted. Either the composite default changes or the site keeps its own read, and the choice is recorded.
+  4. The twelve files with exactly one covered site are untouched, and the reason is stated so a later pass does not "finish the job" and make it worse.
+  5. No new query command, handler or config key is added in this phase.
 **Plans**: TBD
 
-### Phase 21: agent-skills Cache with Craft-Skill Invalidation
-**Goal**: A repeated `agent-skills` query for the same agent is served from cache, and the craft-skill propose-on-fit flow still observes a skill it just inserted or released.
-**Depends on**: Phase 20 (reuses the cache core, scoping, fail-open and disable switch)
-**Requirements**: CACHE-02, INVAL-02
+### Phase 21: Extend the composite surface and adopt the remainder
+**Goal**: The hot keys no composite exposes become available in one call, and the call sites that need them collapse too.
+**Depends on**: Phase 20 (adoption pattern and the default-parity method it establishes)
+**Requirements**: SURF-01, SURF-02, SURF-03
 **Success Criteria** (what must be TRUE):
-  1. Running `agent-skills` twice for the same agent in one session reads the source once, with a byte-identical second answer.
-  2. After a craft-skill insert for an agent, re-querying `agent-skills` for that agent returns the inserted skill (the `workflows/quick.md` step 2.1 propose-on-fit re-read still sees the change).
-  3. After a craft-skill release, re-querying `agent-skills` for that agent no longer returns the skill.
-  4. An insert or release for one agent does not return stale data for that agent and does not break cached answers for unrelated agents.
-  5. An `agent-skills` source file changed on disk outside the CLI (hand edit, another agent, plugin update) is reflected on the next query.
+  1. `check.config-gates` exposes the frequency-ranked uncovered keys: `commit_docs`, `workflow.tdd_mode`, `workflow.test_command`, `workflow.ultracode`, `workflow.ai_integration_phase`, `workflow.worktree_skip_hooks`, `workflow.auto_approve_non_critical`.
+  2. A review-backend composite returns the host and model keys for every supported backend, and `workflows/review.md` reads them in one or two calls instead of 13.
+  3. Every existing `check.config-gates` caller receives exactly what it received before: fields added, none changed or removed.
+  4. After adoption, `execute-phase.md` is down from 16 single-key reads to no more than four query invocations for config, and the same before and after count is recorded for every file touched.
+  5. Any remaining single-key read is there because it is genuinely alone in its file or genuinely one-off, and that is stated per site.
 **Plans**: TBD
 
 ### Phase 22: Measurement, Regression Guard and Twin Parity Close
-**Goal**: The saving is proven with real numbers, protected from silent erosion, and shown to be identical in both twins and in the generated `bm` package.
+**Goal**: The saving is proven in the unit that matters, protected from unwinding, and the shipped artifacts are consistent.
 **Depends on**: Phase 21
 **Requirements**: MEAS-01, MEAS-02, TWIN-01, TWIN-02
 **Success Criteria** (what must be TRUE):
-  1. A real multi-phase run records the cache hit rate and the call and byte saving per key as measured numbers in a committed record.
-  2. A regression check fails when a cached read path goes back to re-querying, and passes on the current tree.
-  3. A cross-twin parity test shows the CJS and SDK resolvers return identical answers and identical invalidation behavior for `config-get`, `agent-skills` and `resolve-model`, including the insert-then-re-read case.
-  4. `sdk/dist` is rebuilt and `dist/bm` regenerated, and `build-bm --check` reports PASS on a clean tree.
+  1. A real multi-phase run records query invocations before and after as measured numbers in a committed record: total calls, calls removed, wall clock saved at the measured ~110ms per call, and Bash round trips removed.
+  2. The record states plainly what was NOT saved, so the next reader does not re-inflate the claim: the work inside a call is unchanged, and the token saving comes only from round trips that no longer happen.
+  3. A regression check fails when any file introduces a single-key `config-get` for a key an adopted composite already exposes, and passes on the current tree. The check is verified against a known-bad input before it is trusted.
+  4. Twin scope is settled on evidence: the `check` family stays SDK-only while no CJS or hook caller needs it, and that verification is recorded rather than assumed.
+  5. `sdk/dist` is rebuilt and `dist/bm` regenerated, and `build-bm --check` reports PASS on a clean tree.
 **Plans**: TBD
 
 ## Backlog
@@ -251,6 +255,6 @@ Still-deferred, carried forward (surfaces at next `/gsd:new-milestone`):
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 20. Session Cache Core for config-get and resolve-model | 0/0 | Not started | - |
-| 21. agent-skills Cache with Craft-Skill Invalidation | 0/0 | Not started | - |
+| 20. Adopt the composite that already exists | 0/0 | Not started | - |
+| 21. Extend the composite surface and adopt the remainder | 0/0 | Not started | - |
 | 22. Measurement, Regression Guard and Twin Parity Close | 0/0 | Not started | - |

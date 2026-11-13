@@ -96,3 +96,46 @@ work here is independent and no longer coupled to the rename.
 
 Context: issue #27 (RTK companion, no-bundle stance holds);
 [[minimize-gsd-plumbing-interactions]].
+
+## Cache piece measured dead (2026-11-13)
+
+Piece 1 above (the short-lived per-session cache) was scoped into milestone v5.2 as Phases 20
+and 21, then withdrawn before any code was written. Measured on this tree, macOS, warm page
+cache, SSD:
+
+| Component of one `bm-sdk query config-get` call | Cost |
+|---|---|
+| node process startup | ~50ms |
+| loading `sdk/dist/cli.js` (1.73 MB bundle) | ~50ms |
+| **read + parse `.planning/config.json` (170 bytes)** | **0.032ms** |
+| full call, wall clock, 5 runs | 0.12, 0.12, 0.20, 0.12, 0.13s |
+
+`resolve-model` and `agent-skills` measure the same ~0.10 to 0.11s, so the shape holds for all
+three target keys. A cache HIT still costs 0.012ms (read the entry, stat the source to prove
+freshness), so the cache trades 0.032ms of work for 0.012ms: net 0.02ms saved out of ~110ms,
+0.018% of the call. Tokens saved: zero. The repeat call still runs as a Bash tool call and still
+puts the same command text and the same result bytes into the agent's context. A cache behind the
+CLI cannot remove a token.
+
+In exchange it wanted: two independent freshness guards, invalidation on every config mutation,
+a fail-open path for five failure modes, a kill switch, and twin parity for all of it. The amount
+of defensive machinery was itself the tell.
+
+**The cost is the call, not the read.** The lever is call COUNT:
+
+- 111 `config-get` call sites in `workflows/`, `skills/` and `agents/`. Genuine same-key repeats
+  within one file are only about 10 of them, which is all a cache could ever have served.
+- `check.config-gates` (`sdk/src/query/config-gates.ts`) ALREADY EXISTS, is registered in
+  `command-static-catalog-foundation.ts`, returns 26 config keys in one call, and its own
+  docstring says it "replaces many repeated `config-get workflow.*` calls with one JSON object".
+  Adoption: zero workflows. 37 of the 111 sites are replaceable with it today.
+- Densest cluster: `workflows/review.md`, 13 `review.*` single-key reads.
+- The `check` family is SDK-only; `gsd-tools.cjs check` is an unknown command and nothing calls
+  it, so this work needs no CJS twin change.
+
+Second-best lever, not taken: a thin CLI entry for the hot keys that skips the 1.73 MB bundle
+would cut ~50ms per call, half the cost, with no cache and no staleness. It is a latency fix, not
+a token fix, and it touches the entry path for every command. Its own milestone if per-call
+latency ever becomes the actual complaint.
+
+Do not re-propose caching these reads without a measurement that contradicts the table above.
