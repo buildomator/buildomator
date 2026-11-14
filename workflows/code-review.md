@@ -83,37 +83,24 @@ fi
 ```
 </step>
 
-<step name="check_config_gate">
-Check if code review is enabled via config:
-
-```bash
-CODE_REVIEW_ENABLED=$(bm-sdk query config-get workflow.code_review 2>/dev/null || echo "true")
-```
-
-If CODE_REVIEW_ENABLED is "false":
-```
-Code review skipped (workflow.code_review=false in config)
-```
-Exit workflow.
-
-Default is true — only skip on explicit false. This check runs AFTER phase validation so invalid phase errors are shown first.
-</step>
-
 <step name="resolve_depth">
 Determine review depth with priority order:
 
 1. DEPTH_OVERRIDE from --depth flag (highest priority)
-2. Config value: `bm-sdk query config-get workflow.code_review_depth 2>/dev/null`
+2. Config value: `code_review_depth` from `GATES`
 3. Default: "standard"
 
 ```bash
+GATES=$(bm-sdk query check.config-gates 2>/dev/null); echo "$GATES"
 if [ -n "$DEPTH_OVERRIDE" ]; then
   REVIEW_DEPTH="$DEPTH_OVERRIDE"
 else
-  CONFIG_DEPTH=$(bm-sdk query config-get workflow.code_review_depth 2>/dev/null || echo "")
+  CONFIG_DEPTH=$(printf '%s' "$GATES" | sed -n 's/.*"code_review_depth":"\([^"]*\)".*/\1/p')
   REVIEW_DEPTH="${CONFIG_DEPTH:-standard}"
 fi
 ```
+
+If `GATES` is empty (the query failed), use: `code_review` true, `code_review_depth` standard.
 
 **Validate depth value:**
 ```bash
@@ -127,6 +114,18 @@ case "$REVIEW_DEPTH" in
     ;;
 esac
 ```
+</step>
+
+<step name="check_config_gate">
+Check if code review is enabled via config (`code_review` from `GATES`; if `GATES` is no longer in context, re-run the fetch, and assume true only if the query itself fails).
+
+If `code_review` is false:
+```
+Code review skipped (workflow.code_review=false in config)
+```
+Exit workflow.
+
+Default is true, only skip on explicit false. This check runs AFTER phase validation so invalid phase errors are shown first.
 </step>
 
 <step name="compute_file_scope">
