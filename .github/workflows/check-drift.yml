@@ -159,6 +159,8 @@ jobs:
         run: node tests/craft-skill-propose-on-fit-guard.test.cjs
       - name: Run workflow spawn model-argument guard
         run: node tests/workflow-spawn-model.test.cjs
+      - name: Run config gate adoption guard (drives the committed sdk/dist/cli.js)
+        run: node tests/config-gates-adoption.test.cjs
       - name: Smoke test verify drift JSON output
         run: |
           node bin/gsd-tools.cjs verify drift --scope . --json | node -e \
