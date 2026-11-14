@@ -23,8 +23,8 @@ function workflowBool(v: unknown, defaultVal: boolean): boolean {
 /**
  * Merge workflow defaults with project config, then expose stable keys for workflows.
  */
-export const checkConfigGates: QueryHandler = async (args, projectDir) => {
-  const config = await loadConfig(projectDir);
+export const checkConfigGates: QueryHandler = async (args, projectDir, workstream) => {
+  const config = await loadConfig(projectDir, workstream);
   const wf: Record<string, unknown> = {
     ...(config.workflow as unknown as Record<string, unknown>),
   };

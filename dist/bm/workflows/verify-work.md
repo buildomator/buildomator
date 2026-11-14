@@ -113,12 +113,14 @@ Before manual UAT, check whether this phase has a UI component and whether
 `mcp__playwright__*` or `mcp__puppeteer__*` tools are available in the current session.
 
 ```
-UI_PHASE_FLAG=$(bm-sdk query config-get workflow.ui_phase --raw 2>/dev/null || echo "true")
+GATES=$(bm-sdk query check.config-gates 2>/dev/null); echo "$GATES"
 UI_SPEC_FILE=$(ls "${PHASE_DIR}"/*-UI-SPEC.md 2>/dev/null | head -1)
 ```
 
+If `GATES` is empty (the query failed), use: `ui_phase` true, `security_enforcement` true.
+
 **If Playwright-MCP tools are available in this session (`mcp__playwright__*` tools
-respond to tool calls) AND (`UI_PHASE_FLAG` is `true` OR `UI_SPEC_FILE` is non-empty):**
+respond to tool calls) AND (`ui_phase` from `GATES` is `true` OR `UI_SPEC_FILE` is non-empty):**
 
 For each UI checkpoint listed in the phase's UI-SPEC.md (or inferred from SUMMARY.md):
 
@@ -458,11 +460,10 @@ Present summary:
 **If issues == 0:**
 
 ```bash
-SECURITY_CFG=$(bm-sdk query config-get workflow.security_enforcement --raw 2>/dev/null || echo "true")
 SECURITY_FILE=$(ls "${PHASE_DIR}"/*-SECURITY.md 2>/dev/null | head -1)
 ```
 
-If `SECURITY_CFG` is `true` AND `SECURITY_FILE` is empty:
+If `security_enforcement` is `true` (`security_enforcement` from `GATES`; if `GATES` is no longer in context, re-run the fetch, and assume true only if the query itself fails) AND `SECURITY_FILE` is empty:
 ```
 ⚠ Security enforcement enabled — /bm:secure-phase {phase} has not run.
 Run before advancing to the next phase.
@@ -475,13 +476,13 @@ All tests passed. Ready to continue.
 - `/bm:ui-review {phase}` — visual quality audit (if frontend files were modified)
 ```
 
-If `SECURITY_CFG` is `true` AND `SECURITY_FILE` exists: check frontmatter `threats_open`. If > 0:
+If `security_enforcement` is `true` AND `SECURITY_FILE` exists: check frontmatter `threats_open`. If > 0:
 ```
 ⚠ Security gate: {threats_open} threats open
   /bm:secure-phase {phase} — resolve before advancing
 ```
 
-If `SECURITY_CFG` is `false` OR (`SECURITY_FILE` exists AND `threats_open` is `0`):
+If `security_enforcement` is `false` OR (`SECURITY_FILE` exists AND `threats_open` is `0`):
 
 **Auto-transition: mark phase complete in ROADMAP.md and STATE.md**
 

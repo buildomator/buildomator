@@ -86,4 +86,29 @@ describe('checkConfigGates', () => {
       cleanupTempDir(dir);
     }
   });
+
+  it('honors the active workstream and falls back to root config', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'gsd-cg-'));
+    try {
+      await mkdir(join(dir, '.planning', 'workstreams', 'ws1'), { recursive: true });
+      await writeFile(
+        join(dir, '.planning', 'config.json'),
+        JSON.stringify({ workflow: { use_worktrees: false } }),
+        'utf-8',
+      );
+      await writeFile(
+        join(dir, '.planning', 'workstreams', 'ws1', 'config.json'),
+        JSON.stringify({ workflow: { use_worktrees: true } }),
+        'utf-8',
+      );
+      const ws = await checkConfigGates([], dir, 'ws1');
+      expect((ws.data as Record<string, unknown>).use_worktrees).toBe(true);
+      const root = await checkConfigGates([], dir);
+      expect((root.data as Record<string, unknown>).use_worktrees).toBe(false);
+      const unknown = await checkConfigGates([], dir, 'nope');
+      expect((unknown.data as Record<string, unknown>).use_worktrees).toBe(false);
+    } finally {
+      cleanupTempDir(dir);
+    }
+  });
 });

@@ -42,14 +42,16 @@ if [[ "$INIT" == @file:* ]]; then INIT=$(cat "${INIT#@file:}"); fi
 AGENT_SKILLS_RESEARCHER=$(bm-sdk query agent-skills bm-phase-researcher)
 AGENT_SKILLS_PLANNER=$(bm-sdk query agent-skills bm-planner)
 AGENT_SKILLS_CHECKER=$(bm-sdk query agent-skills bm-plan-checker)
-CONTEXT_WINDOW=$(bm-sdk query config-get context_window 2>/dev/null || echo "200000")
+GATES=$(bm-sdk query check.config-gates 2>/dev/null); echo "$GATES"
 TDD_MODE=$(bm-sdk query config-get workflow.tdd_mode 2>/dev/null || echo "false")
 MVP_MODE_CFG=$(bm-sdk query config-get workflow.mvp_mode 2>/dev/null || echo "false")
 ```
 
+If `GATES` is empty (the query failed), use: `context_window` 200000, `discuss_mode` discuss, `security_enforcement` true, `security_asvs_level` 1, `security_block_on` high, `ui_phase` true, `ui_safety_gate` true, `context_coverage_gate` true.
+
 When `TDD_MODE` is `true`, the planner agent is instructed to apply `type: tdd` to eligible tasks using heuristics from `references/tdd.md`. The planner's `<required_reading>` is extended to include `@${CLAUDE_PLUGIN_ROOT}/references/tdd.md` so gate enforcement rules are available during planning.
 
-When `CONTEXT_WINDOW >= 500000`, the planner prompt includes the 3 most recent prior phase CONTEXT.md and SUMMARY.md files PLUS any phases explicitly listed in the current phase's `Depends on:` field in ROADMAP.md. Explicit dependencies always load regardless of recency (e.g., Phase 7 declaring `Depends on: Phase 2` always sees Phase 2's context). Bounded recency keeps the planner's context budget focused on recent work.
+When `context_window >= 500000`, the planner prompt includes the 3 most recent prior phase CONTEXT.md and SUMMARY.md files PLUS any phases explicitly listed in the current phase's `Depends on:` field in ROADMAP.md. Explicit dependencies always load regardless of recency (e.g., Phase 7 declaring `Depends on: Phase 2` always sees Phase 2's context). Bounded recency keeps the planner's context budget focused on recent work.
 
 Parse JSON for: `researcher_model`, `planner_model`, `checker_model`, `research_enabled`, `plan_checker_enabled`, `nyquist_validation_enabled`, `commit_docs`, `text_mode`, `phase_found`, `phase_dir`, `phase_number`, `phase_name`, `phase_slug`, `padded_phase`, `has_research`, `has_context`, `has_reviews`, `has_plans`, `plan_count`, `phase_status` (#3569), `planning_exists`, `roadmap_exists`, `phase_req_ids`, `response_language`.
 
@@ -334,32 +336,29 @@ If `context_path` is not null, display: `Using phase context from: ${context_pat
 
 **If `context_path` is null (no CONTEXT.md exists):**
 
-Read discuss mode for context gate label:
-```bash
-DISCUSS_MODE=$(bm-sdk query config-get workflow.discuss_mode 2>/dev/null || echo "discuss")
-```
+The context gate label depends on `discuss_mode` (from `GATES`; if `GATES` is no longer in context, re-run the fetch, and assume discuss only if the query itself fails).
 
 If `TEXT_MODE` is true, present as a plain-text numbered list:
 ```
 No CONTEXT.md found for Phase {X}. Plans will use research and requirements only — your design preferences won't be included.
 
 1. Continue without context — Plan using research + requirements only
-[If DISCUSS_MODE is "assumptions":]
+[If discuss_mode is "assumptions":]
 2. Gather context (assumptions mode) — Analyze codebase and surface assumptions before planning
-[If DISCUSS_MODE is "discuss" or unset:]
+[If discuss_mode is "discuss" or unset:]
 2. Run discuss-phase first — Capture design decisions before planning
 
 Enter number:
 ```
 
-Otherwise use AskUserQuestion:
+Otherwise use AskUserQuestion (`discuss_mode` from `GATES`, same re-run rule):
 - header: "No context"
 - question: "No CONTEXT.md found for Phase {X}. Plans will use research and requirements only — your design preferences won't be included. Continue or capture context first?"
 - options:
   - "Continue without context" — Plan using research + requirements only
-  If `DISCUSS_MODE` is `"assumptions"`:
+  If `discuss_mode` is `"assumptions"`:
   - "Gather context (assumptions mode)" — Analyze codebase and surface assumptions before planning
-  If `DISCUSS_MODE` is `"discuss"` (or unset):
+  If `discuss_mode` is `"discuss"` (or unset):
   - "Run discuss-phase first" — Capture design decisions before planning
 
 If "Continue without context": Proceed to step 5.
@@ -578,23 +577,17 @@ test -f "${PHASE_DIR}/${PADDED_PHASE}-VALIDATION.md" && echo "VALIDATION_CREATED
 
 ## 5.55. Security Threat Model Gate
 
-> Skip if `workflow.security_enforcement` is explicitly `false`. Absent = enabled.
+> Skip if `security_enforcement` is explicitly `false`. Absent = enabled. Read `security_enforcement`, `security_asvs_level` and `security_block_on` from `GATES`; if `GATES` is no longer in context, re-run the fetch, and assume true, 1 and high only if the query itself fails.
 
-```bash
-SECURITY_CFG=$(bm-sdk query config-get workflow.security_enforcement --raw 2>/dev/null || echo "true")
-SECURITY_ASVS=$(bm-sdk query config-get workflow.security_asvs_level --raw 2>/dev/null || echo "1")
-SECURITY_BLOCK=$(bm-sdk query config-get workflow.security_block_on --raw 2>/dev/null || echo "high")
-```
+**If `security_enforcement` is `false`:** Skip to step 5.6.
 
-**If `SECURITY_CFG` is `false`:** Skip to step 5.6.
-
-**If `SECURITY_CFG` is `true`:** Display banner:
+**If `security_enforcement` is `true`:** Display banner:
 
 ```
-GSD > SECURITY THREAT MODEL REQUIRED (ASVS L{SECURITY_ASVS})
+GSD > SECURITY THREAT MODEL REQUIRED (ASVS L{security_asvs_level})
 
 Each PLAN.md must include a <threat_model> block.
-Block on: {SECURITY_BLOCK} severity threats.
+Block on: {security_block_on} severity threats.
 Opt out: set security_enforcement: false in .planning/config.json
 ```
 
@@ -602,12 +595,7 @@ Continue to step 5.6. Security config is passed to the planner in step 8.
 
 ## 5.6. UI Design Contract Gate
 
-> Skip if `workflow.ui_phase` is explicitly `false` AND `workflow.ui_safety_gate` is explicitly `false` in `.planning/config.json`. If keys are absent, treat as enabled.
-
-```bash
-UI_PHASE_CFG=$(bm-sdk query config-get workflow.ui_phase 2>/dev/null || echo "true")
-UI_GATE_CFG=$(bm-sdk query config-get workflow.ui_safety_gate 2>/dev/null || echo "true")
-```
+> Skip if `ui_phase` is explicitly `false` AND `ui_safety_gate` is explicitly `false`. If absent, treat as enabled. Read both from `GATES`; if `GATES` is no longer in context, re-run the fetch, and assume true only if the query itself fails.
 
 **If both are `false`:** Skip to step 6.
 
@@ -630,7 +618,7 @@ UI_SPEC_FILE=$(ls "${PHASE_DIR}"/*-UI-SPEC.md 2>/dev/null | head -1)
 
 **If UI-SPEC.md missing AND `--skip-ui` flag is present in $ARGUMENTS:** Skip silently to step 6.
 
-**If UI-SPEC.md missing AND `UI_GATE_CFG` is `true`:**
+**If UI-SPEC.md missing AND `ui_safety_gate` (from `GATES`, same re-run rule) is `true`:**
 
 Read the auto-advance signal (`active` = a `--chain`/`--auto` pipeline OR `auto_advance`, which defaults on since 3.6.0):
 ```bash
@@ -866,7 +854,7 @@ GSD > PLANNING PHASE {X}
 ◆ Spawning planner...
 ```
 
-Planner prompt:
+Planner prompt (`context_window` from `GATES`; if `GATES` is no longer in context, re-run the fetch, and assume 200000 only if the query itself fails):
 
 ```markdown
 <planning_context>
@@ -886,7 +874,7 @@ Planner prompt:
 - {UI_SPEC_PATH} (UI Design Contract — visual/interaction specs, if exists)
 - {SPIKE_FINDINGS_PATH} (Spike Findings — validated patterns, constraints, landmines from experiments, if exists)
 - {SKETCH_FINDINGS_PATH} (Sketch Findings — validated design decisions, CSS patterns, visual direction, if exists)
-${CONTEXT_WINDOW >= 500000 ? `
+${context_window >= 500000 ? `
 **Cross-phase context (1M model enrichment):**
 - CONTEXT.md files from the 3 most recent completed phases (locked decisions — maintain consistency)
 - SUMMARY.md files from the 3 most recent completed phases (what was built — reuse patterns, avoid duplication)
@@ -1509,7 +1497,9 @@ After the requirements coverage gate passes, verify that every trackable decisio
 (nothing to translate) or if its `<decisions>` block is empty.
 
 ```bash
-GATE_CFG=$(bm-sdk query config-get workflow.context_coverage_gate 2>/dev/null || echo "true")
+# resolve the gate here: a shell variable does not carry over from an earlier bash invocation
+[ -z "$GATES" ] && GATES=$(bm-sdk query check.config-gates 2>/dev/null)
+GATE_CFG=$(printf '%s' "$GATES" | jq -r .context_coverage_gate); GATE_CFG=${GATE_CFG:-true}
 if [ "$GATE_CFG" != "false" ]; then
   GATE_RESULT=$(bm-sdk query check.decision-coverage-plan "${PHASE_DIR}" "${CONTEXT_PATH}")
   # BLOCKING: refuse to mark phase planned when a trackable decision is uncovered.

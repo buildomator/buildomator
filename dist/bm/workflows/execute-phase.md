@@ -73,8 +73,9 @@ Parse JSON for: `executor_model`, `verifier_model`, `commit_docs`, `parallelizat
 Read runtime/worktree config and fail closed before any executor dispatch:
 
 ```bash
+GATES=$(bm-sdk query check.config-gates 2>/dev/null); echo "$GATES"
 RUNTIME=$(bm-sdk query config-get runtime --default claude 2>/dev/null || echo "claude")
-USE_WORKTREES=$(bm-sdk query config-get workflow.use_worktrees 2>/dev/null || echo "true")
+USE_WORKTREES=$(printf '%s' "$GATES" | jq -r .use_worktrees); USE_WORKTREES=${USE_WORKTREES:-true}
 EXECUTOR_STALL_INTERVAL_MINUTES=$(bm-sdk query config-get executor.stall_detect_interval_minutes 2>/dev/null || echo "5")
 EXECUTOR_STALL_THRESHOLD_MINUTES=$(bm-sdk query config-get executor.stall_threshold_minutes 2>/dev/null || echo "10")
 
@@ -84,6 +85,8 @@ if [ "$RUNTIME" = "codex" ] && [ "$USE_WORKTREES" != "false" ]; then
 fi
 ```
 Failing closed prevents main-checkout edits while the workflow believes agents are isolated.
+
+If `GATES` is empty (the query failed), use: `use_worktrees` true, `context_window` 200000, `security_enforcement` true, `code_review` true. `${USE_WORKTREES:-true}` already carries that default into the guard.
 
 If the project uses git submodules, worktree isolation is unsafe **only when a plan touches a submodule path** — the executor commit protocol cannot correctly handle submodule commits inside isolated worktrees. Compute submodule paths once and intersect them per-plan with the plan's declared `files_modified` frontmatter.
 
@@ -101,18 +104,14 @@ fi
 
 When `USE_WORKTREES` (project-level) is `false`, all executor agents run without `isolation="worktree"` — they execute sequentially on the main working tree instead of in parallel worktrees. The per-plan decision below has no effect when worktrees are project-disabled.
 
-Read context window size for adaptive prompt enrichment:
+Adaptive prompt enrichment is driven by `context_window` from `GATES`.
 
-```bash
-CONTEXT_WINDOW=$(bm-sdk query config-get context_window 2>/dev/null || echo "200000")
-```
-
-When `CONTEXT_WINDOW >= 500000` (1M-class models), subagent prompts include richer context:
+When `context_window >= 500000` (1M-class models), subagent prompts include richer context:
 - Executor agents receive prior wave SUMMARY.md files and the phase CONTEXT.md/RESEARCH.md
 - Verifier agents receive all PLAN.md, SUMMARY.md, CONTEXT.md files plus REQUIREMENTS.md
 - This enables cross-phase awareness and history-aware verification
 
-When `CONTEXT_WINDOW < 200000` (sub-200K models), subagent prompts are thinned — core rules stay inline, verbose examples are extracted for on-demand load:
+When `context_window < 200000` (sub-200K models), subagent prompts are thinned, core rules stay inline, verbose examples are extracted for on-demand load:
 - Executor agents omit extended deviation/checkpoint examples — load via @${CLAUDE_PLUGIN_ROOT}/references/executor-examples.md
 - Planner agents omit extended anti-pattern lists and specificity examples — load via @${CLAUDE_PLUGIN_ROOT}/references/planner-antipatterns.md
 
@@ -543,7 +542,7 @@ To keep the SSE stream warm (it can otherwise terminate with `Stream idle timeou
    **Sequential dispatch for parallel execution (waves with 2+ agents):**
    Dispatch each `Agent()` call **one at a time with `run_in_background: true`**. Do NOT
    send all Agent calls in a single message: simultaneous `git worktree add` calls race
-   on `.git/config.lock`. Agents still run in parallel once their worktrees are created.
+   on `.git/config.lock`. Agents still run in parallel once their worktrees are created. The executor prompt template below reads `context_window` (`context_window` from `GATES`; if `GATES` is no longer in context, re-run the fetch, and assume 200000 only if the query itself fails).
 
    ```text
    # CORRECT: one Agent() per message with run_in_background: true
@@ -617,7 +616,7 @@ To keep the SSE stream warm (it can otherwise terminate with `Stream idle timeou
        @${CLAUDE_PLUGIN_ROOT}/references/checkpoints.md
        @${CLAUDE_PLUGIN_ROOT}/references/tdd.md
        @${CLAUDE_PLUGIN_ROOT}/references/worktree-path-safety.md
-       ${CONTEXT_WINDOW < 200000 ? '' : '@${CLAUDE_PLUGIN_ROOT}/references/executor-examples.md'}
+       ${context_window < 200000 ? '' : '@${CLAUDE_PLUGIN_ROOT}/references/executor-examples.md'}
        </execution_context>
 
        <files_to_read>
@@ -626,7 +625,7 @@ To keep the SSE stream warm (it can otherwise terminate with `Stream idle timeou
        - .planning/PROJECT.md (Project context — core value, requirements, evolution rules)
        - .planning/STATE.md (State)
        - .planning/config.json (Config, if exists)
-       ${CONTEXT_WINDOW >= 500000 ? `
+       ${context_window >= 500000 ? `
        - ${phase_dir}/*-CONTEXT.md (User decisions from discuss-phase — honors locked choices)
        - ${phase_dir}/*-RESEARCH.md (Technical research — pitfalls and patterns to follow)
        - ${prior_wave_summaries} (SUMMARY.md files from earlier waves in this phase — what was already built)
@@ -1145,20 +1144,19 @@ Build the roll-up by reading only the `## Deviations from Plan` and `## Assumpti
 
 **Security gate check:**
 ```bash
-SECURITY_CFG=$(bm-sdk query config-get workflow.security_enforcement --raw 2>/dev/null || echo "true")
 SECURITY_FILE=$(ls "${PHASE_DIR}"/*-SECURITY.md 2>/dev/null | head -1)
 ```
 
-If `SECURITY_CFG` is `false`: skip.
+If `security_enforcement` is `false` (`security_enforcement` from `GATES`; if `GATES` is no longer in context, re-run the fetch, and assume true only if the query itself fails): skip.
 
-If `SECURITY_CFG` is `true` AND `SECURITY_FILE` is empty (no SECURITY.md yet):
+If `security_enforcement` is `true` AND `SECURITY_FILE` is empty (no SECURITY.md yet):
 Include in the next-steps routing output:
 ```
 ⚠ Security enforcement enabled — run before advancing:
   /bm:secure-phase {PHASE} ${GSD_WS}
 ```
 
-If `SECURITY_CFG` is `true` AND SECURITY.md exists: check frontmatter `threats_open`. If > 0:
+If `security_enforcement` is `true` AND SECURITY.md exists: check frontmatter `threats_open`. If > 0:
 ```
 ⚠ Security gate: {threats_open} threats open
   /bm:secure-phase {PHASE} — resolve before advancing
@@ -1251,11 +1249,8 @@ Selected wave finished successfully. This phase still has incomplete plans, so p
 **This step is REQUIRED and must not be skipped.** Auto-invoke code review on the phase's source changes. Advisory only — never blocks execution flow.
 
 **Config gate:**
-```bash
-CODE_REVIEW_ENABLED=$(bm-sdk query config-get workflow.code_review 2>/dev/null || echo "true")
-```
 
-If `CODE_REVIEW_ENABLED` is `"false"`: display "Code review skipped (workflow.code_review=false)" and proceed to next step.
+If `code_review` is `false` (`code_review` from `GATES`; if `GATES` is no longer in context, re-run the fetch, and assume true only if the query itself fails): display "Code review skipped (workflow.code_review=false)" and proceed to next step.
 
 **Invoke review:**
 ```
@@ -1490,7 +1485,7 @@ spawn template, and the two `workflow.drift_*` config keys.
 </step>
 
 <step name="verify_phase_goal">
-Verify phase achieved its GOAL, not just completed tasks.
+Verify phase achieved its GOAL, not just completed tasks. The verifier prompt template below reads `context_window` (`context_window` from `GATES`; if `GATES` is no longer in context, re-run the fetch, and assume 200000 only if the query itself fails).
 
 ```bash
 VERIFIER_SKILLS=$(bm-sdk query agent-skills bm-verifier)
@@ -1512,7 +1507,7 @@ Read these files before verification:
 - {phase_dir}/*-PLAN.md (All plans — understand intent, check must_haves)
 - {phase_dir}/*-SUMMARY.md (All summaries — cross-reference claimed vs actual)
 - .planning/REQUIREMENTS.md (Requirement traceability)
-${CONTEXT_WINDOW >= 500000 ? `- {phase_dir}/*-CONTEXT.md (User decisions — verify they were honored)
+${context_window >= 500000 ? `- {phase_dir}/*-CONTEXT.md (User decisions, verify they were honored)
 - {phase_dir}/*-RESEARCH.md (Known pitfalls — check for traps)
 - Prior VERIFICATION.md files from earlier phases (regression check)
 ` : ''}

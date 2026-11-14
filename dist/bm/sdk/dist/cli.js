@@ -11971,8 +11971,8 @@ function workflowBool(v3, defaultVal) {
   }
   return Boolean(v3);
 }
-var checkConfigGates = async (args, projectDir) => {
-  const config = await loadConfig(projectDir);
+var checkConfigGates = async (args, projectDir, workstream) => {
+  const config = await loadConfig(projectDir, workstream);
   const wf = {
     ...config.workflow
   };
