@@ -143,8 +143,11 @@ AGENT_SKILLS_EXECUTOR=$(bm-sdk query agent-skills bm-executor)
 Under `--discuss`, the Step 4.5 CONTEXT.md may also carry the `### Craft skills` subsection; do not run match twice.
 
 ```bash
-USE_WORKTREES=$(bm-sdk query config-get workflow.use_worktrees 2>/dev/null || echo "true")
+GATES=$(bm-sdk query check.config-gates 2>/dev/null); echo "$GATES"
+case "$GATES" in *'"use_worktrees":false'*) USE_WORKTREES=false ;; *) USE_WORKTREES=true ;; esac
 ```
+
+If `GATES` is empty (the query failed), use: `use_worktrees` true, `code_review` true.
 
 Worktree isolation is unsafe only when the quick task touches a submodule path. Parse submodule paths from `.gitmodules` so the guard keys on actual paths, not the file's mere existence:
 
@@ -897,11 +900,7 @@ bm-sdk query craft-skill.release --agent bm-executor --id "$CRAFT_SKILL_ID"
 
 Skip this step entirely if `$FULL_MODE` is false.
 
-**Config gate:**
-```bash
-CODE_REVIEW_ENABLED=$(bm-sdk query config-get workflow.code_review 2>/dev/null || echo "true")
-```
-If `"false"`, skip with message "Code review skipped (workflow.code_review=false)".
+**Config gate:** if `code_review` is false (`code_review` from `GATES`; if `GATES` is no longer in context, re-run the fetch, and assume true only if the query itself fails), skip with message "Code review skipped (workflow.code_review=false)".
 
 **Scope files from executor's commits:**
 ```bash
