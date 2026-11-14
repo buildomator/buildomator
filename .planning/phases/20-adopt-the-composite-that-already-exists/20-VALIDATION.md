@@ -46,39 +46,68 @@ Pinned tests that already pass and must keep passing: `code-fixer-worktree-gate`
 
 ## Per-Task Verification Map
 
+Short forms used in the command column: `ADOPT` is
+`timeout 120 /opt/homebrew/opt/node@22/bin/node tests/config-gates-adoption.test.cjs`,
+and `PIN <name>` is
+`timeout 60 /opt/homebrew/opt/node@22/bin/node tests/<name>.test.cjs`.
+
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 20-00-01 | 00 | 0 | CALL-01, CALL-02 | n/a | N/A | static + fixture | `timeout 60 node tests/config-gates-adoption.test.cjs` | ❌ W0 | ⬜ pending |
-| 20-00-02 | 00 | 0 | CALL-02 | n/a | N/A | unit | `cd sdk && npx vitest run src/query/config-gates.test.ts` | ⚠️ extend | ⬜ pending |
-| 20-xx-nn | per-file adoption plans | 1 | CALL-01 | n/a | N/A | static | `timeout 60 node tests/config-gates-adoption.test.cjs` | ❌ W0 | ⬜ pending |
-| 20-xx-nn | per-file adoption plans | 1 | CALL-02 | n/a | N/A | fixture matrix | same test, old-vs-new resolved value compare | ❌ W0 | ⬜ pending |
-| 20-xx-nn | carve-out recording | 1 | CALL-03 | n/a | N/A | static | `git diff --exit-code -- <untouched files>` | ✅ | ⬜ pending |
-| 20-xx-nn | closing plan only | 2 | all | n/a | N/A | gate | `node bin/build-bm.cjs --check` (clean tree, after the single `dist/bm` regeneration) | ✅ | ⬜ pending |
+| 20-01-01 | 01 | 1 | CALL-02 | T-20-04 | A workstream project keeps its workstream values instead of silently getting root values | unit | `cd sdk && npx vitest run --project unit src/query/config-gates.test.ts` | ⚠️ extend | ⬜ pending |
+| 20-01-02 | 01 | 1 | CALL-01, CALL-02, CALL-03 | T-20-01, T-20-02, T-20-04b | Old and new resolved values match on every fixture, and no shell read is separated from its fetch | static + fixture matrix | `ADOPT` | ❌ created here | ⬜ pending |
+| 20-01-03 | 01 | 1 | CALL-01, CALL-02, CALL-03 | T-20-03 | Every gate is observed to fail on planted bad input | negative controls | nine controls, recorded as a table in `20-01-SUMMARY.md` | ⚠️ recorded run | ⬜ pending |
+| 20-02-01 | 02 | 2 | CALL-01, CALL-02 | T-20-05, T-20-07 | Security and UI contract gates keep their polarity and their defaults | static | `ADOPT`, `PIN coverage-gate-autoheal`, `PIN auto-advance-context-aware`, `PIN housekeeping-prompt-reduction` | ✅ | ⬜ pending |
+| 20-02-02 | 02 | 2 | CALL-02 | T-20-06 | The blocking coverage gate resolves its own value in its own shell | static + shell behavior | `ADOPT` group F, `PIN coverage-gate-autoheal` | ✅ | ⬜ pending |
+| 20-03-01 | 03 | 2 | CALL-01, CALL-02 | T-20-08, T-20-11b | The codex fail-closed guard still reads a real shell variable from the same block | static + shell behavior | `PIN execute-phase-resume-gaps`, `PIN gap-auto-routing`, `PIN worktree-safety`, `ADOPT` group F | ✅ | ⬜ pending |
+| 20-03-02 | 03 | 2 | CALL-01, CALL-02 | T-20-11 | The gates are re-read once per phase iteration, so a mid run change is picked up | static | `PIN housekeeping-prompt-reduction`, `ADOPT` | ✅ | ⬜ pending |
+| 20-04-01 | 04 | 2 | CALL-01, CALL-02 | T-20-13, T-20-15, T-20-15b | Depth precedence is unchanged and the extraction shares a block with its fetch | static + shell behavior | `PIN ultracode-signal`, `ADOPT` groups D2 and F | ✅ | ⬜ pending |
+| 20-04-02 | 04 | 2 | CALL-01, CALL-02 | T-20-12, T-20-14 | The worktree decision resolves without jq, and only an explicit false skips | static + fixture | `PIN worktree-safety`, `PIN mktemp-portable`, `ADOPT` | ✅ | ⬜ pending |
+| 20-05-01 | 05 | 2 | CALL-01, CALL-02 | T-20-20 | Both verify-work gates keep their polarity | static | `ADOPT`, plus the shape check in the plan's verify | ✅ | ⬜ pending |
+| 20-05-02 | 05 | 2 | CALL-01, CALL-02 | T-20-16, T-20-17 | A failed query puts the executor in standard checkpoint behavior | static | `PIN auto-advance-context-aware`, `PIN checkpoint-status-aware` | ✅ | ⬜ pending |
+| 20-06-01 | 06 | 3 | all | T-20-21, T-20-22 | The shipped plugin matches source, and a hand edited byte is detected | gate | `node bin/build-bm.cjs --check` on a clean tree, plus the planted-byte control | ✅ | ⬜ pending |
+| 20-06-02 | 06 | 3 | all | T-20-23, T-20-24 | The gate runs in CI, and no new command, handler or config key was added | gate + sweep | `ADOPT`, the six pinned tests, and three `git diff --exit-code cd387ef..HEAD` checks | ✅ | ⬜ pending |
+| 20-06-03 | 06 | 3 | CALL-03 | T-20-25, T-20-26 | The twelve carve outs are provably untouched | static | `git diff --exit-code cd387ef..HEAD` over the twelve carved out files | ✅ | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
-Task IDs beyond Wave 0 are placeholders until the planner assigns them.
+Task IDs are the plan number plus the task number, matching the plan files. Wave
+numbers are the 1-based execution waves in the plan frontmatter, so the validation
+plan is wave 1, the five adoption plans are wave 2, and the closing plan is wave 3.
 
 ---
 
 ## Wave 0 Requirements
 
+Wave 0 here means the validation plan, `20-01`, whose frontmatter says `wave: 1`
+because execution waves are 1-based. It is the same plan under both names.
+
 - [ ] `tests/config-gates-adoption.test.cjs`: per file call counts via JS regex (not BSD grep), the old-versus-new fixture matrix ported from `20-equiv-harness.py` (committed in this phase directory), equivalence for the three extraction shapes the workflows actually run, and a shell-read locality gate requiring every shell extraction of the composite to sit in the same fenced block as a fetch
 - [ ] `sdk/src/query/config-gates.test.ts`: add a workstream case covering the M3 fix (composite must honor `GSD_WORKSTREAM`, not read root config)
 
-Every gate must be shown to fail on planted bad input before it is trusted. Five
-controls, and the plan that owns each:
+Every gate must be shown to fail on planted bad input before it is trusted. Ten
+controls, nine in the validation plan and one in the closing plan:
 
 | Control | Planted input | Gate | Plan that runs it |
 |---|---|---|---|
-| Stray covered read | a `config-get` of a covered key added to an adopted file | adoption counts | validation plan |
-| Unregistered divergence | one composite default changed, SDK rebuilt | fixture matrix | validation plan |
-| Carve-out erosion | a carved-out file switched to the composite | carve-out pins | validation plan |
-| Dash | a line containing U+2014 added | dash gate | validation plan |
-| Shell-read locality | a composite extraction placed in a block with no fetch | locality gate | validation plan |
-| Hand-edited byte | one character changed inside `dist/bm` | drift gate | closing plan, because `dist/bm` is not in its final form until then |
+| 1 Stray covered read | a `config-get` of a covered key added to an adopted file that already contains one of the same key | adoption counts, evidenced by a per-occurrence line number and a count delta | validation plan |
+| 2 Unregistered divergence | one composite default changed, SDK rebuilt | fixture matrix | validation plan |
+| 3 Carve-out erosion | a carved-out file switched to the composite | carve-out pins | validation plan |
+| 4 Dash | a line containing U+2014 added | dash gate, unpinned form because the plant is uncommitted | validation plan |
+| 5 Shell-read locality, column 0 | a composite extraction in a column-0 block with no fetch, in a file with no indented fences | locality gate | validation plan |
+| 6a Shell-read locality, indented | a fetch block and a split extraction block, both indented, in a file with 28 indented fences | locality gate, fence pairing | validation plan |
+| 6b Unbalanced fence | one unmatched fence line added | locality gate, odd-count loud failure | validation plan |
+| 7 Extraction-shape typo | a mistyped key in the shape under test, caught on the `all-false` fixture | extraction-shape equivalence | validation plan |
+| 8 Missing fallback sentence | the sentence added to one file, then one word deleted from its literal prefix | per-file fallback sentence, evidenced by the pending count moving 7 to 6 to 7 | validation plan |
+| 9 Planning identifier | `Wave 2`, then `M8`, inserted into the test file | metadata hygiene scan | validation plan |
+| 10 Hand-edited byte | one character changed inside `dist/bm` | drift gate | closing plan, because `dist/bm` is not in its final form until then |
 
-A gate that passes on its planted input is broken, not green.
+A gate that passes on its planted input is broken, not green. Four of these controls
+exercise gates that are already red before adoption, so their evidence is a DELTA
+against a baseline run recorded before any plant, not a bare red.
+
+Every gate that reads a diff is pinned to the phase base commit `cd387ef` rather than
+run bare. A bare `git diff` compares against the index, so it returns nothing the
+moment a task commits, and the gate then passes without examining anything.
 
 ---
 
@@ -103,7 +132,7 @@ still fails.
 | M1 | `auto_advance` (absent) | `false` | `true` | Composite wins. The inline `\|\| echo false` fallback was the stale side. User decision, 2026-11-14 |
 | M2 | `code_review_depth` (absent) | `""` | `"standard"` | No effective change; the site already applies `${CONFIG_DEPTH:-standard}` |
 | M3 | any key under `GSD_WORKSTREAM` | workstream config | root config | Fix the existing `config-gates` handler to pass `workstream` to `loadConfig`. No new handler, so criterion 5 holds |
-| M4-M7 | quoting, string-bools, `null`, string `context_window`, malformed `config.json` | varies | varies | Cosmetic. Each adopted file states its defaults for the case where the composite call returns nothing |
+| M4-M7 | quoting, string-bools, `null`, string `context_window`, malformed `config.json` | varies | varies | Cosmetic. Each adopted file states its defaults for the case where the composite call returns nothing. The one non-cosmetic part is the cue wording: a consumer far from the fetch says to re-run the fetch when the echoed JSON is gone from context, and applies the default only when the query itself fails |
 | M8 | any key read by shell in a block without a fetch | the configured value | the built-in default | Not a composite defect but an adoption defect, and the one that would have shipped silently. A shell variable does not cross bash invocations, so an extraction separated from its fetch reads an empty string and `${VAR:-default}` substitutes the default. Resolved by placing the fetch in the consuming block, which costs `plan-phase.md` a second fetch and `code-review.md` a step reorder, and pinned by the locality gate |
 
 ---
