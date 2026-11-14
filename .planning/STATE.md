@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v5.2
 milestone_name: Token-lean bm-sdk query
-status: planning
+status: executing
 stopped_at: v5.2 re-aimed from caching to call elimination; phases 20-22 rewritten
-last_updated: "2026-11-14T03:29:49.586Z"
-last_activity: "2026-11-12: v5.2 roadmap created (Phases 20-22)"
+last_updated: "2026-11-14T19:51:18.303Z"
+last_activity: 2026-11-14 -- Phase 20 execution started
 progress:
   total_phases: 3
   completed_phases: 0
   total_plans: 6
-  completed_plans: 0
+  completed_plans: 1
   percent: 0
 ---
 
@@ -21,14 +21,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-12)
 
 **Core value:** Reduce GSD's per-turn token overhead and agent spawn latency without breaking multi-CLI compatibility
-**Current focus:** v5.2 Token-lean bm-sdk query (roadmap created, Phase 20 next)
+**Current focus:** Phase 20: adopt-the-composite-that-already-exists
 
 ## Current Position
 
-Phase: 20 of 22 (Session Cache Core for config-get and resolve-model), not started
-Plan: (none yet)
-Status: Roadmap created, ready to plan Phase 20
-Last activity: 2026-11-12: v5.2 roadmap created (Phases 20-22)
+Phase: 20 (adopt-the-composite-that-already-exists) - EXECUTING
+Plan: 2 of 6
+Status: Executing Phase 20
+Last activity: 2026-11-14 -- Phase 20 execution started
 
 ## Performance Metrics
 
@@ -67,6 +67,7 @@ Last activity: 2026-11-12: v5.2 roadmap created (Phases 20-22)
 | Phase 18 P05 | ~12min | 3 tasks | 2 files |
 | Phase 19 P01 | 20min | 3 tasks | 20 files |
 | Phase 19 P02 | 15min | 3 tasks | 7 files |
+| Phase 20 P01 | 45min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -94,6 +95,7 @@ See: milestones/v1.0-ROADMAP.md for full v1.0 decision history.
 - [Phase ?]: Phase 18 P04: skills-ref validate adopted as an opt-in version-pinned (skills-ref@0.1.5) npx shell-out on craft-skill assess --validate-external for untrusted external candidates only, fail-closed to block, mirrored across both trust-gate twins with the gate kept pure (D-08)
 - [Phase 18]: P03: the SKILL.md conformance gate joins the check-drift.cjs umbrella (offline and deterministic) while the jargon and prose ratchets stay out as prose ratchets, not drift detectors
 - [Phase 18]: P03: the pre-commit conformance block mirrors the prose block with no auto-regen; --write-baseline appears only inside echoed hint text so a regression always exits 1 with the full gate output
+- [Phase ?]: check.config-gates honors the active workstream; dist/bm regeneration left to the final plan
 
 ### Pending Todos
 
@@ -263,7 +265,7 @@ GitHub issue #34 (ship preflight does not bind a verification to the evaluated r
 
 ## Session Continuity
 
-Last session: 2026-11-13T21:18:58.657Z
+Last session: 2026-11-14T19:51:14.473Z
 Stopped at: v5.2 re-aimed from caching to call elimination; phases 20-22 rewritten
 Next action: milestone v4.9 is complete and archived. Start the next milestone with `/bm:new-milestone`.
 

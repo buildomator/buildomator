@@ -209,7 +209,7 @@ The densest single cluster is `workflows/review.md` with 13 `review.*` reads.
 Plans:
 **Wave 1**
 
-- [ ] 20-01-PLAN.md - adoption test harness plus the workstream fix in the existing composite handler
+- [x] 20-01-PLAN.md - adoption test harness plus the workstream fix in the existing composite handler
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
@@ -279,6 +279,6 @@ Still-deferred, carried forward (surfaces at next `/gsd:new-milestone`):
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 20. Adopt the composite that already exists | 0/0 | Not started | - |
+| 20. Adopt the composite that already exists | 1/6 | In Progress|  |
 | 21. Extend the composite surface and adopt the remainder | 0/0 | Not started | - |
 | 22. Measurement, Regression Guard and Twin Parity Close | 0/0 | Not started | - |
