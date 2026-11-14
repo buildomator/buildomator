@@ -23,8 +23,8 @@ function workflowBool(v, defaultVal) {
 /**
  * Merge workflow defaults with project config, then expose stable keys for workflows.
  */
-export const checkConfigGates = async (args, projectDir) => {
-    const config = await loadConfig(projectDir);
+export const checkConfigGates = async (args, projectDir, workstream) => {
+    const config = await loadConfig(projectDir, workstream);
     const wf = {
         ...config.workflow,
     };
