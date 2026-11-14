@@ -1497,7 +1497,9 @@ After the requirements coverage gate passes, verify that every trackable decisio
 (nothing to translate) or if its `<decisions>` block is empty.
 
 ```bash
-GATE_CFG=$(bm-sdk query config-get workflow.context_coverage_gate 2>/dev/null || echo "true")
+# resolve the gate here: a shell variable does not carry over from an earlier bash invocation
+[ -z "$GATES" ] && GATES=$(bm-sdk query check.config-gates 2>/dev/null)
+GATE_CFG=$(printf '%s' "$GATES" | jq -r .context_coverage_gate); GATE_CFG=${GATE_CFG:-true}
 if [ "$GATE_CFG" != "false" ]; then
   GATE_RESULT=$(bm-sdk query check.decision-coverage-plan "${PHASE_DIR}" "${CONTEXT_PATH}")
   # BLOCKING: refuse to mark phase planned when a trackable decision is uncovered.
