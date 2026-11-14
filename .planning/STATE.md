@@ -4,14 +4,14 @@ milestone: v5.2
 milestone_name: Token-lean bm-sdk query
 status: executing
 stopped_at: v5.2 re-aimed from caching to call elimination; phases 20-22 rewritten
-last_updated: "2026-11-14T20:12:57.856Z"
+last_updated: "2026-11-14T20:21:13.444Z"
 last_activity: 2026-11-14 -- Phase 20 execution started
 progress:
   total_phases: 3
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 6
-  completed_plans: 5
-  percent: 0
+  completed_plans: 6
+  percent: 33
 ---
 
 # Project State
@@ -68,6 +68,7 @@ Last activity: 2026-11-14 -- Phase 20 execution started
 | Phase 19 P01 | 20min | 3 tasks | 20 files |
 | Phase 19 P02 | 15min | 3 tasks | 7 files |
 | Phase 20 P01 | 45min | 3 tasks | 6 files |
+| Phase 20 P06 | 25min | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -96,6 +97,7 @@ See: milestones/v1.0-ROADMAP.md for full v1.0 decision history.
 - [Phase 18]: P03: the SKILL.md conformance gate joins the check-drift.cjs umbrella (offline and deterministic) while the jargon and prose ratchets stay out as prose ratchets, not drift detectors
 - [Phase 18]: P03: the pre-commit conformance block mirrors the prose block with no auto-regen; --write-baseline appears only inside echoed hint text so a regression always exits 1 with the full gate output
 - [Phase ?]: check.config-gates honors the active workstream; dist/bm regeneration left to the final plan
+- [Phase 20]: Adoption test runs in the drift-detectors CI job, which already drives the committed sdk/dist
 
 ### Pending Todos
 
@@ -265,7 +267,7 @@ GitHub issue #34 (ship preflight does not bind a verification to the evaluated r
 
 ## Session Continuity
 
-Last session: 2026-11-14T20:12:57.694Z
+Last session: 2026-11-14T20:21:08.990Z
 Stopped at: v5.2 re-aimed from caching to call elimination; phases 20-22 rewritten
 Next action: milestone v4.9 is complete and archived. Start the next milestone with `/bm:new-milestone`.
 

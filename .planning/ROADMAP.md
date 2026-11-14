@@ -188,7 +188,7 @@ Starting position, measured in this tree: 111 `config-get` call sites across `wo
 keys in one call, and is used by nothing. 37 of the 111 sites are replaceable with it today.
 The densest single cluster is `workflows/review.md` with 13 `review.*` reads.
 
-- [ ] **Phase 20: Adopt the composite that already exists**
+- [x] **Phase 20: Adopt the composite that already exists** (completed 2026-11-14)
 - [ ] **Phase 21: Extend the composite surface and adopt the remainder**
 - [ ] **Phase 22: Measurement, Regression Guard and Twin Parity Close**
 
@@ -220,7 +220,7 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 20-06-PLAN.md - regenerate dist/bm, full gate sweep, CI entry, adoption record
+- [x] 20-06-PLAN.md - regenerate dist/bm, full gate sweep, CI entry, adoption record
 
 ### Phase 21: Extend the composite surface and adopt the remainder
 
@@ -279,6 +279,6 @@ Still-deferred, carried forward (surfaces at next `/gsd:new-milestone`):
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 20. Adopt the composite that already exists | 5/6 | In Progress|  |
+| 20. Adopt the composite that already exists | 6/6 | Complete   | 2026-11-14 |
 | 21. Extend the composite surface and adopt the remainder | 0/0 | Not started | - |
 | 22. Measurement, Regression Guard and Twin Parity Close | 0/0 | Not started | - |
