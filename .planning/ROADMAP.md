@@ -197,12 +197,19 @@ The densest single cluster is `workflows/review.md` with 13 `review.*` reads.
 **Depends on**: Nothing (first phase of this milestone)
 **Requirements**: CALL-01, CALL-02, CALL-03
 **Success Criteria** (what must be TRUE):
-  1. The seven files with two or more covered sites (`plan-phase.md` 8, `autonomous.md` 4, `execute-phase.md` 4, `code-review.md` 3, `verify-work.md` 2, `quick.md` 2, `agents/bm-code-fixer.md` 2) each issue one `check.config-gates` call in place of those reads: 25 invocations become 7.
+  1. The seven files with two or more covered sites each issue one `check.config-gates` call in place of those reads: 24 live invocations become 7 (`plan-phase.md` 8, `autonomous.md` 4, `execute-phase.md` 4, `code-review.md` 2, `verify-work.md` 2, `quick.md` 2, `agents/bm-executor.md` 2). Numbers amended during planning (2026-11-14) with reasons: two of the original 25 were prose restatements rather than live calls (`code-review.md` line 106, `agents/bm-code-fixer.md` line 284); `agents/bm-code-fixer.md` is carved out because it reads one distinct key twice and a test pins its literal, so the composite would swap one call for one call; `agents/bm-executor.md` is added because it reads two covered keys and the roadmap did not name it. Net removal: 17 static invocations. The arithmetic is shown in `20-ADOPTION-RECORD.md`.
   2. For every replaced key, the value the workflow ends up with is the same as before, including when the key is absent from `config.json`, checked against the inline `--default` or `|| echo` fallback it replaced.
   3. A key whose composite default disagrees with the inline fallback it replaces is reported, not silently adopted. Either the composite default changes or the site keeps its own read, and the choice is recorded.
-  4. The twelve files with exactly one covered site are untouched, and the reason is stated so a later pass does not "finish the job" and make it worse.
+  4. The twelve files with exactly one covered site are untouched (ten genuinely single-site files, plus `workflows/execute-plan.md` and `agents/bm-code-fixer.md`), and the reason is stated so a later pass does not "finish the job" and make it worse.
   5. No new query command, handler or config key is added in this phase.
-**Plans**: TBD
+**Plans**: 6 plans in 3 waves
+Plans:
+- [ ] 20-01-PLAN.md - adoption test harness plus the workstream fix in the existing composite handler
+- [ ] 20-02-PLAN.md - plan-phase adopts the composite (8 calls to 1)
+- [ ] 20-03-PLAN.md - execute-phase and autonomous adopt the composite (4 calls to 1 each)
+- [ ] 20-04-PLAN.md - code-review and quick adopt the composite without gaining a jq dependency
+- [ ] 20-05-PLAN.md - verify-work and bm-executor adopt the composite, landing the auto_advance correction
+- [ ] 20-06-PLAN.md - regenerate dist/bm, full gate sweep, CI entry, adoption record
 
 ### Phase 21: Extend the composite surface and adopt the remainder
 **Goal**: The hot keys no composite exposes become available in one call, and the call sites that need them collapse too.
