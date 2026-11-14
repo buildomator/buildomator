@@ -4,13 +4,13 @@ milestone: v5.2
 milestone_name: Token-lean bm-sdk query
 status: executing
 stopped_at: v5.2 re-aimed from caching to call elimination; phases 20-22 rewritten
-last_updated: "2026-11-14T20:09:19.055Z"
+last_updated: "2026-11-14T20:12:57.856Z"
 last_activity: 2026-11-14 -- Phase 20 execution started
 progress:
   total_phases: 3
   completed_phases: 0
   total_plans: 6
-  completed_plans: 4
+  completed_plans: 5
   percent: 0
 ---
 
@@ -26,7 +26,7 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 ## Current Position
 
 Phase: 20 (adopt-the-composite-that-already-exists) - EXECUTING
-Plan: 5 of 6
+Plan: 6 of 6
 Status: Executing Phase 20
 Last activity: 2026-11-14 -- Phase 20 execution started
 
@@ -265,7 +265,7 @@ GitHub issue #34 (ship preflight does not bind a verification to the evaluated r
 
 ## Session Continuity
 
-Last session: 2026-11-14T20:09:19.033Z
+Last session: 2026-11-14T20:12:57.694Z
 Stopped at: v5.2 re-aimed from caching to call elimination; phases 20-22 rewritten
 Next action: milestone v4.9 is complete and archived. Start the next milestone with `/bm:new-milestone`.
 
