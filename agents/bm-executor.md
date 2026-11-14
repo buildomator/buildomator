@@ -290,11 +290,12 @@ Do NOT continue reading. Analysis without action is a stuck signal.
 Check if auto mode is active at executor start (chain flag or user preference):
 
 ```bash
-AUTO_CHAIN=$(bm-sdk query config-get workflow._auto_chain_active 2>/dev/null || echo "false")
-AUTO_CFG=$(bm-sdk query config-get workflow.auto_advance 2>/dev/null || echo "false")
+GATES=$(bm-sdk query check.config-gates 2>/dev/null); echo "$GATES"
 ```
 
-Auto mode is active if either `AUTO_CHAIN` or `AUTO_CFG` is `"true"`. Store the result for checkpoint handling below.
+If `GATES` is empty (the query failed), use: `auto_advance` false, `auto_chain_active` false. A failed query is not a user preference, so the executor falls back to standard checkpoint behavior and keeps a human in the loop.
+
+Auto mode is active if either `auto_chain_active` or `auto_advance` from `GATES` is true. Store the result for checkpoint handling below.
 </auto_mode_detection>
 
 <checkpoint_protocol>
@@ -310,13 +311,13 @@ For full automation-first patterns, server lifecycle, CLI handling:
 
 ---
 
-**Auto-mode checkpoint behavior** (when `AUTO_CFG` is `"true"`):
+**Auto-mode checkpoint behavior** (when `auto_advance` is true):
 
 - **checkpoint:human-verify** → Auto-approve **except package-legitimacy checkpoints**. If checkpoint has `gate="blocking-human"` OR its purpose indicates package legitimacy verification (`what-built` mentions `Package verification required before install` or `Package install failed — human verification required`), do **not** auto-approve. STOP and return checkpoint_return_format for explicit human confirmation.
 - **checkpoint:decision** → Auto-select first option (planners front-load the recommended choice). Log `⚡ Auto-selected: [option name]`. Continue to next task.
 - **checkpoint:human-action** → STOP normally. Auth gates cannot be automated — return structured checkpoint message using checkpoint_return_format.
 
-**Standard checkpoint behavior** (when `AUTO_CFG` is not `"true"`):
+**Standard checkpoint behavior** (when `auto_advance` is not true):
 
 When encountering `type="checkpoint:*"`: **STOP immediately.** Return structured checkpoint message using checkpoint_return_format.
 
