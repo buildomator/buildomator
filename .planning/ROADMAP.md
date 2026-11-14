@@ -263,6 +263,7 @@ Still-deferred, carried forward (surfaces at next `/gsd:new-milestone`):
 - **UPST-04** — PR-ready diff preparation for upstream submission (blocked on UPST-03)
 - **COMPAT-05** RESOLVED 2026-07-14 (quick 260714-coq): `pluginIdentity` in `bin/lib/coexist.cjs` is now segment-based, so `/bm/hooks/` and off-cache or any-marketplace bm installs identify as `bm` correctly. It previously matched only `/bm/bin/`. Permanent tests in `tests/coexist.test.cjs`.
 - **COMPAT-06** — SessionStart single-fire has a first-event TOCTOU window (accepted trade-off D-03): both plugin copies can each run SessionStart once before bm's marker lands, so non-idempotent session-start work (context injection, autoMigrate) may double-run on the very first event of a both-active session. Bounded and tested; close the residual window if a marker-free election becomes feasible. Parked from Phase 14 verification (minor, non-blocking).
+- **CALL-04** - `workflows/execute-phase.md:78` and `workflows/plan-phase.md:1502` extract covered gate keys with `jq`, which those reads did not need before Phase 20. On a machine without jq the extraction is empty and the `${VAR:-true}` guard turns a configured `use_worktrees: false` or `context_coverage_gate: false` into `true`, switching worktree isolation or the coverage gate on against the project's setting. Fix: use the dependency-free `case` match already used in `workflows/quick.md` at both sites. Parked from Phase 20 verification (minor, non-goal; jq is present in this environment and execute-phase.md already requires it elsewhere).
 
 ## Progress
 
@@ -279,6 +280,6 @@ Still-deferred, carried forward (surfaces at next `/gsd:new-milestone`):
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 20. Adopt the composite that already exists | 6/6 | Complete   | 2026-11-14 |
+| 20. Adopt the composite that already exists | 6/6 | Complete    | 2026-11-14 |
 | 21. Extend the composite surface and adopt the remainder | 0/0 | Not started | - |
 | 22. Measurement, Regression Guard and Twin Parity Close | 0/0 | Not started | - |

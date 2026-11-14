@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v5.2
 milestone_name: Token-lean bm-sdk query
-status: executing
-stopped_at: v5.2 re-aimed from caching to call elimination; phases 20-22 rewritten
-last_updated: "2026-11-14T20:21:13.444Z"
+status: ready_to_plan
+stopped_at: Phase 20 complete (6/6), ready to discuss Phase 21
+last_updated: 2026-11-14T20:36:13.931Z
 last_activity: 2026-11-14 -- Phase 20 execution started
 progress:
   total_phases: 3
   completed_phases: 1
   total_plans: 6
-  completed_plans: 6
+  completed_plans: 41
   percent: 33
 ---
 
@@ -21,14 +21,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-12)
 
 **Core value:** Reduce GSD's per-turn token overhead and agent spawn latency without breaking multi-CLI compatibility
-**Current focus:** Phase 20: adopt-the-composite-that-already-exists
+**Current focus:** Phase 21: extend the composite surface and adopt the remainder
 
 ## Current Position
 
-Phase: 20 (adopt-the-composite-that-already-exists) - EXECUTING
-Plan: 6 of 6
-Status: Executing Phase 20
-Last activity: 2026-11-14 -- Phase 20 execution started
+Phase: 21
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-11-14
 
 ## Performance Metrics
 
