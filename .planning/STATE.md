@@ -4,12 +4,12 @@ milestone: v5.2
 milestone_name: Token-lean bm-sdk query
 status: planning
 stopped_at: v5.2 re-aimed from caching to call elimination; phases 20-22 rewritten
-last_updated: "2026-11-13T21:18:58.666Z"
+last_updated: "2026-11-14T03:29:49.586Z"
 last_activity: "2026-11-12: v5.2 roadmap created (Phases 20-22)"
 progress:
   total_phases: 3
   completed_phases: 0
-  total_plans: 0
+  total_plans: 6
   completed_plans: 0
   percent: 0
 ---

@@ -193,46 +193,63 @@ The densest single cluster is `workflows/review.md` with 13 `review.*` reads.
 - [ ] **Phase 22: Measurement, Regression Guard and Twin Parity Close**
 
 ### Phase 20: Adopt the composite that already exists
+
 **Goal**: Every file that reads two or more config keys `check.config-gates` already exposes gets them in one call instead of one call per key, with no value or default changing.
 **Depends on**: Nothing (first phase of this milestone)
 **Requirements**: CALL-01, CALL-02, CALL-03
 **Success Criteria** (what must be TRUE):
+
   1. The seven files with two or more covered sites read them through `check.config-gates` instead of one call per key: 24 live invocations become 8 (`plan-phase.md` 8 to 2, `autonomous.md` 4 to 1, `execute-phase.md` 4 to 1, `code-review.md` 2 to 1, `verify-work.md` 2 to 1, `quick.md` 2 to 1, `agents/bm-executor.md` 2 to 1). Numbers amended during planning (2026-11-14) with reasons: two of the original 25 were prose restatements rather than live calls (`code-review.md` line 106, `agents/bm-code-fixer.md` line 284); `agents/bm-code-fixer.md` is carved out because it reads one distinct key twice and a test pins its literal, so the composite would swap one call for one call; `agents/bm-executor.md` is added because it reads two covered keys and the roadmap did not name it. Amended a second time during plan review: `plan-phase.md` ends on 2 rather than 1 because its blocking decision coverage gate runs in a fenced bash block about 1,450 lines below the Initialize fetch, and a shell variable does not survive between two bash invocations, so that block resolves the gates itself. Keeping a single-key read there would cost the same one spawn. Net removal: 16 static invocations. The arithmetic is shown in `20-ADOPTION-RECORD.md`.
   2. For every replaced key, the value the workflow ends up with is the same as before, including when the key is absent from `config.json`, checked against the inline `--default` or `|| echo` fallback it replaced.
   3. A key whose composite default disagrees with the inline fallback it replaces is reported, not silently adopted. Either the composite default changes or the site keeps its own read, and the choice is recorded.
   4. The twelve files with exactly one covered site are untouched (ten genuinely single-site files, plus `workflows/execute-plan.md` and `agents/bm-code-fixer.md`), and the reason is stated so a later pass does not "finish the job" and make it worse.
   5. No new query command, handler or config key is added in this phase.
+
 **Plans**: 6 plans in 3 waves
 Plans:
+**Wave 1**
+
 - [ ] 20-01-PLAN.md - adoption test harness plus the workstream fix in the existing composite handler
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
 - [ ] 20-02-PLAN.md - plan-phase adopts the composite (8 calls to 2)
 - [ ] 20-03-PLAN.md - execute-phase and autonomous adopt the composite (4 calls to 1 each)
 - [ ] 20-04-PLAN.md - code-review and quick adopt the composite without gaining a jq dependency
 - [ ] 20-05-PLAN.md - verify-work and bm-executor adopt the composite, landing the auto_advance correction
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
 - [ ] 20-06-PLAN.md - regenerate dist/bm, full gate sweep, CI entry, adoption record
 
 ### Phase 21: Extend the composite surface and adopt the remainder
+
 **Goal**: The hot keys no composite exposes become available in one call, and the call sites that need them collapse too.
 **Depends on**: Phase 20 (adoption pattern and the default-parity method it establishes)
 **Requirements**: SURF-01, SURF-02, SURF-03
 **Success Criteria** (what must be TRUE):
+
   1. `check.config-gates` exposes the frequency-ranked uncovered keys: `commit_docs`, `workflow.tdd_mode`, `workflow.test_command`, `workflow.ultracode`, `workflow.ai_integration_phase`, `workflow.worktree_skip_hooks`, `workflow.auto_approve_non_critical`.
   2. A review-backend composite returns the host and model keys for every supported backend, and `workflows/review.md` reads them in one or two calls instead of 13.
   3. Every existing `check.config-gates` caller receives exactly what it received before: fields added, none changed or removed.
   4. After adoption, `execute-phase.md` is down from 16 single-key reads to no more than four query invocations for config, and the same before and after count is recorded for every file touched.
   5. Any remaining single-key read is there because it is genuinely alone in its file or genuinely one-off, and that is stated per site.
+
 **Plans**: TBD
 
 ### Phase 22: Measurement, Regression Guard and Twin Parity Close
+
 **Goal**: The saving is proven in the unit that matters, protected from unwinding, and the shipped artifacts are consistent.
 **Depends on**: Phase 21
 **Requirements**: MEAS-01, MEAS-02, TWIN-01, TWIN-02
 **Success Criteria** (what must be TRUE):
+
   1. A real multi-phase run records query invocations before and after as measured numbers in a committed record: total calls, calls removed, wall clock saved at the measured ~110ms per call, and Bash round trips removed.
   2. The record states plainly what was NOT saved, so the next reader does not re-inflate the claim: the work inside a call is unchanged, and the token saving comes only from round trips that no longer happen.
   3. A regression check fails when any file introduces a single-key `config-get` for a key an adopted composite already exposes, and passes on the current tree. The check is verified against a known-bad input before it is trusted.
   4. Twin scope is settled on evidence: the `check` family stays SDK-only while no CJS or hook caller needs it, and that verification is recorded rather than assumed.
   5. `sdk/dist` is rebuilt and `dist/bm` regenerated, and `build-bm --check` reports PASS on a clean tree.
+
 **Plans**: TBD
 
 ## Backlog
