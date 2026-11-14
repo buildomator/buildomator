@@ -213,7 +213,7 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 20-02-PLAN.md - plan-phase adopts the composite (8 calls to 2)
+- [x] 20-02-PLAN.md - plan-phase adopts the composite (8 calls to 2)
 - [ ] 20-03-PLAN.md - execute-phase and autonomous adopt the composite (4 calls to 1 each)
 - [ ] 20-04-PLAN.md - code-review and quick adopt the composite without gaining a jq dependency
 - [ ] 20-05-PLAN.md - verify-work and bm-executor adopt the composite, landing the auto_advance correction
@@ -279,6 +279,6 @@ Still-deferred, carried forward (surfaces at next `/gsd:new-milestone`):
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 20. Adopt the composite that already exists | 1/6 | In Progress|  |
+| 20. Adopt the composite that already exists | 2/6 | In Progress|  |
 | 21. Extend the composite surface and adopt the remainder | 0/0 | Not started | - |
 | 22. Measurement, Regression Guard and Twin Parity Close | 0/0 | Not started | - |

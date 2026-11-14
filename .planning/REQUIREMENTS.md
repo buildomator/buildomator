@@ -22,8 +22,8 @@ is used by zero workflows. 37 of the 111 `config-get` call sites in `workflows/`
 
 ### Composite adoption
 
-- [ ] **CALL-01**: Every workflow, skill or agent file that reads two or more config keys which `check.config-gates` already exposes reads them with one composite call instead of one call per key.
-- [ ] **CALL-02**: Each replaced call site keeps its previous effective value, including the value it falls back to when the key is absent, verified key by key against the inline `--default` or `|| echo` fallback it replaces.
+- [x] **CALL-01**: Every workflow, skill or agent file that reads two or more config keys which `check.config-gates` already exposes reads them with one composite call instead of one call per key.
+- [x] **CALL-02**: Each replaced call site keeps its previous effective value, including the value it falls back to when the key is absent, verified key by key against the inline `--default` or `|| echo` fallback it replaces.
 - [ ] **CALL-03**: A file that needs only one key the composite exposes is left alone. Swapping one call for one call saves no spawn and adds 25 unused keys to context.
 
 ### Composite surface
@@ -71,8 +71,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| CALL-01 | Phase 20 | Pending |
-| CALL-02 | Phase 20 | Pending |
+| CALL-01 | Phase 20 | Complete |
+| CALL-02 | Phase 20 | Complete |
 | CALL-03 | Phase 20 | Pending |
 | SURF-01 | Phase 21 | Pending |
 | SURF-02 | Phase 21 | Pending |
