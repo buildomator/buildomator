@@ -176,7 +176,10 @@ Check if CONTEXT.md already exists for this phase:
 
 ```bash
 PHASE_STATE=$(bm-sdk query init.phase-op ${PHASE_NUM})
+GATES=$(bm-sdk query check.config-gates 2>/dev/null); echo "$GATES"
 ```
+
+If `GATES` is empty (the query failed), use: `skip_discuss` false, `ui_phase` true, `code_review` true, `ui_review` true. The gates are re-read on each phase iteration, so a config change made mid run is picked up on the next phase.
 
 Parse `has_context` from JSON.
 
@@ -188,13 +191,9 @@ Phase ${PHASE_NUM}: Context exists — skipping discuss.
 
 Proceed to 3b.
 
-**If has_context is false:** Check if discuss is disabled via settings:
+**If has_context is false:** Check if discuss is disabled via `skip_discuss` from `GATES`.
 
-```bash
-SKIP_DISCUSS=$(bm-sdk query config-get workflow.skip_discuss 2>/dev/null || echo "false")
-```
-
-**If SKIP_DISCUSS is `true`:** Skip discuss entirely — the ROADMAP phase description is the spec. Display:
+**If `skip_discuss` is `true`:** Skip discuss entirely, the ROADMAP phase description is the spec. Display:
 
 ```
 Phase ${PHASE_NUM}: Discuss skipped (workflow.skip_discuss=true) — using ROADMAP phase goal as spec.
@@ -260,7 +259,7 @@ bm-sdk query commit "docs(${PADDED_PHASE}): auto-generated context (discuss skip
 
 Proceed to 3b.
 
-**If SKIP_DISCUSS is `false` (or unset):**
+**If `skip_discuss` is `false` (or unset) (`skip_discuss` from `GATES`; if `GATES` is no longer in context, re-run the fetch, and assume false only if the query itself fails):**
 
 **IMPORTANT — Discuss must be single-pass in autonomous mode.**
 The discuss step in `--auto` mode MUST NOT loop. If CONTEXT.md already exists after discuss completes, do NOT re-invoke discuss for the same phase. The `has_context` check below is authoritative — once true, discuss is done for this phase regardless of perceived "gaps" in the context file.
@@ -292,13 +291,9 @@ HAS_UI=$?
 UI_SPEC_FILE=$(ls "${PHASE_DIR}"/*-UI-SPEC.md 2>/dev/null | head -1)
 ```
 
-Check if UI phase workflow is enabled:
+Check if UI phase workflow is enabled via `ui_phase` (`ui_phase` from `GATES`; if `GATES` is no longer in context, re-run the fetch, and assume true only if the query itself fails).
 
-```bash
-UI_PHASE_CFG=$(bm-sdk query config-get workflow.ui_phase 2>/dev/null || echo "true")
-```
-
-**If `HAS_UI` is 0 (frontend indicators found) AND `UI_SPEC_FILE` is empty (no UI-SPEC exists) AND `UI_PHASE_CFG` is not `false`:**
+**If `HAS_UI` is 0 (frontend indicators found) AND `UI_SPEC_FILE` is empty (no UI-SPEC exists) AND `ui_phase` is not `false`:**
 
 Display:
 
@@ -318,7 +313,7 @@ UI_SPEC_FILE=$(ls "${PHASE_DIR}"/*-UI-SPEC.md 2>/dev/null | head -1)
 
 **If `UI_SPEC_FILE` is still empty after ui-phase:** Display warning `Phase ${PHASE_NUM}: UI-SPEC generation did not produce output — continuing without design contract.` and proceed to 3b.
 
-**If `HAS_UI` is 1 (no frontend indicators) OR `UI_SPEC_FILE` is not empty (UI-SPEC already exists) OR `UI_PHASE_CFG` is `false`:** Skip silently to 3b.
+**If `HAS_UI` is 1 (no frontend indicators) OR `UI_SPEC_FILE` is not empty (UI-SPEC already exists) OR `ui_phase` is `false` (`ui_phase` from `GATES`; if `GATES` is no longer in context, re-run the fetch, and assume true only if the query itself fails):** Skip silently to 3b.
 
 **3b. Plan**
 
@@ -381,11 +376,8 @@ Skill(skill="gsd-execute-phase", args="${PHASE_NUM} --no-transition")
 
 Auto-invoke code review and fix chain. Autonomous mode chains both review and fix (unlike execute-phase/quick which only suggest fix).
 
-**Config gate:**
-```bash
-CODE_REVIEW_ENABLED=$(bm-sdk query config-get workflow.code_review 2>/dev/null || echo "true")
-```
-If `"false"`: display "Code review skipped (workflow.code_review=false)" and proceed to 3d.
+**Config gate:** `code_review` (`code_review` from `GATES`; if `GATES` is no longer in context, re-run the fetch, and assume true only if the query itself fails).
+If `false`: display "Code review skipped (workflow.code_review=false)" and proceed to 3d.
 
 ```
 Skill(skill="gsd-code-review", args="${PHASE_NUM}")
@@ -509,13 +501,9 @@ Check if this phase had a UI-SPEC (created in step 3a.5 or pre-existing):
 UI_SPEC_FILE=$(ls "${PHASE_DIR}"/*-UI-SPEC.md 2>/dev/null | head -1)
 ```
 
-Check if UI review is enabled:
+Check if UI review is enabled via `ui_review` (`ui_review` from `GATES`; if `GATES` is no longer in context, re-run the fetch, and assume true only if the query itself fails).
 
-```bash
-UI_REVIEW_CFG=$(bm-sdk query config-get workflow.ui_review 2>/dev/null || echo "true")
-```
-
-**If `UI_SPEC_FILE` is not empty AND `UI_REVIEW_CFG` is not `false`:**
+**If `UI_SPEC_FILE` is not empty AND `ui_review` is not `false`:**
 
 Display:
 
@@ -529,7 +517,7 @@ Skill(skill="gsd-ui-review", args="${PHASE_NUM}")
 
 Display the review result summary (score from UI-REVIEW.md if produced). Continue to iterate step regardless of score — UI review is advisory, not blocking.
 
-**If `UI_SPEC_FILE` is empty OR `UI_REVIEW_CFG` is `false`:** Skip silently to iterate step.
+**If `UI_SPEC_FILE` is empty OR `ui_review` is `false` (`ui_review` from `GATES`; if `GATES` is no longer in context, re-run the fetch, and assume true only if the query itself fails):** Skip silently to iterate step.
 
 </step>
 
