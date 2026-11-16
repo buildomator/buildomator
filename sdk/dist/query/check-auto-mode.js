@@ -8,6 +8,7 @@
  * or the persistent user preference is true (`active === true`).
  */
 import { loadConfig } from '../config.js';
+import { workflowBool } from './workflow-bool.js';
 function resolveSource(autoChainActive, autoAdvance) {
     if (autoChainActive && autoAdvance) {
         return { active: true, source: 'both' };
@@ -20,13 +21,13 @@ function resolveSource(autoChainActive, autoAdvance) {
     }
     return { active: false, source: 'none' };
 }
-export const checkAutoMode = async (_args, projectDir) => {
-    const config = await loadConfig(projectDir);
+export const checkAutoMode = async (_args, projectDir, workstream) => {
+    const config = await loadConfig(projectDir, workstream);
     const wf = {
         ...config.workflow,
     };
-    const autoAdvance = Boolean(wf.auto_advance ?? false);
-    const autoChainActive = Boolean(wf._auto_chain_active ?? false);
+    const autoAdvance = workflowBool(wf.auto_advance, false);
+    const autoChainActive = workflowBool(wf._auto_chain_active, false);
     const { active, source } = resolveSource(autoChainActive, autoAdvance);
     return {
         data: {
