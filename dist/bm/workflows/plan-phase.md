@@ -1499,7 +1499,7 @@ After the requirements coverage gate passes, verify that every trackable decisio
 ```bash
 # resolve the gate here: a shell variable does not carry over from an earlier bash invocation
 [ -z "$GATES" ] && GATES=$(bm-sdk query check.config-gates 2>/dev/null)
-GATE_CFG=$(printf '%s' "$GATES" | jq -r .context_coverage_gate); GATE_CFG=${GATE_CFG:-true}
+case "$GATES" in *'"context_coverage_gate":false'*) GATE_CFG=false ;; *) GATE_CFG=true ;; esac
 if [ "$GATE_CFG" != "false" ]; then
   GATE_RESULT=$(bm-sdk query check.decision-coverage-plan "${PHASE_DIR}" "${CONTEXT_PATH}")
   # BLOCKING: refuse to mark phase planned when a trackable decision is uncovered.

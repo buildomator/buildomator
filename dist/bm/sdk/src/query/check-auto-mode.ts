@@ -10,6 +10,7 @@
 
 import { loadConfig } from '../config.js';
 import type { QueryHandler } from './utils.js';
+import { workflowBool } from './workflow-bool.js';
 
 export type AutoModeSource = 'auto_chain' | 'auto_advance' | 'both' | 'none';
 
@@ -29,13 +30,13 @@ function resolveSource(
   return { active: false, source: 'none' };
 }
 
-export const checkAutoMode: QueryHandler = async (_args, projectDir) => {
-  const config = await loadConfig(projectDir);
+export const checkAutoMode: QueryHandler = async (_args, projectDir, workstream) => {
+  const config = await loadConfig(projectDir, workstream);
   const wf: Record<string, unknown> = {
     ...(config.workflow as unknown as Record<string, unknown>),
   };
-  const autoAdvance = Boolean(wf.auto_advance ?? false);
-  const autoChainActive = Boolean(wf._auto_chain_active ?? false);
+  const autoAdvance = workflowBool(wf.auto_advance, false);
+  const autoChainActive = workflowBool(wf._auto_chain_active, false);
   const { active, source } = resolveSource(autoChainActive, autoAdvance);
 
   return {

@@ -7,18 +7,7 @@
 
 import { CONFIG_DEFAULTS, loadConfig } from '../config.js';
 import type { QueryHandler } from './utils.js';
-
-/** Treat stringly YAML booleans safely (`Boolean('false')` is true — avoid that). */
-function workflowBool(v: unknown, defaultVal: boolean): boolean {
-  if (v === undefined || v === null) return defaultVal;
-  if (typeof v === 'boolean') return v;
-  if (typeof v === 'string') {
-    const s = v.toLowerCase().trim();
-    if (s === 'false' || s === '0' || s === 'no' || s === 'off') return false;
-    if (s === 'true' || s === '1' || s === 'yes' || s === 'on') return true;
-  }
-  return Boolean(v);
-}
+import { workflowBool } from './workflow-bool.js';
 
 /**
  * Merge workflow defaults with project config, then expose stable keys for workflows.

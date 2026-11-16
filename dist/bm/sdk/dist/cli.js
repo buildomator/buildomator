@@ -11956,7 +11956,7 @@ var commandsList = async (_args, _projectDir) => {
   return { data: cmds };
 };
 
-// dist/query/config-gates.js
+// dist/query/workflow-bool.js
 function workflowBool(v3, defaultVal) {
   if (v3 === void 0 || v3 === null)
     return defaultVal;
@@ -11971,6 +11971,8 @@ function workflowBool(v3, defaultVal) {
   }
   return Boolean(v3);
 }
+
+// dist/query/config-gates.js
 var checkConfigGates = async (args, projectDir, workstream) => {
   const config = await loadConfig(projectDir, workstream);
   const wf = {
@@ -12024,13 +12026,13 @@ function resolveSource(autoChainActive, autoAdvance) {
   }
   return { active: false, source: "none" };
 }
-var checkAutoMode = async (_args, projectDir) => {
-  const config = await loadConfig(projectDir);
+var checkAutoMode = async (_args, projectDir, workstream) => {
+  const config = await loadConfig(projectDir, workstream);
   const wf = {
     ...config.workflow
   };
-  const autoAdvance = Boolean(wf.auto_advance ?? false);
-  const autoChainActive = Boolean(wf._auto_chain_active ?? false);
+  const autoAdvance = workflowBool(wf.auto_advance, false);
+  const autoChainActive = workflowBool(wf._auto_chain_active, false);
   const { active, source } = resolveSource(autoChainActive, autoAdvance);
   return {
     data: {

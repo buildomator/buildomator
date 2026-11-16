@@ -18,6 +18,7 @@
 //   shell-read locality  a shell read of the composite sits in the same fenced
 //                        block as the fetch that fills it
 //   workstream parity    composite and per-key read agree under a workstream
+//   string booleans      check.auto-mode coerces config strings like the composite
 //
 // Text assertions use JS regex only. BSD grep has no `\|` alternation in basic
 // regular expressions, so a grep based gate written that way never matches.
@@ -310,20 +311,16 @@ for (const n of ['no-config', 'empty-obj', 'empty-workflow']) {
 // ---------------------------------------------------------------------------
 section('extraction shapes: the shell extractions the workflows run');
 {
-  const runJq = (json, key) => {
-    const r = spawnSync('jq', ['-r', '.' + key], { input: json, encoding: 'utf8' });
-    return (r.stdout || '').replace(/\n$/, '');
-  };
   const runSed = (json, key) => {
     const r = spawnSync('sed', ['-n', `s/.*"${key}":"\\([^"]*\\)".*/\\1/p`], { input: json, encoding: 'utf8' });
     return (r.stdout || '').replace(/\n$/, '');
   };
   const orDefault = (v, d) => (v === '' ? d : v);
-  const shapeJq = json => orDefault(runJq(json, 'context_coverage_gate'), 'true');
+  const shapeGate = json => (json.includes('"context_coverage_gate":false') ? 'false' : 'true');
   const shapeBool = json => (json.includes('"use_worktrees":false') ? 'false' : 'true');
   const shapeStr = json => orDefault(runSed(json, 'code_review_depth'), 'standard');
   const shapes = [
-    ['SHAPE-JQ context_coverage_gate', shapeJq, 'workflow.context_coverage_gate', 'context_coverage_gate'],
+    ['SHAPE-BOOL context_coverage_gate', shapeGate, 'workflow.context_coverage_gate', 'context_coverage_gate'],
     ['SHAPE-BOOL use_worktrees', shapeBool, 'workflow.use_worktrees', 'use_worktrees'],
     ['SHAPE-STR code_review_depth', shapeStr, 'workflow.code_review_depth', 'code_review_depth'],
   ];
@@ -337,7 +334,7 @@ section('extraction shapes: the shell extractions the workflows run');
       if (!entry) { bad++; fail(`${label} on ${name}: old=${JSON.stringify(oldV)} shape=${JSON.stringify(got)}`); }
     }
     const empty = fn('');
-    const expectEmpty = { 'SHAPE-JQ context_coverage_gate': 'true', 'SHAPE-BOOL use_worktrees': 'true', 'SHAPE-STR code_review_depth': 'standard' }[label];
+    const expectEmpty = { 'SHAPE-BOOL context_coverage_gate': 'true', 'SHAPE-BOOL use_worktrees': 'true', 'SHAPE-STR code_review_depth': 'standard' }[label];
     if (empty === expectEmpty) ok(`${label}: empty input resolves to ${expectEmpty}`);
     else { bad++; fail(`${label}: empty input gave ${JSON.stringify(empty)}, expected ${expectEmpty}`); }
   }
@@ -386,9 +383,9 @@ section('shell-read locality: a shell read of the composite shares a block with 
 section('workstream parity: composite and per-key read agree under a workstream');
 {
   const dir = makeProject(null);
-  fs.writeFileSync(path.join(dir, '.planning', 'config.json'), JSON.stringify({ workflow: { use_worktrees: false } }));
+  fs.writeFileSync(path.join(dir, '.planning', 'config.json'), JSON.stringify({ workflow: { use_worktrees: false, auto_advance: true } }));
   fs.mkdirSync(path.join(dir, '.planning', 'workstreams', 'ws1'), { recursive: true });
-  fs.writeFileSync(path.join(dir, '.planning', 'workstreams', 'ws1', 'config.json'), JSON.stringify({ workflow: { use_worktrees: true } }));
+  fs.writeFileSync(path.join(dir, '.planning', 'workstreams', 'ws1', 'config.json'), JSON.stringify({ workflow: { use_worktrees: true, auto_advance: false } }));
   for (const env of [{ GSD_WORKSTREAM: 'ws1' }, { GSD_WORKSTREAM: '' }]) {
     const label = env.GSD_WORKSTREAM ? `GSD_WORKSTREAM=${env.GSD_WORKSTREAM}` : 'no workstream';
     const a = sdk(['query', 'config-get', 'workflow.use_worktrees'], dir, env);
@@ -398,7 +395,32 @@ section('workstream parity: composite and per-key read agree under a workstream'
     try { comp = String(JSON.parse(b.stdout).use_worktrees); } catch (e) { comp = '<unparsable>'; }
     if (perKey === comp) ok(`${label}: use_worktrees agrees (${perKey})`);
     else fail(`${label}: config-get reports ${perKey}, composite reports ${comp}`);
+
+    const c = sdk(['query', 'config-get', 'workflow.auto_advance'], dir, env);
+    const d = sdk(['query', 'check.auto-mode'], dir, env);
+    const perKeyAuto = norm(c.stdout);
+    let auto;
+    try { auto = String(JSON.parse(d.stdout).auto_advance); } catch (e) { auto = '<unparsable>'; }
+    if (perKeyAuto === auto) ok(`${label}: check.auto-mode auto_advance agrees (${perKeyAuto})`);
+    else fail(`${label}: config-get reports ${perKeyAuto}, check.auto-mode reports ${auto}`);
   }
+}
+
+// ---------------------------------------------------------------------------
+section('string booleans: check.auto-mode agrees with the composite');
+{
+  const dir = makeProject({ workflow: { auto_advance: 'false' } });
+  const am = sdk(['query', 'check.auto-mode'], dir);
+  const cg = sdk(['query', 'check.config-gates'], dir);
+  let a = {}, g = {};
+  try { a = JSON.parse(am.stdout); } catch (e) { /* reported below */ }
+  try { g = JSON.parse(cg.stdout); } catch (e) { /* reported below */ }
+  if (a.auto_advance === false) ok('auto_advance "false" resolves to false');
+  else fail(`auto_advance "false" resolved to ${JSON.stringify(a.auto_advance)}`);
+  if (a.active === false && a.source === 'none') ok('active false, source none');
+  else fail(`active/source were ${JSON.stringify(a.active)}/${JSON.stringify(a.source)}`);
+  if (a.auto_advance === g.auto_advance) ok('check.auto-mode matches check.config-gates');
+  else fail(`auto-mode ${JSON.stringify(a.auto_advance)} vs composite ${JSON.stringify(g.auto_advance)}`);
 }
 
 // ---------------------------------------------------------------------------
