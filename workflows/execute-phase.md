@@ -75,7 +75,7 @@ Read runtime/worktree config and fail closed before any executor dispatch:
 ```bash
 GATES=$(bm-sdk query check.config-gates 2>/dev/null); echo "$GATES"
 RUNTIME=$(bm-sdk query config-get runtime --default claude 2>/dev/null || echo "claude")
-USE_WORKTREES=$(printf '%s' "$GATES" | jq -r .use_worktrees); USE_WORKTREES=${USE_WORKTREES:-true}
+case "$GATES" in *'"use_worktrees":false'*) USE_WORKTREES=false ;; *) USE_WORKTREES=true ;; esac
 EXECUTOR_STALL_INTERVAL_MINUTES=$(bm-sdk query config-get executor.stall_detect_interval_minutes 2>/dev/null || echo "5")
 EXECUTOR_STALL_THRESHOLD_MINUTES=$(bm-sdk query config-get executor.stall_threshold_minutes 2>/dev/null || echo "10")
 
@@ -86,7 +86,7 @@ fi
 ```
 Failing closed prevents main-checkout edits while the workflow believes agents are isolated.
 
-If `GATES` is empty (the query failed), use: `use_worktrees` true, `context_window` 200000, `security_enforcement` true, `code_review` true. `${USE_WORKTREES:-true}` already carries that default into the guard.
+If `GATES` is empty (the query failed), use: `use_worktrees` true, `context_window` 200000, `security_enforcement` true, `code_review` true. The `case` default carries that into the guard.
 
 If the project uses git submodules, worktree isolation is unsafe **only when a plan touches a submodule path** — the executor commit protocol cannot correctly handle submodule commits inside isolated worktrees. Compute submodule paths once and intersect them per-plan with the plan's declared `files_modified` frontmatter.
 

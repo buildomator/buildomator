@@ -311,20 +311,16 @@ for (const n of ['no-config', 'empty-obj', 'empty-workflow']) {
 // ---------------------------------------------------------------------------
 section('extraction shapes: the shell extractions the workflows run');
 {
-  const runJq = (json, key) => {
-    const r = spawnSync('jq', ['-r', '.' + key], { input: json, encoding: 'utf8' });
-    return (r.stdout || '').replace(/\n$/, '');
-  };
   const runSed = (json, key) => {
     const r = spawnSync('sed', ['-n', `s/.*"${key}":"\\([^"]*\\)".*/\\1/p`], { input: json, encoding: 'utf8' });
     return (r.stdout || '').replace(/\n$/, '');
   };
   const orDefault = (v, d) => (v === '' ? d : v);
-  const shapeJq = json => orDefault(runJq(json, 'context_coverage_gate'), 'true');
+  const shapeGate = json => (json.includes('"context_coverage_gate":false') ? 'false' : 'true');
   const shapeBool = json => (json.includes('"use_worktrees":false') ? 'false' : 'true');
   const shapeStr = json => orDefault(runSed(json, 'code_review_depth'), 'standard');
   const shapes = [
-    ['SHAPE-JQ context_coverage_gate', shapeJq, 'workflow.context_coverage_gate', 'context_coverage_gate'],
+    ['SHAPE-BOOL context_coverage_gate', shapeGate, 'workflow.context_coverage_gate', 'context_coverage_gate'],
     ['SHAPE-BOOL use_worktrees', shapeBool, 'workflow.use_worktrees', 'use_worktrees'],
     ['SHAPE-STR code_review_depth', shapeStr, 'workflow.code_review_depth', 'code_review_depth'],
   ];
@@ -338,7 +334,7 @@ section('extraction shapes: the shell extractions the workflows run');
       if (!entry) { bad++; fail(`${label} on ${name}: old=${JSON.stringify(oldV)} shape=${JSON.stringify(got)}`); }
     }
     const empty = fn('');
-    const expectEmpty = { 'SHAPE-JQ context_coverage_gate': 'true', 'SHAPE-BOOL use_worktrees': 'true', 'SHAPE-STR code_review_depth': 'standard' }[label];
+    const expectEmpty = { 'SHAPE-BOOL context_coverage_gate': 'true', 'SHAPE-BOOL use_worktrees': 'true', 'SHAPE-STR code_review_depth': 'standard' }[label];
     if (empty === expectEmpty) ok(`${label}: empty input resolves to ${expectEmpty}`);
     else { bad++; fail(`${label}: empty input gave ${JSON.stringify(empty)}, expected ${expectEmpty}`); }
   }
