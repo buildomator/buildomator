@@ -195,3 +195,38 @@ a later pass should decide.
 4. **`workflows/quick.md` in default mode is roughly token neutral to slightly
    negative.** One call became one call with a larger payload (601 bytes instead of one
    word). The gain there is under full mode, where two calls become one.
+
+## 8. Correction, 2026-11-16
+
+Quick 261116-kcw re-measured the findings handed forward in section 7 and the concern
+raised about section 5. Sections 1 to 7 are left as written.
+
+- **Section 5's workstream fix is not inert.** Measured with the repo build
+  (`node sdk/dist/cli.js query check.config-gates`) on a fixture with root
+  `auto_advance: true` and `workstreams/ws1` `auto_advance: false`: no workstream gives
+  true, `--ws ws1` gives false. Both correct. The same fixture through the installed CLI
+  (`~/.claude/plugins/cache/gsd-plugin/gsd/5.1.0/bin/bm-sdk`, which bare `bm-sdk` on PATH
+  resolves to) returns the root value in both cases. That install is the v5.1.0 release
+  and predates the fix, so the reported inertness was a stale-install measurement, not a
+  code defect. The workstream argument is forwarded all the way down (`cli.ts` to
+  `resolveQueryRuntimeContext` to `runQueryDispatch` to the adapter call, and
+  `registry.dispatch`), so `stateGet` and `checkDecisionCoveragePlan` receive it too.
+- **The correct half of the concern stands.** `sdk/src/query/config-gates.test.ts` calls
+  the handler directly with a workstream argument, so it cannot catch a dispatch
+  omission. The gate that can is the "workstream parity" section of
+  `tests/config-gates-adoption.test.cjs`, which drives `bin/bm-sdk`. `check.auto-mode`
+  was added to it by this task.
+- **Section 7 finding 1 was a misdiagnosis.** `CONFIG_DEFAULTS.workflow.auto_advance` is
+  `true` and `mergeDefaults` merges it under the project block, so the `?? false` in
+  `check-auto-mode.ts` was dead code and both composites already returned true here.
+  The real asymmetry: a single-key `config-get` of an unset key exits non-zero with "Key
+  not found", so the caller's `|| echo "false"` decides the value, while every composite
+  returns the declared default. That is what changed `bm-executor`'s behavior.
+- **Section 7 finding 2 was real and is fixed**, together with a second bug in the same
+  handler: `Boolean("false")` is true, so a string `"false"` read as automation on. Both
+  handlers now share `workflowBool`, and `check.auto-mode` passes the workstream to
+  `loadConfig`.
+- **Handed forward:** 15 other `loadConfig(projectDir)` sites ignore the workstream:
+  `sdk/src/query/init.ts` (11 sites, lines 369, 452, 561, 615, 675, 748, 873, 929, 1039,
+  1246), `profile-output.ts` (606, 728, 822), `docs-init.ts` (238), `skills.ts` (106).
+  Parked in the ROADMAP Backlog as WS-01, not fixed.

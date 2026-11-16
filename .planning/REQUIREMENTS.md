@@ -26,21 +26,14 @@ is used by zero workflows. 37 of the 111 `config-get` call sites in `workflows/`
 - [x] **CALL-02**: Each replaced call site keeps its previous effective value, including the value it falls back to when the key is absent, verified key by key against the inline `--default` or `|| echo` fallback it replaces.
 - [x] **CALL-03**: A file that needs only one key the composite exposes is left alone. Swapping one call for one call saves no spawn and adds 25 unused keys to context.
 
-### Composite surface
-
-- [ ] **SURF-01**: The hot config keys no composite exposes yet are added to `check.config-gates`, frequency first: `commit_docs` (8 sites), `workflow.tdd_mode` (4), `workflow.test_command` (4), `workflow.ultracode` (3), `workflow.ai_integration_phase` (2), `workflow.worktree_skip_hooks` (2), `workflow.auto_approve_non_critical` (2).
-- [ ] **SURF-02**: The review backend host and model keys get their own composite, collapsing the 13 single-key `review.*` reads in `workflows/review.md`, the densest cluster in the tree.
-- [ ] **SURF-03**: Adding a key to a composite is additive: no existing caller receives a different value or loses a field.
-
-### Measurement
-
-- [ ] **MEAS-01**: The call-count reduction is recorded as measured before and after numbers on a real multi-phase run, in the units that matter (query invocations, wall clock, Bash round trips), not as a cache hit rate.
-- [ ] **MEAS-02**: A regression check fails when a file introduces a single-key `config-get` for a key an adopted composite already exposes, so the collapse does not silently unwind.
-
 ### Twin Parity
 
-- [ ] **TWIN-01**: Twin work is scoped to callers that exist. The `check` family lives only in the SDK twin and only `bm-sdk query` callers use it; the CJS twin gets the family only when a CJS or hook caller actually needs it. Verified: `gsd-tools.cjs check` is an unknown command today and nothing calls it.
-- [ ] **TWIN-02**: `sdk/dist` is rebuilt and `dist/bm` regenerated, with `build-bm --check` reporting PASS on a clean tree.
+- [x] **TWIN-02**: `sdk/dist` is rebuilt and `dist/bm` regenerated, with `build-bm --check` reporting PASS on a clean tree.
+
+### Rehomed to Backlog 2026-11-16
+
+SURF-01, SURF-02, SURF-03, MEAS-01, MEAS-02 and TWIN-01 were dropped with Phases 21 and 22 when
+v5.2 closed at Phase 20. Their measured reasons live in the ROADMAP Backlog entries, in one place.
 
 ## Future Requirements
 
@@ -74,17 +67,18 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CALL-01 | Phase 20 | Complete |
 | CALL-02 | Phase 20 | Complete |
 | CALL-03 | Phase 20 | Complete |
-| SURF-01 | Phase 21 | Pending |
-| SURF-02 | Phase 21 | Pending |
-| SURF-03 | Phase 21 | Pending |
-| MEAS-01 | Phase 22 | Pending |
-| MEAS-02 | Phase 22 | Pending |
-| TWIN-01 | Phase 22 | Pending |
-| TWIN-02 | Phase 22 | Pending |
+| SURF-01 | Backlog | Rehomed 2026-11-16 |
+| SURF-02 | Backlog | Rehomed 2026-11-16 |
+| SURF-03 | Backlog | Rehomed 2026-11-16 |
+| MEAS-01 | Backlog | Rehomed 2026-11-16 |
+| MEAS-02 | Backlog | Rehomed 2026-11-16 |
+| TWIN-01 | Backlog | Rehomed 2026-11-16 |
+| TWIN-02 | Phase 20 | Complete |
 
 **Coverage:**
 - v5.2 requirements: 10 total
-- Mapped to phases: 10 (Phase 20: 3, Phase 21: 3, Phase 22: 4)
+- Mapped to Phase 20: 4 (CALL-01, CALL-02, CALL-03, TWIN-02)
+- Rehomed to Backlog: 6
 - Unmapped: 0
 
 **Withdrawn 2026-11-13:** CACHE-01 to CACHE-06 and INVAL-01 to INVAL-03. The session cache they
@@ -93,4 +87,4 @@ and the seed. No part of them carried forward: a faster read is not the lever, a
 
 ---
 *Requirements defined: 2026-11-12*
-*Last updated: 2026-11-13 after the cache measurement re-aimed the milestone onto call elimination*
+*Last updated: 2026-11-16 after v5.2 closed at Phase 20 (quick 261116-kcw)*
