@@ -42,6 +42,26 @@ export function execGit(cwd, args) {
         stderr: (result.stderr ?? '').toString().trim(),
     };
 }
+// ─── stagePaths ───────────────────────────────────────────────────────────
+/**
+ * Stage paths, retrying once when git refuses them.
+ *
+ * In a repo that gitignores a directory while tracking files inside it,
+ * plain `git add <path>` exits 1 and skips any untracked path. An explicitly
+ * named path is deliberate intent, so it retries with `-f`. A directory
+ * default scope retries with `-u` (tracked modifications only), because
+ * forcing a directory would sweep deliberately untracked files into the
+ * commit. Detection uses the exit code, not stderr text, which is locale
+ * dependent.
+ */
+export function stagePaths(cwd, scope, paths) {
+    // The `--` separator keeps any path that starts with `-` from being
+    // interpreted as a git option (e.g. a file literally named `-A`).
+    const first = execGit(cwd, ['add', '--', ...paths]);
+    if (first.exitCode === 0)
+        return first;
+    return execGit(cwd, ['add', scope === 'explicit' ? '-f' : '-u', '--', ...paths]);
+}
 // ─── sanitizeCommitMessage ────────────────────────────────────────────────
 /**
  * Sanitize a commit message to prevent prompt injection.
@@ -139,9 +159,7 @@ export const commit = async (args, projectDir, workstream) => {
     // path (default behavior, back-compat).
     if (!hasRespectStaged) {
         for (const file of pathsToCommit) {
-            // The `--` separator keeps any path that starts with `-` from being
-            // interpreted as a git option (e.g. a file literally named `-A`).
-            const addResult = execGit(projectDir, ['add', '--', file]);
+            const addResult = stagePaths(projectDir, filePaths.length > 0 ? 'explicit' : 'implicit', [file]);
             if (addResult.exitCode !== 0) {
                 return { data: { committed: false, reason: addResult.stderr || `failed to stage ${file}`, exitCode: addResult.exitCode } };
             }
@@ -317,10 +335,8 @@ export const commitToSubrepo = async (args, projectDir, workstream) => {
             }
         }
         const fileArgs = files.length > 0 ? files : ['.'];
-        // The `--` separator keeps any path that starts with `-` from being
-        // interpreted as a git option (e.g. a file literally named `-A`).
-        const addResult = spawnSync('git', ['-C', projectDir, 'add', '--', ...fileArgs], { stdio: 'pipe', encoding: 'utf-8' });
-        if (addResult.status !== 0) {
+        const addResult = stagePaths(projectDir, files.length > 0 ? 'explicit' : 'implicit', fileArgs);
+        if (addResult.exitCode !== 0) {
             return { data: { committed: false, reason: addResult.stderr || 'git add failed' } };
         }
         // Pathspec on the commit keeps the scope identical to what was just staged,

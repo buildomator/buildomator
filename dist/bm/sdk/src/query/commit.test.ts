@@ -483,3 +483,63 @@ describe('commit --respect-staged (#3522)', () => {
     expect(diff).toContain('// modified in working tree');
   });
 });
+
+// ─── gitignored .planning/ that tracks files ──────────────────────────────
+
+describe('commit in a repo that gitignores /.planning/ yet tracks files there', () => {
+  const git = (cmd: string) => execSync(`git ${cmd}`, { cwd: tmpDir, stdio: 'pipe', encoding: 'utf-8' });
+  const headFiles = () => git('diff-tree --no-commit-id --name-only -r HEAD').split('\n').filter(Boolean);
+
+  beforeEach(async () => {
+    await writeFile(join(tmpDir, '.gitignore'), '/.planning/\n');
+    await writeFile(join(tmpDir, 'seed.txt'), 'seed\n');
+    await writeFile(join(tmpDir, '.planning', 'STATE.md'), 'v1\n');
+    git('add .gitignore seed.txt');
+    git('add -f .planning/STATE.md');
+    git('commit -m seed');
+    await writeFile(join(tmpDir, '.planning', 'STATE.md'), 'v2\n');
+    await mkdir(join(tmpDir, '.planning', 'quick'), { recursive: true });
+    await writeFile(join(tmpDir, '.planning', 'quick', 'NEW-PLAN.md'), 'plan\n');
+  });
+
+  it('commits a tracked modification and a new untracked file named explicitly', async () => {
+    const { commit } = await import('./commit.js');
+    const result = await commit(
+      ['msg', '--files', '.planning/STATE.md', '.planning/quick/NEW-PLAN.md'],
+      tmpDir,
+    );
+    const data = result.data as Record<string, unknown>;
+    expect(data.committed).toBe(true);
+    expect(headFiles().sort()).toEqual(['.planning/STATE.md', '.planning/quick/NEW-PLAN.md']);
+  });
+
+  it('does not force a directory default scope, so untracked scratch stays out', async () => {
+    await writeFile(join(tmpDir, '.planning', 'scratch.tmp'), 'junk\n');
+    const { commit } = await import('./commit.js');
+    const result = await commit(['msg'], tmpDir);
+    const data = result.data as Record<string, unknown>;
+    expect(data.committed).toBe(true);
+    expect(headFiles()).toEqual(['.planning/STATE.md']);
+    expect(git('ls-files .planning/scratch.tmp').trim()).toBe('');
+  });
+
+  it('reports a failure without throwing when an explicit path does not exist', async () => {
+    const { commit } = await import('./commit.js');
+    const result = await commit(['msg', '--files', '.planning/missing.md'], tmpDir);
+    const data = result.data as Record<string, unknown>;
+    expect(data.committed).toBe(false);
+    expect(String(data.reason).length).toBeGreaterThan(0);
+  });
+
+  it('--respect-staged does not re-stage named paths', async () => {
+    git('add -f .planning/STATE.md');
+    const { commit } = await import('./commit.js');
+    const result = await commit(
+      ['msg', '--respect-staged', '--files', '.planning/STATE.md', '.planning/quick/NEW-PLAN.md'],
+      tmpDir,
+    );
+    const data = result.data as Record<string, unknown>;
+    expect(data.committed).toBe(true);
+    expect(headFiles()).toEqual(['.planning/STATE.md']);
+  });
+});

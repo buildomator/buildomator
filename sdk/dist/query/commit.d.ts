@@ -32,6 +32,22 @@ export declare function execGit(cwd: string, args: string[]): {
     stderr: string;
 };
 /**
+ * Stage paths, retrying once when git refuses them.
+ *
+ * In a repo that gitignores a directory while tracking files inside it,
+ * plain `git add <path>` exits 1 and skips any untracked path. An explicitly
+ * named path is deliberate intent, so it retries with `-f`. A directory
+ * default scope retries with `-u` (tracked modifications only), because
+ * forcing a directory would sweep deliberately untracked files into the
+ * commit. Detection uses the exit code, not stderr text, which is locale
+ * dependent.
+ */
+export declare function stagePaths(cwd: string, scope: 'explicit' | 'implicit', paths: string[]): {
+    exitCode: number;
+    stdout: string;
+    stderr: string;
+};
+/**
  * Sanitize a commit message to prevent prompt injection.
  *
  * Ported from security.cjs sanitizeForPrompt.

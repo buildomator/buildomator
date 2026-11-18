@@ -886,7 +886,8 @@ __export(commit_exports, {
   commit: () => commit,
   commitToSubrepo: () => commitToSubrepo,
   execGit: () => execGit,
-  sanitizeCommitMessage: () => sanitizeCommitMessage
+  sanitizeCommitMessage: () => sanitizeCommitMessage,
+  stagePaths: () => stagePaths
 });
 import { readFile as readFile10 } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
@@ -901,6 +902,12 @@ function execGit(cwd, args) {
     stdout: (result.stdout ?? "").toString().trim(),
     stderr: (result.stderr ?? "").toString().trim()
   };
+}
+function stagePaths(cwd, scope, paths) {
+  const first = execGit(cwd, ["add", "--", ...paths]);
+  if (first.exitCode === 0)
+    return first;
+  return execGit(cwd, ["add", scope === "explicit" ? "-f" : "-u", "--", ...paths]);
 }
 function sanitizeCommitMessage(text) {
   if (!text || typeof text !== "string")
@@ -952,7 +959,7 @@ var init_commit = __esm({
       const pathsToCommit = filePaths.length > 0 ? filePaths : [".planning/"];
       if (!hasRespectStaged) {
         for (const file of pathsToCommit) {
-          const addResult = execGit(projectDir, ["add", "--", file]);
+          const addResult = stagePaths(projectDir, filePaths.length > 0 ? "explicit" : "implicit", [file]);
           if (addResult.exitCode !== 0) {
             return { data: { committed: false, reason: addResult.stderr || `failed to stage ${file}`, exitCode: addResult.exitCode } };
           }
@@ -1092,8 +1099,8 @@ var init_commit = __esm({
           }
         }
         const fileArgs = files.length > 0 ? files : ["."];
-        const addResult = spawnSync("git", ["-C", projectDir, "add", "--", ...fileArgs], { stdio: "pipe", encoding: "utf-8" });
-        if (addResult.status !== 0) {
+        const addResult = stagePaths(projectDir, files.length > 0 ? "explicit" : "implicit", fileArgs);
+        if (addResult.exitCode !== 0) {
           return { data: { committed: false, reason: addResult.stderr || "git add failed" } };
         }
         const commitResult = spawnSync("git", ["-C", projectDir, "commit", "-m", sanitized, "--", ...fileArgs], { stdio: "pipe", encoding: "utf-8" });

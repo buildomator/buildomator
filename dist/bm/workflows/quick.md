@@ -607,7 +607,9 @@ Skip this step entirely if `USE_WORKTREES === "false"` (non-worktree mode: PLAN.
 if [ "${USE_WORKTREES}" != "false" ]; then
   COMMIT_DOCS=$(bm-sdk query config-get commit_docs 2>/dev/null || echo "true")
   if [ "$COMMIT_DOCS" != "false" ]; then
-    git add "${QUICK_DIR}/${quick_id}-PLAN.md"
+    # -f is required: a new artifact under a gitignored .planning/ is otherwise never
+    # staged, and the git diff --cached check below then reports nothing to do.
+    git add -f "${QUICK_DIR}/${quick_id}-PLAN.md"
     # No-op skip if nothing actually staged (idempotent re-runs).
     if git diff --cached --quiet -- "${QUICK_DIR}/${quick_id}-PLAN.md"; then
       echo "ℹ Pre-dispatch PLAN.md commit skipped (no staged changes)"
@@ -824,7 +826,7 @@ After executor returns:
           [ -n "$DELETED_FILES" ]; then
          COMMIT_DOCS=$(bm-sdk query config-get commit_docs 2>/dev/null || echo "true")
          if [ "$COMMIT_DOCS" != "false" ]; then
-           git add .planning/STATE.md .planning/ROADMAP.md 2>/dev/null || true
+           git add -f .planning/STATE.md .planning/ROADMAP.md 2>/dev/null || true
            git commit --amend --no-edit 2>/dev/null || true
          fi
        fi
@@ -1075,9 +1077,9 @@ Build file list:
 COMMIT_DOCS=$(bm-sdk query config-get commit_docs 2>/dev/null || echo "true")
 if [ "$COMMIT_DOCS" = "false" ]; then
   file_list_filtered=$(echo "${file_list}" | tr ' ' '\n' | grep -v '^\.planning/' | tr '\n' ' ')
-  git add ${file_list_filtered} 2>/dev/null
+  git add -f ${file_list_filtered} 2>/dev/null
 else
-  git add ${file_list} 2>/dev/null
+  git add -f ${file_list} 2>/dev/null
 fi
 
 # Amend docs into the preceding work commit when safe; else emit a separate docs commit (v2.45.7). Safety conditions:

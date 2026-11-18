@@ -250,6 +250,24 @@ function cmdResolveModel(cwd, agentType, raw) {
   output(result, raw, model);
 }
 
+/**
+ * Stage paths, retrying once when git refuses them. In a repo that gitignores
+ * a directory while tracking files inside it, plain `git add <path>` exits 1
+ * and skips untracked paths. Explicitly named paths retry with -f; a directory
+ * default scope retries with -u (tracked modifications only), because forcing
+ * a directory would sweep deliberately untracked files into the commit.
+ * Detection uses the exit code, not locale dependent stderr text.
+ */
+function stagePathsRetry(cwd, scope, paths) {
+  const first = execGit(['add', '--', ...paths], { cwd });
+  if (first.exitCode === 0) return first;
+  const retry = execGit(['add', scope === 'explicit' ? '-f' : '-u', '--', ...paths], { cwd });
+  if (retry.exitCode !== 0) {
+    process.stderr.write(`Warning: could not stage ${paths.join(', ')}: ${retry.stderr.trim()}\n`);
+  }
+  return retry;
+}
+
 function cmdCommit(cwd, message, files, raw, amend, noVerify) {
   if (!message && !amend) {
     error('commit message required');
@@ -271,8 +289,10 @@ function cmdCommit(cwd, message, files, raw, amend, noVerify) {
     return;
   }
 
-  // Check if .planning is gitignored
-  if (isGitIgnored(cwd, '.planning')) {
+  // Check if .planning is gitignored. A repo that gitignores .planning/ yet
+  // tracks files inside it has not opted out of planning commits (its tracked
+  // files stay tracked), so the skip applies only when nothing there is tracked.
+  if (isGitIgnored(cwd, '.planning') && !execGit(['ls-files', '--', '.planning/'], { cwd }).stdout.trim()) {
     const result = { committed: false, hash: null, reason: 'skipped_gitignored' };
     output(result, raw, 'skipped');
     return;
@@ -331,7 +351,7 @@ function cmdCommit(cwd, message, files, raw, amend, noVerify) {
       // removed planning files are not left dangling in the index.
       execGit(['rm', '--cached', '--ignore-unmatch', file], { cwd });
     } else {
-      execGit(['add', file], { cwd });
+      stagePathsRetry(cwd, explicitFiles ? 'explicit' : 'implicit', [file]);
     }
   }
 
@@ -402,7 +422,7 @@ function cmdCommitToSubrepo(cwd, message, files, raw) {
     // Stage files (strip sub-repo prefix for paths relative to that repo)
     for (const file of repoFiles) {
       const relativePath = file.slice(repo.length + 1);
-      execGit(['add', relativePath], { cwd: repoCwd });
+      stagePathsRetry(repoCwd, 'explicit', [relativePath]);
     }
 
     // Commit
