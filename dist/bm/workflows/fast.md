@@ -64,16 +64,49 @@ Use conventional commit format: `fix:`, `feat:`, `docs:`, `chore:`, `refactor:` 
 </step>
 
 <step name="log_to_state">
-If `.planning/STATE.md` exists, append to the "Quick Tasks Completed" table.
-If the table doesn't exist, skip this step silently.
+If `.planning/STATE.md` has a "Quick Tasks Completed" table, add one row to it.
+If there is no such table, skip this step silently.
+
+Add the row with the Edit tool, placed directly after the table's last existing row.
+Do not append with a shell redirect: `>> .planning/STATE.md` writes past the end of the
+file, and the table sits mid-document, so the row would land outside it and leave the
+table itself unchanged.
+
+Match the column count of the table that is already there. Use `fast` in the first
+column, since a fast task has no quick-task id; today's date as YYYY-MM-DD; the short
+hash from the commit step (`git rev-parse --short HEAD`); an empty Status cell, because
+no verifier runs in fast mode; and `-` for Directory, because a fast task creates no
+`.planning/quick/` directory.
+
+Six columns (`# | Description | Date | Commit | Status | Directory`):
+
+```markdown
+| fast | {$TASK} | {date} | {short_hash} |  | - |
+```
+
+Five columns, for a table that predates the Status column:
+
+```markdown
+| fast | {$TASK} | {date} | {short_hash} | - |
+```
+
+Keep every cell plain text, matching the words the surrounding rows use.
+
+Then commit STATE.md on its own:
 
 ```bash
-# Check if STATE.md has quick tasks table
-if grep -q "Quick Tasks Completed" .planning/STATE.md 2>/dev/null; then
-  # Append entry — workflow handles the format
-  echo "| $(date +%Y-%m-%d) | fast | $TASK | ✅ |" >> .planning/STATE.md
-fi
+git add -f .planning/STATE.md
+git commit -m "docs(state): log fast task {short_hash}"
 ```
+
+`-f` is required, not optional: a project that gitignores `.planning/` while tracking
+files inside it (a common layout) makes a plain `git add .planning/STATE.md` stage the
+file and still exit 1 with "the following paths are ignored". That non-zero exit breaks
+an `&&` chain, so the commit is skipped and the row is left staged but uncommitted.
+
+Use a separate commit rather than amending the work commit, because the row cites that
+commit's hash and amending would change it. Without this the task ends with STATE.md
+modified and uncommitted.
 </step>
 
 <step name="auto_memory_capture">
