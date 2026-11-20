@@ -98,7 +98,7 @@ function detectViolations(text) {
   // immediately after the colon spares gsd:// (colon-slash), the regex-escaped
   // gsd:\/ in mcp/server.cjs (colon-backslash), and name:'gsd' (no colon after
   // gsd). The pattern is case-sensitive (no /i) so it leaves the uppercase
-  // GSD:<section> branding markers untouched, mirroring the case-sensitive
+  // legacy GSD:<section> tokens untouched, mirroring the case-sensitive
   // gsd:(?!/) rewrite that also spares them.
   if (/gsd:[a-z]/.test(text)) hits.push('namespace-prefix');
   // Un-rewritten SDK headless-sanitizer literal. The bracketed regex source is
@@ -144,8 +144,8 @@ check('census positive control: each violation class is flagged against raw text
 });
 
 check('census positive control: an allow-listed-only input yields zero flags', () => {
-  // Every token here legitimately contains gsd and must be spared. The uppercase
-  // branding marker proves the case-sensitive patterns leave GSD:<section> alone.
+  // Every token here legitimately contains gsd and must be spared. The legacy
+  // uppercase GSD:<section> token proves the case-sensitive patterns spare it.
   const allowed = [
     'gsd-plugin gsd-tools.cjs gsd://state gsd:\\/\\/phase gsd_get_state gsdParser',
     'open-gsd opengsd .gsd gsd/some-milestone GSD Get Shit Done cache/gsd-plugin/bm',
