@@ -31,22 +31,22 @@ const CLAUDE_MD_FALLBACKS = {
 };
 const SKILL_SEARCH_DIRS = ['.claude/skills', '.agents/skills', '.cursor/skills', '.github/skills', '.codex/skills'];
 const CLAUDE_MD_WORKFLOW_ENFORCEMENT = [
-    'Before using Edit, Write, or other file-changing tools, start work through a GSD command so planning artifacts and execution context stay in sync.',
+    'Before using Edit, Write, or other file-changing tools, start work through a Buildomator command so planning artifacts and execution context stay in sync.',
     '',
     'Use these entry points:',
     '- `/bm:quick` for small fixes, doc updates, and ad-hoc tasks',
     '- `/bm:debug` for investigation and bug fixing',
     '- `/bm:execute-phase` for planned phase work',
     '',
-    'Do not make direct repo edits outside a GSD workflow unless the user explicitly asks to bypass it.',
+    'Do not make direct repo edits outside a Buildomator workflow unless the user explicitly asks to bypass it.',
 ].join('\n');
 const CLAUDE_MD_PROFILE_PLACEHOLDER = [
-    '<!-- GSD:profile-start -->',
+    '<!-- BM:profile-start -->',
     '## Developer Profile',
     '',
     '> Profile not yet configured. Run `/bm:profile-user` to generate your developer profile.',
     '> This section is managed by `generate-claude-profile` -- do not edit manually.',
-    '<!-- GSD:profile-end -->',
+    '<!-- BM:profile-end -->',
 ].join('\n');
 function safeReadFile(filePath) {
     try {
@@ -76,29 +76,40 @@ function extractMarkdownSection(content, sectionName) {
     }
     return result.length > 0 ? result.join('\n').trim() : null;
 }
+// Write the BM prefix, read either: legacy GSD markers are located and migrated in place on the next write.
+const MARKER_PREFIXES = ['BM', 'GSD'];
+function locateSection(fileContent, sectionName) {
+    for (const prefix of MARKER_PREFIXES) {
+        const startMarker = `<!-- ${prefix}:${sectionName}-start`;
+        const endMarker = `<!-- ${prefix}:${sectionName}-end -->`;
+        const startIdx = fileContent.indexOf(startMarker);
+        const endIdx = fileContent.indexOf(endMarker);
+        if (startIdx !== -1 && endIdx !== -1)
+            return { startIdx, endIdx, endMarker };
+    }
+    return null;
+}
+function hasSectionStart(fileContent, sectionName) {
+    return MARKER_PREFIXES.some(prefix => fileContent.indexOf(`<!-- ${prefix}:${sectionName}-start`) !== -1);
+}
 function extractSectionContent(fileContent, sectionName) {
-    const startMarker = `<!-- GSD:${sectionName}-start`;
-    const endMarker = `<!-- GSD:${sectionName}-end -->`;
-    const startIdx = fileContent.indexOf(startMarker);
-    const endIdx = fileContent.indexOf(endMarker);
-    if (startIdx === -1 || endIdx === -1)
+    const loc = locateSection(fileContent, sectionName);
+    if (!loc)
         return null;
+    const { startIdx, endIdx } = loc;
     const startTagEnd = fileContent.indexOf('-->', startIdx);
     if (startTagEnd === -1)
         return null;
     return fileContent.substring(startTagEnd + 3, endIdx);
 }
 function buildSection(sectionName, sourceFile, content) {
-    return [`<!-- GSD:${sectionName}-start source:${sourceFile} -->`, content, `<!-- GSD:${sectionName}-end -->`].join('\n');
+    return [`<!-- BM:${sectionName}-start source:${sourceFile} -->`, content, `<!-- BM:${sectionName}-end -->`].join('\n');
 }
 function updateSection(fileContent, sectionName, newContent) {
-    const startMarker = `<!-- GSD:${sectionName}-start`;
-    const endMarker = `<!-- GSD:${sectionName}-end -->`;
-    const startIdx = fileContent.indexOf(startMarker);
-    const endIdx = fileContent.indexOf(endMarker);
-    if (startIdx !== -1 && endIdx !== -1) {
-        const before = fileContent.substring(0, startIdx);
-        const after = fileContent.substring(endIdx + endMarker.length);
+    const loc = locateSection(fileContent, sectionName);
+    if (loc) {
+        const before = fileContent.substring(0, loc.startIdx);
+        const after = fileContent.substring(loc.endIdx + loc.endMarker.length);
         return { content: before + newContent + after, action: 'replaced' };
     }
     return { content: fileContent.trimEnd() + '\n\n' + newContent + '\n', action: 'appended' };
@@ -219,7 +230,7 @@ function generateArchitectureSection(cwd) {
     return { content: summary, source: 'ARCHITECTURE.md', hasFallback: false };
 }
 function generateWorkflowSection() {
-    return { content: CLAUDE_MD_WORKFLOW_ENFORCEMENT, source: 'GSD defaults', hasFallback: false };
+    return { content: CLAUDE_MD_WORKFLOW_ENFORCEMENT, source: 'Buildomator defaults', hasFallback: false };
 }
 function extractSkillFrontmatter(content) {
     const result = { name: '', description: '' };
@@ -650,7 +661,7 @@ export const generateClaudeProfile = async (args, projectDir) => {
         dimensionsIncluded.push(dimKey);
     }
     const sectionLines = [
-        '<!-- GSD:profile-start -->',
+        '<!-- BM:profile-start -->',
         '## Developer Profile',
         '',
         `> Generated by GSD from ${dataSource}. Run \`/bm:profile-user --refresh\` to update.`,
@@ -661,7 +672,7 @@ export const generateClaudeProfile = async (args, projectDir) => {
         '',
         '**Directives:**',
         ...directiveLines,
-        '<!-- GSD:profile-end -->',
+        '<!-- BM:profile-end -->',
     ];
     const sectionContent = sectionLines.join('\n');
     let targetPath;
@@ -689,13 +700,10 @@ export const generateClaudeProfile = async (args, projectDir) => {
     let action;
     if (existsSync(targetPath)) {
         let existingContent = readFileSync(targetPath, 'utf-8');
-        const startMarker = '<!-- GSD:profile-start -->';
-        const endMarker = '<!-- GSD:profile-end -->';
-        const startIdx = existingContent.indexOf(startMarker);
-        const endIdx = existingContent.indexOf(endMarker);
-        if (startIdx !== -1 && endIdx !== -1) {
-            const before = existingContent.substring(0, startIdx);
-            const after = existingContent.substring(endIdx + endMarker.length);
+        const loc = locateSection(existingContent, 'profile');
+        if (loc) {
+            const before = existingContent.substring(0, loc.startIdx);
+            const after = existingContent.substring(loc.endIdx + loc.endMarker.length);
             existingContent = before + sectionContent + after;
             action = 'updated';
         }
@@ -738,7 +746,7 @@ export const generateClaudeMd = async (args, projectDir) => {
         conventions: '## Conventions',
         architecture: '## Architecture',
         skills: '## Project Skills',
-        workflow: '## GSD Workflow Enforcement',
+        workflow: '## Buildomator Workflow Enforcement',
     };
     const generated = {};
     const sectionsGenerated = [];
@@ -807,7 +815,7 @@ export const generateClaudeMd = async (args, projectDir) => {
             const heading = sectionHeadings[name];
             const body = `${heading}\n\n${gen.content}`;
             const fullSection = buildSection(name, gen.source, body);
-            const hasMarkers = fileContent.indexOf(`<!-- GSD:${name}-start`) !== -1;
+            const hasMarkers = hasSectionStart(fileContent, name);
             if (hasMarkers) {
                 if (autoFlag) {
                     const expectedBody = `${heading}\n\n${gen.content}`;
@@ -830,15 +838,15 @@ export const generateClaudeMd = async (args, projectDir) => {
                 fileContent = result.content;
             }
         }
-        if (!autoFlag && fileContent.indexOf('<!-- GSD:profile-start') === -1) {
+        if (!autoFlag && !hasSectionStart(fileContent, 'profile')) {
             fileContent = `${fileContent.trimEnd()}\n\n${CLAUDE_MD_PROFILE_PLACEHOLDER}\n`;
         }
         writeFileSync(outputPath, fileContent, 'utf-8');
     }
     const finalContent = safeReadFile(outputPath);
     let profileStatus;
-    if (finalContent && finalContent.indexOf('<!-- GSD:profile-start') !== -1) {
-        if (action === 'created' || existingContent.indexOf('<!-- GSD:profile-start') === -1) {
+    if (finalContent && hasSectionStart(finalContent, 'profile')) {
+        if (action === 'created' || !hasSectionStart(existingContent, 'profile')) {
             profileStatus = 'placeholder_added';
         }
         else {

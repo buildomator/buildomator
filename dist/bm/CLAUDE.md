@@ -1,28 +1,28 @@
-<!-- GSD:project-start source:minimal -->
+<!-- BM:project-start source:minimal -->
 ## Project
 
-Loaded on demand by GSD commands.
-<!-- GSD:project-end -->
+Loaded on demand by Buildomator commands.
+<!-- BM:project-end -->
 
-<!-- GSD:stack-start source:minimal -->
+<!-- BM:stack-start source:minimal -->
 ## Technology Stack
 
-Loaded on demand by GSD commands.
-<!-- GSD:stack-end -->
+Loaded on demand by Buildomator commands.
+<!-- BM:stack-end -->
 
-<!-- GSD:conventions-start source:minimal -->
+<!-- BM:conventions-start source:minimal -->
 ## Conventions
 
-Loaded on demand by GSD commands.
-<!-- GSD:conventions-end -->
+Loaded on demand by Buildomator commands.
+<!-- BM:conventions-end -->
 
-<!-- GSD:architecture-start source:minimal -->
+<!-- BM:architecture-start source:minimal -->
 ## Architecture
 
-Loaded on demand by GSD commands.
-<!-- GSD:architecture-end -->
+Loaded on demand by Buildomator commands.
+<!-- BM:architecture-end -->
 
-<!-- GSD:session-continuity-start source:GSD defaults -->
+<!-- BM:session-continuity-start source:Buildomator defaults -->
 ## Session Continuity
 
 If `.planning/HANDOFF.json` exists at the start of a session, a previous session was interrupted (for example by `/compact` or `/bm:pause-work`) and its state is captured there.
@@ -30,20 +30,20 @@ If `.planning/HANDOFF.json` exists at the start of a session, a previous session
 Run `/bm:resume-work` immediately — before anything else, without waiting for user input. The resume skill will restore context, show project status, and clean up the handoff file.
 
 This instruction is a backup path. When the SessionStart hook fires it emits the same directive via systemMessage; either trigger is sufficient.
-<!-- GSD:session-continuity-end -->
+<!-- BM:session-continuity-end -->
 
-<!-- GSD:workflow-start source:GSD defaults -->
-## GSD Workflow Enforcement
+<!-- BM:workflow-start source:Buildomator defaults -->
+## Buildomator Workflow Enforcement
 
-Before using Edit, Write, or other file-changing tools, start work through a GSD command so planning artifacts and execution context stay in sync.
+Before using Edit, Write, or other file-changing tools, start work through a Buildomator command so planning artifacts and execution context stay in sync.
 
 Use these entry points:
 - `/bm:quick` for small fixes, doc updates, and ad-hoc tasks
 - `/bm:debug` for investigation and bug fixing
 - `/bm:execute-phase` for planned phase work
 
-Do not make direct repo edits outside a GSD workflow unless the user explicitly asks to bypass it.
-<!-- GSD:workflow-end -->
+Do not make direct repo edits outside a Buildomator workflow unless the user explicitly asks to bypass it.
+<!-- BM:workflow-end -->
 
 ## Third-Party Contributions
 
@@ -60,9 +60,9 @@ GSD agents must never leave GSD workflow metadata in the product code they write
 
 
 
-<!-- GSD:profile-start -->
+<!-- BM:profile-start -->
 ## Developer Profile
 
 > Profile not yet configured. Run `/bm:profile-user` to generate your developer profile.
 > This section is managed by `generate-claude-profile` -- do not edit manually.
-<!-- GSD:profile-end -->
+<!-- BM:profile-end -->
