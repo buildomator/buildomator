@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v5.2
 milestone_name: Token-lean bm-sdk query
-status: milestone_complete
-stopped_at: v5.2 closed at Phase 20; Phases 21 and 22 dropped to Backlog (quick 261116-kcw)
-last_updated: 2026-11-16T14:30:00.000Z
-last_activity: 2026-11-16 -- v5.2 closed at Phase 20 (quick 261116-kcw)
+status: Awaiting next milestone
+stopped_at: v5.2 closed and archived at Phase 20; no release tag cut
+last_updated: "2026-11-20T18:45:49.655Z"
+last_activity: 2026-11-20 - Milestone v5.2 completed and archived
 progress:
   total_phases: 1
   completed_phases: 1
   total_plans: 6
-  completed_plans: 41
+  completed_plans: 6
   percent: 100
 ---
 
@@ -25,10 +25,10 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 
 ## Current Position
 
-Phase: 20
-Plan: 6 of 6
-Status: Complete
-Last activity: 2026-11-18 - Completed quick task 261118-vtm: stage new artifacts under a gitignored .planning/ so commits land
+Phase: Milestone v5.2 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-11-20 — Milestone v5.2 completed and archived
 
 ## Performance Metrics
 
@@ -114,6 +114,21 @@ See: milestones/v1.0-ROADMAP.md for full v1.0 decision history.
 None.
 
 ## Deferred Items
+
+Items acknowledged and deferred at milestone v5.2 close on 2026-11-20 (14 open artifacts from `audit-open`; the only v5.2-owned item was already resolved, the rest are carry-over):
+
+| Category | Item | Status |
+|----------|------|--------|
+| verification | Phase 20 VERIFICATION.md marked gaps_found | RESOLVED 2026-11-16 (quick 261116-kcw): the sole gap was the jq extraction (CALL-04), now dependency-free at both sites. `has_blocking_gaps` was false and the score was 5/5 roadmap criteria |
+| verification | Phase 13 (human_needed) and Phase 14 (gaps_found) VERIFICATION.md | carry-over from v4.1, closed 2026-07-14; still the anchor for a verification-integrity milestone |
+| verification | Phase 19 VERIFICATION.md marked human_needed | carry-over from v5.1; satisfied in practice by 19-HUMAN-UAT.md (3 tests, 3 pass) |
+| quick_tasks | 260411-12i, 260529-geq, 260609-kb0, 260919-fqh (no SUMMARY.md on disk) | bookkeeping only; carry-over |
+| todos | 10 pending todos (June 2026 onward) | deferred to the next milestone |
+| seeds | SEED-001 evidence-based verification | forward-looking; its trigger fires on a verification or reliability milestone |
+| residual | `state.add-decision` and `state.milestone-switch` inject an em-dash, violating the repo no-dash rule | still open, and it fired again during this very close (hand-corrected in the frontmatter). Pre-existing, out of v5.2 scope |
+| residual | `requirements.mark-complete` is a no-op because REQUIREMENTS.md is prose with inline "(Delivered: ...)" rather than checkboxes | pre-existing |
+| residual | WS-01: 15 `loadConfig(projectDir)` sites in the SDK query handlers ignore the active workstream | found 2026-11-16, parked in Backlog with exact file and line numbers |
+| tooling | `phase.remove` cannot drop a never-started phase because it matches by phase directory, which is the case it exists for | found 2026-11-16; ROADMAP.md was edited directly instead |
 
 Items acknowledged and deferred at milestone v5.1 close on 2026-11-10 (13 open artifacts from `audit-open`, all carry-over, none introduced by v5.1):
 
@@ -276,4 +291,4 @@ Next action: milestone v4.9 is complete and archived. Start the next milestone w
 
 ## Operator Next Steps
 
-- Start the next milestone with `/bm:new-milestone`
+- Start the next milestone with /gsd:new-milestone

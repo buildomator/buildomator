@@ -145,6 +145,84 @@ A just-in-time external craft-skill catalog: metadata and pinned commits only (S
 
 ---
 
+## Milestone: v5.2 Token-lean bm-sdk query
+
+**Shipped:** 2026-11-20 (work complete 2026-11-16, closed and archived 2026-11-20, no release tag)
+**Phases:** 1 of 3 planned (Phases 21 and 22 dropped to Backlog) | **Plans:** 6
+
+### What Was Built
+
+Every workflow file that reads two or more gate keys now fetches them in one `check.config-gates`
+call instead of one call per key: 24 live `config-get` invocations became 8 across seven files, a
+net removal of 16 process spawns per affected run. The composite also learned to honor the active
+workstream. `tests/config-gates-adoption.test.cjs` is the mechanical proof and runs in CI.
+
+### What Worked
+
+Measuring the premise before building on it. The milestone was originally a per-session read cache.
+One measurement killed it: a `bm-sdk query` costs about 110ms per invocation (node start plus a
+1.73MB bundle parse) against 0.032ms for the read inside it, so caching the read would have saved
+0.018 percent and zero tokens. Re-aiming at call elimination instead found `check.config-gates`
+already built, already registered, returning 26 keys in one call, and used by exactly zero
+workflows. The best phase of the milestone was adopting something that already existed.
+
+Closing on measurement. Mapping each of SURF-01's 26 target sites to its enclosing fenced block
+showed 25 separate blocks, so 24 of them were one-call-for-one-call swaps that the milestone's own
+CALL-03 forbade, while taxing all 9 existing fetches with about 50 extra tokens per run. Two phases
+were dropped rather than built. This is the first deliberate use of closure against the scope
+asymmetry this project has carried for a year (four phase-adding workflows against one that closes).
+
+Treating a handed-forward finding as a hypothesis. Two of the three reported residuals did not
+survive re-measurement and were corrected in the record instead of being fixed.
+
+### What Was Inefficient
+
+The original milestone was scoped on an estimate, not a measurement, and a plan was written against
+it before anyone timed a call. The measurement that withdrew it took minutes.
+
+A verification wrote a consequence backwards (it said a missing jq would turn worktree isolation
+off when it turns it on), and the code review had it right. The fix was the same either way, so the
+error cost nothing here, but a reversed consequence in a verification is the kind of thing that gets
+quoted downstream.
+
+Diagnosis by grep. One residual was reported as "the workstream fix is inert" on the strength of a
+grep hit inside a 6,000-line installed bundle. The fix worked at repo HEAD all along; only the
+binary on PATH predated it. Establishing which binary produced a behavior has to come before any
+claim about the code.
+
+### Patterns Established
+
+- Block locality: a shell variable does not survive between Bash invocations, so a config read can
+  only collapse if it shares a fenced block with another read or a fetch. This is now the ceiling on
+  all remaining call-elimination work, and it is why the milestone closed early.
+- The cost of a query is the call, not the read. Optimize spawns, not I/O.
+- A composite read returns the declared default for an absent key, while a single-key `config-get`
+  of an unset key exits non-zero and hands the caller's inline fallback the decision. That asymmetry,
+  not a disagreement between composites, is the real hazard when replacing a per-key read.
+
+### Key Lessons
+
+1. Time the thing before optimizing it. A whole milestone's premise fell to one measurement.
+2. Prove the gate fails on known-bad input before trusting that it passed. A BSD-grep `\|`
+   alternation never matches on macOS, so a dash gate written that way is an always-pass.
+3. Establish which binary produced a behavior before calling a fix inert.
+4. Adopt before you build. The capability this milestone needed was already shipped and unused.
+
+### Cost Observations
+
+- Model mix: opus for planning and orchestration, sonnet for execution.
+- 60 commits between the v5.1.0 tag and close, 69 files changed outside `.planning/` and the
+  generated trees (+2565 / -396).
+- Notable: four correctness bugs surfaced during close-out rather than during the phase, three of
+  them by dogfooding a fix on the repo itself. The staging bug in particular had been silently
+  breaking every `.planning/` commit path in this repo and was invisible because the failing command
+  still exited 0.
+
+### Not in this file
+
+v5.1 Decision Reconciliation Guard has no retrospective section; it was skipped at its close on
+2026-11-10.
+
 ## Cross-Milestone Trends
 
 ### Process Evolution
@@ -154,9 +232,12 @@ A just-in-time external craft-skill catalog: metadata and pinned commits only (S
 | v1.0 | ~8 | 3 | First milestone — research-first, coarse phases, plugin packaging |
 | v4.1 | ~several | 4 | Generated sibling package (dist/bm) in lockstep via byte-level drift gate; additive rebrand, breaking retirement deferred to v5.0 |
 | v4.9 | ~several | 3 | Just-in-time, trust-gated external craft-skill catalog scoped to one agent; twin-parity enforced per capability; shipped across the patch line (unreleased at close) |
+| v5.2 | ~several | 1 of 3 planned | First milestone re-aimed mid-flight by measurement and then closed early on measurement; two phases dropped to Backlog rather than built |
 
 ### Top Lessons (Verified Across Milestones)
 
 1. Research before building eliminates costly false starts
 2. Commit all artifacts to the git tree — external paths break downstream phases
 3. Verification should be non-optional at phase completion
+4. Measure the premise before scoping work on it, and measure the cost at the level where it is paid (the call, not the read)
+5. A gate that has not been seen failing on known-bad input has not been verified

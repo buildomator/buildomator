@@ -9,7 +9,7 @@
 - [x] **v4.1 Buildomator Rebrand** - Phases 12-15 (shipped 2026-07-14, released as plugin v4.1.0)
 - [x] **v4.9 Craft Skill Catalog** (Phases 16-18, shipped 2026-10-13; released as plugin v4.9.2 on 2026-10-14)
 - [x] **v5.1 Decision Reconciliation Guard**: Phase 19 (shipped 2026-11-04)
-- [x] **v5.2 Token-lean bm-sdk query**: Phase 20 (shipped 2026-11-16; Phases 21 and 22 dropped to Backlog)
+- [x] **v5.2 Token-lean bm-sdk query**: Phase 20 (shipped 2026-11-16, archived 2026-11-20; Phases 21 and 22 dropped to Backlog; no release tag)
 
 ## Phases
 
@@ -176,49 +176,21 @@ Full details: [milestones/v5.1-ROADMAP.md](milestones/v5.1-ROADMAP.md)
 
 </details>
 
-### v5.2 Token-lean bm-sdk query (Phase 20, shipped 2026-11-16)
+<details>
+<summary>v5.2 Token-lean bm-sdk query (Phase 20) - SHIPPED 2026-11-16, archived 2026-11-20</summary>
 
-Cut the NUMBER of read-only `bm-sdk query` invocations by collapsing single-key reads into
-composite calls. Re-aimed 2026-11-13: the original session-cache plan was measured dead (0.032ms
-of removable work inside a ~110ms call, zero token saving) and withdrawn. The cost is the call,
-not the read, so the fix is fewer calls.
+- [x] Phase 20: Adopt the composite that already exists (6/6 plans) - completed 2026-11-14
+- [~] Phase 21: Extend the composite surface and adopt the remainder - dropped 2026-11-16; rehomed to Backlog as SURF-01/02/03
+- [~] Phase 22: Measure and guard the result - dropped 2026-11-16; rehomed to Backlog as MEAS-01/02 and TWIN-01
 
-Starting position, measured in this tree: 111 `config-get` call sites across `workflows/`,
-`skills/` and `agents/`. `check.config-gates` already exists, is registered, returns 26 config
-keys in one call, and is used by nothing. 37 of the 111 sites are replaceable with it today.
-The densest single cluster is `workflows/review.md` with 13 `review.*` reads.
+Re-aimed 2026-11-13 after measurement: the original session-cache plan removed 0.032ms of work
+from inside a call costing about 110ms, with zero token saving, so it was withdrawn. The cost is
+the call, not the read. Closed at one phase because block locality caps the remaining collapse
+at about 9 calls, 8 of them inside `/bm:review`.
 
-- [x] **Phase 20: Adopt the composite that already exists** (completed 2026-11-14)
+Full details: [milestones/v5.2-ROADMAP.md](milestones/v5.2-ROADMAP.md)
 
-### Phase 20: Adopt the composite that already exists
-
-**Goal**: Every file that reads two or more config keys `check.config-gates` already exposes gets them in one call instead of one call per key, with no value or default changing.
-**Depends on**: Nothing (first phase of this milestone)
-**Requirements**: CALL-01, CALL-02, CALL-03, TWIN-02
-**Success Criteria** (what must be TRUE):
-
-  1. The seven files with two or more covered sites read them through `check.config-gates` instead of one call per key: 24 live invocations become 8 (`plan-phase.md` 8 to 2, `autonomous.md` 4 to 1, `execute-phase.md` 4 to 1, `code-review.md` 2 to 1, `verify-work.md` 2 to 1, `quick.md` 2 to 1, `agents/bm-executor.md` 2 to 1). Numbers amended during planning (2026-11-14) with reasons: two of the original 25 were prose restatements rather than live calls (`code-review.md` line 106, `agents/bm-code-fixer.md` line 284); `agents/bm-code-fixer.md` is carved out because it reads one distinct key twice and a test pins its literal, so the composite would swap one call for one call; `agents/bm-executor.md` is added because it reads two covered keys and the roadmap did not name it. Amended a second time during plan review: `plan-phase.md` ends on 2 rather than 1 because its blocking decision coverage gate runs in a fenced bash block about 1,450 lines below the Initialize fetch, and a shell variable does not survive between two bash invocations, so that block resolves the gates itself. Keeping a single-key read there would cost the same one spawn. Net removal: 16 static invocations. The arithmetic is shown in `20-ADOPTION-RECORD.md`.
-  2. For every replaced key, the value the workflow ends up with is the same as before, including when the key is absent from `config.json`, checked against the inline `--default` or `|| echo` fallback it replaced.
-  3. A key whose composite default disagrees with the inline fallback it replaces is reported, not silently adopted. Either the composite default changes or the site keeps its own read, and the choice is recorded.
-  4. The twelve files with exactly one covered site are untouched (ten genuinely single-site files, plus `workflows/execute-plan.md` and `agents/bm-code-fixer.md`), and the reason is stated so a later pass does not "finish the job" and make it worse.
-  5. No new query command, handler or config key is added in this phase.
-
-**Plans**: 6 plans in 3 waves
-Plans:
-**Wave 1**
-
-- [x] 20-01-PLAN.md - adoption test harness plus the workstream fix in the existing composite handler
-
-**Wave 2** *(blocked on Wave 1 completion)*
-
-- [x] 20-02-PLAN.md - plan-phase adopts the composite (8 calls to 2)
-- [x] 20-03-PLAN.md - execute-phase and autonomous adopt the composite (4 calls to 1 each)
-- [x] 20-04-PLAN.md - code-review and quick adopt the composite without gaining a jq dependency
-- [x] 20-05-PLAN.md - verify-work and bm-executor adopt the composite, landing the auto_advance correction
-
-**Wave 3** *(blocked on Wave 2 completion)*
-
-- [x] 20-06-PLAN.md - regenerate dist/bm, full gate sweep, CI entry, adoption record
+</details>
 
 ## Backlog
 

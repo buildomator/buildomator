@@ -1,5 +1,27 @@
 # Milestones
 
+## v5.2 Token-lean bm-sdk query (Shipped: 2026-11-20)
+
+**Phases completed:** 1 phase (Phase 20), 6 plans
+
+**Delivered:** every workflow file that reads two or more gate keys now fetches them in one `bm-sdk query` call instead of one call per key, after the milestone was re-aimed mid-flight from caching to call elimination.
+
+**Key accomplishments:**
+
+- Re-aimed the milestone on measurement rather than assumption. A `bm-sdk query` costs about 110ms per CALL (node start plus a 1.73MB bundle parse) against 0.032ms for the file read it performs, so the read caching the milestone was originally built around would have saved 0.018 percent and zero tokens. The work moved to eliminating calls, and `check.config-gates` already existed and returned 26 keys in one call while being used by exactly zero workflows.
+- Phase 20 collapsed 24 live per-key `config-get` invocations into 8 composite fetches across seven files: `plan-phase.md` 8 to 2, and `autonomous.md`, `execute-phase.md`, `code-review.md`, `verify-work.md`, `quick.md` and `agents/bm-executor.md` to 1 each. Net removal of 16 spawns per affected run, with no value and no default changing except `auto_advance`, which is recorded deliberately in `20-ADOPTION-RECORD.md`.
+- `check.config-gates` now honors the active workstream, so a `GSD_WORKSTREAM` user gets workstream-scoped values instead of root-config ones.
+- `tests/config-gates-adoption.test.cjs` is the mechanical proof of CALL-01 through CALL-03 and runs in the drift-detectors CI job, which already drives the committed `sdk/dist`.
+- Closed the milestone at one phase on measurement instead of building the two planned follow-ons. Block locality (a shell variable does not survive between Bash invocations, so a config read can only collapse if it shares a fenced block with another read) caps the remaining collapse at about 9 calls, 8 of them inside `/bm:review`. SURF-01's 26 target sites sit in 25 separate fenced blocks, making 24 of them one-call-for-one-call swaps that Phase 20's own CALL-03 forbids, while adding roughly 50 tokens to all 9 existing fetches on every run. Phases 21 and 22 were dropped to Backlog.
+- Four correctness bugs found and fixed in the close-out, each one measured rather than inferred: `check.auto-mode` read string booleans through `Boolean("false")` (always true) and ignored the workstream entirely; both `jq` gate extractions flipped a configured `false` to `true` on a machine without jq; `workflows/fast.md` could never write its STATE.md row; and `git add` under a gitignored `.planning/` silently staged nothing for new files, which left `bm-sdk query commit` unable to commit anything in this repo while still exiting 0.
+- Two reported findings were re-measured and corrected rather than acted on: the `check.config-gates` workstream fix was never inert (only the installed binary predated it), and the two composites never disagreed on the `auto_advance` default (`mergeDefaults` made the `?? false` dead code).
+
+**Known deferred items at close:** 14 (see STATE.md Deferred Items). Phase 20's own verification gap was the jq item, resolved on 2026-11-16; `has_blocking_gaps` was false.
+
+**Release status:** not released. Closed as a planning milestone with no tag; the plugin manifests stay at 5.1.0 and v5.2's changes batch into the next release.
+
+---
+
 ## v5.1 Decision Reconciliation Guard (Shipped: 2026-11-04)
 
 **Phases completed:** 1 phase (Phase 19), 4 plans, 11 tasks
