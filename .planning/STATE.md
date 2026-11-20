@@ -1,34 +1,33 @@
 ---
 gsd_state_version: 1.0
-milestone: v5.2
-milestone_name: Token-lean bm-sdk query
-status: Awaiting next milestone
-stopped_at: v5.2 closed and archived at Phase 20; no release tag cut
-last_updated: "2026-11-20T18:45:49.655Z"
-last_activity: 2026-11-20 - Milestone v5.2 completed and archived
+milestone: v5.3
+milestone_name: Plugin and Skill Ecosystem Catalog
+status: planning
+last_updated: "2026-11-20T19:12:38.469Z"
+last_activity: 2026-11-20
 progress:
-  total_phases: 1
-  completed_phases: 1
-  total_plans: 6
-  completed_plans: 6
-  percent: 100
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-12)
+See: .planning/PROJECT.md (updated 2026-11-20)
 
 **Core value:** Reduce GSD's per-turn token overhead and agent spawn latency without breaking multi-CLI compatibility
-**Current focus:** v5.2 closed at Phase 20; dropped scope parked in Backlog
+**Current focus:** v5.3 Plugin and Skill Ecosystem Catalog, defining requirements
 
 ## Current Position
 
-Phase: Milestone v5.2 complete
-Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-11-20 — Milestone v5.2 completed and archived
+Phase: Not started (defining requirements)
+Plan: none yet
+Status: Defining requirements
+Last activity: 2026-11-20 - Milestone v5.3 started
 
 ## Performance Metrics
 

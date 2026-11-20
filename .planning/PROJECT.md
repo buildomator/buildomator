@@ -101,34 +101,35 @@ Two reported findings were corrected rather than acted on, and both corrections 
 
 **Previously shipped:** v1.1 Session Continuity (2026-04-20) — checkpoint/resume across `/compact`; details: [milestones/v1.1-ROADMAP.md](milestones/v1.1-ROADMAP.md). v1.0 MVP (2026-04-06) — plugin packaging + MCP + memory; details: [milestones/v1.0-ROADMAP.md](milestones/v1.0-ROADMAP.md).
 
-## Current Milestone: v5.2 Token-lean `bm-sdk query`
+## Current Milestone: v5.3 Plugin and Skill Ecosystem Catalog
 
-**Goal:** Cut the token cost of the most-run Buildomator command by serving its deterministic reads from a short-lived per-session cache instead of re-querying identical inputs.
+**Goal:** Track the Claude Code plugin ecosystem as a new upstream, scanned weekly into a categorized index, so Buildomator can propose an apt plugin or skill at the moment it is relevant without carrying the catalog in context.
 
 **Target features:**
-- Per-session cache for the deterministic reads, sized by real call data: `config-get` (284 calls over 30 days, 16.9% of all queries), `agent-skills` (161, 9.6%) and `resolve-model` (24, 1.4%), about 28% of traffic served from cache after the first call.
-- Invalidation that is correct rather than merely present: `config-set` busts `config-get`, and a craft-skill insert or release busts `agent-skills`, which the propose-on-fit path mutates mid-task on purpose and then deliberately re-reads.
-- A measured hit rate from a real run, so the saving is a number rather than an estimate. Empirical token measurement has been on the deferred list since v1.x; this milestone is the one that needs it, so it stops being deferred.
-- Both resolver twins, byte-identical where golden and parity tests cover them, `dist/bm` regenerated with `--check` passing.
+- The plugin ecosystem adopted as a new idea-only upstream with a weekly scan, alongside the existing watchers (gsd-core, VibeDrift, Superpowers, the workspace.json spec, the Agent Skills spec). Never vendored, never loaded at startup.
+- A committed, categorized index of what each plugin actually does, derived from its manifest and components rather than its description text.
+- `anthropics/knowledge-work-plugins` indexed as a curated source, and its skills assessed for inclusion in the existing craft-skill catalog. It holds 11 plugins (productivity, sales, customer-support, product-management, marketing, legal, finance, data, enterprise-search, bio-research, cowork-plugin-management), each with a `skills/` directory, and every component is file-based markdown and JSON with no code and no build step, which is exactly the self-contained shape the catalog's trust gate prefers.
+- A pass over upstream skills for ones worth adopting or updating, so the catalog's 13 entries stay current rather than frozen at their pinned commits.
+- Propose-on-fit extended to plugins: a suggestion surfaces only when the task at hand matches a trigger, trust-gated, shown with publisher and license, and never auto-installed.
+- Token overhead stays near zero by construction: nothing at startup, a deterministic pre-filter before any catalog read, and the index read only on a hit. The v5.2 lesson applies directly, since the cost is the call.
 
-**Evidence:** ogaude's `rtk discover` data on GitHub issue #27 (1,681 queries over 30 days, per-key split in the 2026-07-26 comment). Seed: `.planning/seeds/token-lean-sdk-query.md`.
+**Open question that research must settle first.** There is no single authoritative registry. Counts found on 2026-11-20 range from 13 (the bundled marketplace file) to 315 from 147 publishers (an undated report on the official directory) to 31,904 across all marketplaces (a third-party aggregator); the figure of 532 free plugins that prompted this milestone matches none of them. Worse, the obvious scan target is being withdrawn from under the use case: `anthropics/claude-plugins-official` does carry a machine-readable `.claude-plugin/marketplace.json` with a `category` field already, but third-party submissions moved to `claude.ai/directory/manage` and that file is being phased out until it covers only Anthropic's own plugins. A scan with an undefined source of truth produces a number that means nothing, so the source of truth is requirement zero.
 
-**Scope boundary.** The seed covers two pieces and only one is left. Minified default output shipped in v4.5.0 (quick 260729-09s). Field-projected output is parked by measurement: the original estimate was taken in a source checkout where `agents_installed:false` padded `missing_agents` with all 33 agent names, 38% of the bundle; through the installed plugin the bundle is mostly load-bearing and the remaining win is 15 to 20% at the cost of a full cross-consumer audit. Roughly half of all query traffic is writes (`commit` 218, `worktree.cleanup-wave` 87, `state.*`) with no output to shrink. The RTK companion recipe stays out until ogaude ships the upstream handler; Buildomator still does not bundle or enable RTK.
-
-**Later candidate theme: evidence-based verification.** SEED-001 wants a fix to prove itself by observing real behavior (red to green repro, run-the-app) rather than code-shaped evidence, since the verifier is static by design and UAT delegates to the user. The adjacent half of that theme is already closed: issue #34 (a passing VERIFICATION.md not bound to the revision it evaluated) was fixed and shipped in v4.9.2. What remains is the seed plus the open Phase 13/14 verification gaps.
+**Why this fits what already exists.** The v4.9 craft-skill catalog is the same architecture: committed metadata and pinned commits only, a two-axis trust gate (safety plus SPDX license), a one-time human approve, scoped injection into exactly one agent type, ephemeral by default, never vendored, never at startup. The catalog currently holds 13 skills from 8 publishers, none of them Anthropic, so a curated Anthropic source would be its first vendor-official publisher. One difference drives the trust work: a skill contributes prose, while a plugin ships hooks and MCP servers that execute, so `bundles_scripts` review-or-ban and the publisher allowlist carry far more weight here than they did for skills.
 
 **Standing context for whatever comes next:**
 - Repo + cache id stay `gsd-plugin`, so no `CLAUDE_PLUGIN_ROOT` or hook-path breakage. Full repo/cache rename still deferred (high-risk lever).
 - Backward-compat: `/gsd:*` still works. The retirement once targeted at v5.0 is deferred; both prefixes ship from one source, and `gsd-sdk` remains a working alias for `bm-sdk`.
-- Single version line: the milestone number tracks the plugin minor (see Key Decisions).
+- Single version line: the milestone number tracks the plugin minor (see Key Decisions). v5.2 closed without a release, so its changes batch into the next release cut.
 
 Carried backlog (see ROADMAP `## Backlog`):
 - **LIFE-02**: staleness threshold detection for HANDOFF.json
 - **LIFE-03**: dedicated `/bm:checkpoint` skill (optional polish; manual path already works)
-- **BEHAVIOR-01**: integration tests for upstream skill behavior drift (needs integration-test infra)
+- **BEHAVIOR-01**: integration tests for upstream skill behavior drift (needs integration-test infra). Directly relevant to this milestone, since an indexed plugin can change behavior under a stable name.
 - **UPST-03/04**: upstream PR packaging (blocked on upstream-direction review)
 - **COMPAT-06**: SessionStart first-event TOCTOU, the one remaining minor non-blocking coexistence residual parked from Phase 14 (COMPAT-05 resolved 2026-07-14 via quick 260714-coq)
-- **CALL-04**: `execute-phase.md:78` and `plan-phase.md:1502` read covered gate keys through `jq`, so without jq a configured `use_worktrees: false` or `context_coverage_gate: false` silently becomes true; fix with the dependency-free `case` match already used in `quick.md` (parked from Phase 20 verification, minor non-goal)
+- **SURF-01/02/03, MEAS-01/02, TWIN-01**: rehomed from the dropped v5.2 Phases 21 and 22 on measurement
+- **WS-01**: 15 `loadConfig(projectDir)` sites in the SDK query handlers that ignore the active workstream
 
 ## Context
 
