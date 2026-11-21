@@ -13,7 +13,7 @@ import { auditOpen } from './audit-open.js';
 import { detectCustomFiles } from './detect-custom-files.js';
 import { uatRenderCheckpoint, auditUat } from './uat.js';
 import { intelStatus, intelDiff, intelSnapshot, intelValidate, intelQuery, intelExtractExports, intelPatchMeta, intelUpdate } from './intel.js';
-import { writeProfile, generateClaudeProfile, generateDevPreferences, generateClaudeMd } from './profile-output.js';
+import { writeProfile, generateClaudeProfile, generateDevPreferences, generateClaudeMd, migrateClaudeMd } from './profile-output.js';
 import { phaseMvpMode, taskIsBehaviorAdding, userStoryValidate } from './mvp.js';
 import { worktreeCleanupWave } from './worktree.js';
 import { craftSkillList, craftSkillAssess, craftSkillMatch, craftSkillInsert, craftSkillRelease } from './craft-skill.js';
@@ -116,6 +116,7 @@ export const DOMAIN_STATIC_CATALOG = [
     ['profile-sample', profileSample],
     ['scan-sessions', scanSessions],
     ['generate-claude-md', generateClaudeMd],
+    ['migrate-claude-md', migrateClaudeMd],
     // ── MVP umbrella (#2826) — centralized resolution seams ──
     ['phase.mvp-mode', phaseMvpMode],
     ['phase mvp-mode', phaseMvpMode],

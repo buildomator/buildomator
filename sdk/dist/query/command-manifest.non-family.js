@@ -58,6 +58,7 @@ export const NON_FAMILY_COMMAND_MANIFEST = [
     { canonical: 'generate-claude-profile', aliases: [], mutation: true, outputMode: 'json' },
     { canonical: 'generate-dev-preferences', aliases: [], mutation: true, outputMode: 'json' },
     { canonical: 'generate-claude-md', aliases: [], mutation: true, outputMode: 'json' },
+    { canonical: 'migrate-claude-md', aliases: [], mutation: true, outputMode: 'json' },
     { canonical: 'verify-summary', aliases: ['verify.summary', 'verify summary'], mutation: false, outputMode: 'raw' },
     { canonical: 'agent.classify-failure', aliases: ['agent classify-failure'], mutation: false, outputMode: 'json' },
 ];

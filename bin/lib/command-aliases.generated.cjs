@@ -703,6 +703,11 @@ const NON_FAMILY_COMMAND_ALIASES = [
     "mutation": true
   },
   {
+    "canonical": "migrate-claude-md",
+    "aliases": [],
+    "mutation": true
+  },
+  {
     "canonical": "milestone.complete",
     "aliases": [
       "milestone complete"
