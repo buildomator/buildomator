@@ -108,6 +108,7 @@ export const NON_FAMILY_COMMAND_ALIASES = [
     { canonical: 'learnings.copy', aliases: ['learnings copy'], mutation: true },
     { canonical: 'learnings.delete', aliases: ['learnings delete'], mutation: true },
     { canonical: 'learnings.prune', aliases: ['learnings prune'], mutation: true },
+    { canonical: 'migrate-claude-md', aliases: [], mutation: true },
     { canonical: 'milestone.complete', aliases: ['milestone complete'], mutation: true },
     { canonical: 'phase.mvp-mode', aliases: ['phase mvp-mode'], mutation: false },
     { canonical: 'progress.bar', aliases: ['progress bar'], mutation: false },

@@ -7,5 +7,6 @@ import type { QueryHandler } from './utils.js';
 export declare const writeProfile: QueryHandler;
 export declare const generateDevPreferences: QueryHandler;
 export declare const generateClaudeProfile: QueryHandler;
+export declare const migrateClaudeMd: QueryHandler;
 export declare const generateClaudeMd: QueryHandler;
 //# sourceMappingURL=profile-output.d.ts.map

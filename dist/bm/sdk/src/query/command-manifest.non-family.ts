@@ -85,6 +85,7 @@ export const NON_FAMILY_COMMAND_MANIFEST: readonly NonFamilyCommandManifestEntry
   { canonical: 'generate-claude-profile', aliases: [], mutation: true, outputMode: 'json' },
   { canonical: 'generate-dev-preferences', aliases: [], mutation: true, outputMode: 'json' },
   { canonical: 'generate-claude-md', aliases: [], mutation: true, outputMode: 'json' },
+  { canonical: 'migrate-claude-md', aliases: [], mutation: true, outputMode: 'json' },
 
   { canonical: 'verify-summary', aliases: ['verify.summary', 'verify summary'], mutation: false, outputMode: 'raw' },
 
