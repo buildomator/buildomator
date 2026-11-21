@@ -1058,7 +1058,9 @@ function cmdMigrateClaudeMd(cwd, options, raw) {
   const apply = Boolean(options.apply);
   let applied = false;
   if (apply && total > 0 && content !== existing) {
-    platformWriteSync(outputPath, content);
+    // Raw write: the platform writer normalizes Markdown, which would reflow
+    // hand-written blank lines the migration promises to leave alone.
+    fs.writeFileSync(outputPath, content, 'utf8');
     applied = true;
   }
   let message;
