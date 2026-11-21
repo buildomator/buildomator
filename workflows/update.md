@@ -685,6 +685,10 @@ Run `/gsd:update --reapply` to merge your modifications into the new version.
 
 **If no patches:** Continue normally.
 </step>
+
+<step name="check_claude_md">
+Run `bm-sdk query migrate-claude-md` (dry run, writes nothing). If `total` is 0 or it reports no CLAUDE.md, continue silently. Otherwise show the `counts` and tell the user to apply with `bm-sdk query migrate-claude-md --apply`. Never apply it yourself.
+</step>
 </process>
 
 <success_criteria>
@@ -698,4 +702,5 @@ Run `/gsd:update --reapply` to merge your modifications into the new version.
 - [ ] User confirmation obtained
 - [ ] Update executed successfully
 - [ ] Restart reminder shown
+- [ ] Pending CLAUDE.md migration surfaced (dry run only, never auto-applied)
 </success_criteria>

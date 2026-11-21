@@ -63,6 +63,6 @@ GSD agents must never leave GSD workflow metadata in the product code they write
 <!-- BM:profile-start -->
 ## Developer Profile
 
-> Profile not yet configured. Run `/gsd:profile-user` to generate your developer profile.
+> Profile not yet configured. Run `/bm:profile-user` to generate your developer profile.
 > This section is managed by `generate-claude-profile` -- do not edit manually.
 <!-- BM:profile-end -->
