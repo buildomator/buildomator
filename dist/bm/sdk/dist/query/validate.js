@@ -714,6 +714,53 @@ export const validateHealth = async (args, projectDir, workstream) => {
         }
         catch { /* parse error already caught in Check 5 */ }
     }
+    // ─── Check 11: Context monitor registered without a statusline writer (W021) ─
+    // The monitor reads a bridge file (claude-ctx-{session_id}.json) that only a
+    // statusline writes. Without one the 35% and 25% context warnings never fire.
+    // Limits: this keys on the PRESENCE of a statusLine entry, not on whether that
+    // command writes the bridge file, so a generic statusline silences it while
+    // the warnings still never fire. A statusline wired through a non-Claude
+    // runtime home or a managed-settings path is not probed, so this can fire for
+    // someone who does have a writer. Advisory only.
+    try {
+        const pluginRoot = process.env.CLAUDE_PLUGIN_ROOT;
+        if (pluginRoot) {
+            const hooksText = await readFile(join(pluginRoot, 'hooks', 'hooks.json'), 'utf-8');
+            let skip = !hooksText.includes('gsd-context-monitor.js');
+            if (!skip && existsSync(join(pluginRoot, 'hooks', 'gsd-statusline.js')))
+                skip = true;
+            if (!skip) {
+                const settingsFiles = [
+                    join(projectDir, '.claude', 'settings.json'),
+                    join(projectDir, '.claude', 'settings.local.json'),
+                    join(homedir(), '.claude', 'settings.json'),
+                    join(homedir(), '.claude', 'settings.local.json'),
+                ];
+                for (const f of settingsFiles) {
+                    try {
+                        const parsed = JSON.parse(await readFile(f, 'utf-8'));
+                        if (parsed && typeof parsed === 'object' && Object.prototype.hasOwnProperty.call(parsed, 'statusLine')) {
+                            skip = true;
+                            break;
+                        }
+                    }
+                    catch { /* missing or unparseable settings file: keep probing */ }
+                }
+            }
+            if (!skip) {
+                try {
+                    const cfg = JSON.parse(await readFile(configPath, 'utf-8'));
+                    if (cfg && cfg.hooks && cfg.hooks.context_warnings === false)
+                        skip = true;
+                }
+                catch { /* no readable config: monitor is on by default */ }
+            }
+            if (!skip) {
+                addIssue('warning', 'W021', 'Context monitor hook is registered but no statusline writes the claude-ctx-{session_id}.json bridge file, so the 35% and 25% context warnings never fire', 'Wire a statusLine that writes the bridge file (see the header of hooks/gsd-context-monitor.js), or set hooks.context_warnings to false in .planning/config.json', false);
+            }
+        }
+    }
+    catch { /* statusline check is advisory: skip on error */ }
     // ─── Perform repairs if requested ─────────────────────────────────────────
     const repairActions = [];
     if (doRepair && repairs.length > 0) {

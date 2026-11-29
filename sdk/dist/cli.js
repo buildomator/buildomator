@@ -6422,15 +6422,24 @@ init_model_catalog();
 init_model_catalog();
 init_model_catalog();
 var RUNTIMES_WITH_REASONING_EFFORT = runtimesWithReasoningEffort();
+function parseDefaultText(text) {
+  try {
+    return JSON.parse(String(text));
+  } catch {
+    return String(text);
+  }
+}
 var configGet = async (args, projectDir, workstream) => {
   const defaultIdx = args.indexOf("--default");
   let defaultValue;
+  let hasDefault = false;
   let filteredArgs = args;
   if (defaultIdx !== -1) {
     if (defaultIdx + 1 >= args.length) {
       throw new GSDError("Usage: config-get <key.path> [--default <value>]", ErrorClassification.Validation);
     }
-    defaultValue = String(args[defaultIdx + 1]);
+    defaultValue = parseDefaultText(args[defaultIdx + 1]);
+    hasDefault = true;
     filteredArgs = [...args.slice(0, defaultIdx), ...args.slice(defaultIdx + 2)];
   }
   const keyPath = filteredArgs[0];
@@ -6454,14 +6463,14 @@ var configGet = async (args, projectDir, workstream) => {
   let current = config;
   for (const key of keys) {
     if (current === void 0 || current === null || typeof current !== "object") {
-      if (defaultValue !== void 0)
+      if (hasDefault)
         return { data: defaultValue };
       throw new GSDError(`Key not found: ${keyPath}`, ErrorClassification.Execution);
     }
     current = current[key];
   }
   if (current === void 0) {
-    if (defaultValue !== void 0)
+    if (hasDefault)
       return { data: defaultValue };
     throw new GSDError(`Key not found: ${keyPath}`, ErrorClassification.Execution);
   }
@@ -21144,6 +21153,45 @@ var validateHealth = async (args, projectDir, workstream) => {
       }
     } catch {
     }
+  }
+  try {
+    const pluginRoot = process.env.CLAUDE_PLUGIN_ROOT;
+    if (pluginRoot) {
+      const hooksText = await readFile29(join46(pluginRoot, "hooks", "hooks.json"), "utf-8");
+      let skip = !hooksText.includes("gsd-context-monitor.js");
+      if (!skip && existsSync38(join46(pluginRoot, "hooks", "gsd-statusline.js")))
+        skip = true;
+      if (!skip) {
+        const settingsFiles = [
+          join46(projectDir, ".claude", "settings.json"),
+          join46(projectDir, ".claude", "settings.local.json"),
+          join46(homedir10(), ".claude", "settings.json"),
+          join46(homedir10(), ".claude", "settings.local.json")
+        ];
+        for (const f of settingsFiles) {
+          try {
+            const parsed = JSON.parse(await readFile29(f, "utf-8"));
+            if (parsed && typeof parsed === "object" && Object.prototype.hasOwnProperty.call(parsed, "statusLine")) {
+              skip = true;
+              break;
+            }
+          } catch {
+          }
+        }
+      }
+      if (!skip) {
+        try {
+          const cfg = JSON.parse(await readFile29(configPath2, "utf-8"));
+          if (cfg && cfg.hooks && cfg.hooks.context_warnings === false)
+            skip = true;
+        } catch {
+        }
+      }
+      if (!skip) {
+        addIssue("warning", "W021", "Context monitor hook is registered but no statusline writes the claude-ctx-{session_id}.json bridge file, so the 35% and 25% context warnings never fire", "Wire a statusLine that writes the bridge file (see the header of hooks/gsd-context-monitor.js), or set hooks.context_warnings to false in .planning/config.json", false);
+      }
+    }
+  } catch {
   }
   const repairActions = [];
   if (doRepair && repairs.length > 0) {

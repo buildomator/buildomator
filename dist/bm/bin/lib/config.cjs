@@ -533,9 +533,25 @@ const SCHEMA_DEFAULTS = {
   'git.create_tag': true,
 };
 
+/**
+ * Type a --default argv value. `--default true` or `--default '[]'` means the
+ * boolean or the array, so the argv text is parsed as JSON; text that is not
+ * valid JSON (`main`, `placeholder`, an empty string) stays the string the
+ * caller passed (gsd-core #6029).
+ */
+function parseDefaultText(text) {
+  try {
+    return JSON.parse(String(text));
+  } catch {
+    return String(text);
+  }
+}
+
 function cmdConfigGet(cwd, keyPath, raw, defaultValue) {
   const configPath = path.join(planningDir(cwd), 'config.json');
   const hasDefault = defaultValue !== undefined;
+  const defaultText = hasDefault ? String(defaultValue) : undefined;
+  const defaultTyped = hasDefault ? parseDefaultText(defaultText) : undefined;
 
   if (!keyPath) {
     error('Usage: config-get <key.path> [--default <value>]');
@@ -546,7 +562,7 @@ function cmdConfigGet(cwd, keyPath, raw, defaultValue) {
     if (fs.existsSync(configPath)) {
       config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
     } else if (hasDefault) {
-      output(defaultValue, raw, String(defaultValue));
+      output(defaultTyped, raw, defaultText);
       return;
     } else if (Object.prototype.hasOwnProperty.call(SCHEMA_DEFAULTS, keyPath)) {
       const def = SCHEMA_DEFAULTS[keyPath];
@@ -565,7 +581,7 @@ function cmdConfigGet(cwd, keyPath, raw, defaultValue) {
   let current = config;
   for (const key of keys) {
     if (current === undefined || current === null || typeof current !== 'object') {
-      if (hasDefault) { output(defaultValue, raw, String(defaultValue)); return; }
+      if (hasDefault) { output(defaultTyped, raw, defaultText); return; }
       if (Object.prototype.hasOwnProperty.call(SCHEMA_DEFAULTS, keyPath)) {
         const def = SCHEMA_DEFAULTS[keyPath];
         output(def, raw, String(def));
@@ -577,7 +593,7 @@ function cmdConfigGet(cwd, keyPath, raw, defaultValue) {
   }
 
   if (current === undefined) {
-    if (hasDefault) { output(defaultValue, raw, String(defaultValue)); return; }
+    if (hasDefault) { output(defaultTyped, raw, defaultText); return; }
     if (Object.prototype.hasOwnProperty.call(SCHEMA_DEFAULTS, keyPath)) {
       const def = SCHEMA_DEFAULTS[keyPath];
       output(def, raw, String(def));

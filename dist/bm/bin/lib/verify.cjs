@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { loadConfig, normalizePhaseName, escapeRegex, findPhaseInternal, getMilestoneInfo, stripShippedMilestones, extractCurrentMilestone, output, error, checkAgentsInstalled, CONFIG_DEFAULTS, inspectWorktreeHealth } = require('./core.cjs');
+const { loadConfig, resolveGsdRoot, normalizePhaseName, escapeRegex, findPhaseInternal, getMilestoneInfo, stripShippedMilestones, extractCurrentMilestone, output, error, checkAgentsInstalled, CONFIG_DEFAULTS, inspectWorktreeHealth } = require('./core.cjs');
 const { execGit, platformReadSync: safeReadFile, platformWriteSync } = require('./shell-command-projection.cjs');
 const { planningDir } = require('./planning-workspace.cjs');
 const { extractFrontmatter, parseMustHavesBlock } = require('./frontmatter.cjs');
@@ -1032,6 +1032,49 @@ function cmdValidateHealth(cwd, options, raw) {
       }
     }
   } catch { /* artifact check is advisory — skip on error */ }
+
+  // ─── Check 14: Context monitor registered without a statusline writer (W021) ─
+  // The monitor reads a bridge file (claude-ctx-{session_id}.json) that only a
+  // statusline writes. Without one the 35% and 25% context warnings never fire.
+  // Limits: step 4 keys on the PRESENCE of a statusLine entry, not on whether
+  // that command writes the bridge file, so a generic statusline silences this
+  // while the warnings still never fire. A statusline wired through a non-Claude
+  // runtime home or a managed-settings path is not probed, so this can fire for
+  // someone who does have a writer. Advisory only.
+  try {
+    const pluginRoot = resolveGsdRoot();
+    if (pluginRoot) {
+      const hooksText = fs.readFileSync(path.join(pluginRoot, 'hooks', 'hooks.json'), 'utf-8');
+      let skip = !hooksText.includes('gsd-context-monitor.js');
+      if (!skip && fs.existsSync(path.join(pluginRoot, 'hooks', 'gsd-statusline.js'))) skip = true;
+      if (!skip) {
+        const settingsFiles = [
+          path.join(cwd, '.claude', 'settings.json'),
+          path.join(cwd, '.claude', 'settings.local.json'),
+          path.join(os.homedir(), '.claude', 'settings.json'),
+          path.join(os.homedir(), '.claude', 'settings.local.json'),
+        ];
+        for (const f of settingsFiles) {
+          try {
+            const parsed = JSON.parse(fs.readFileSync(f, 'utf-8'));
+            if (parsed && typeof parsed === 'object' && Object.prototype.hasOwnProperty.call(parsed, 'statusLine')) { skip = true; break; }
+          } catch { /* missing or unparseable settings file: keep probing */ }
+        }
+      }
+      if (!skip) {
+        try {
+          const cfg = JSON.parse(fs.readFileSync(path.join(planBase, 'config.json'), 'utf-8'));
+          if (cfg && cfg.hooks && cfg.hooks.context_warnings === false) skip = true;
+        } catch { /* no readable config: monitor is on by default */ }
+      }
+      if (!skip) {
+        addIssue('warning', 'W021',
+          'Context monitor hook is registered but no statusline writes the claude-ctx-{session_id}.json bridge file, so the 35% and 25% context warnings never fire',
+          'Wire a statusLine that writes the bridge file (see the header of hooks/gsd-context-monitor.js), or set hooks.context_warnings to false in .planning/config.json',
+          false);
+      }
+    }
+  } catch { /* statusline check is advisory: skip on error */ }
 
   // ─── Perform repairs if requested ─────────────────────────────────────────
   const repairActions = [];

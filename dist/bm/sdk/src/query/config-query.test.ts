@@ -415,4 +415,25 @@ describe('configGet secret masking (#2997)', () => {
     // Default flows through unchanged: the user typed it, the SDK echoed it.
     expect(result.data).toBe('placeholder');
   });
+
+  it('types a --default whose argv text is valid JSON', async () => {
+    const { configGet } = await import('./config-query.js');
+    await writeFile(
+      join(tmpDir, '.planning', 'config.json'),
+      JSON.stringify({ model_profile: 'balanced' }),
+    );
+    expect((await configGet(['workflow.absent', '--default', 'true'], tmpDir)).data).toBe(true);
+    expect((await configGet(['workflow.absent', '--default', '[]'], tmpDir)).data).toEqual([]);
+    expect((await configGet(['workflow.absent', '--default', 'null'], tmpDir)).data).toBeNull();
+    expect((await configGet(['workflow.absent', '--default', '42'], tmpDir)).data).toBe(42);
+  });
+
+  it('keeps a non-JSON --default as the string the caller passed', async () => {
+    const { configGet } = await import('./config-query.js');
+    await writeFile(
+      join(tmpDir, '.planning', 'config.json'),
+      JSON.stringify({ model_profile: 'balanced' }),
+    );
+    expect((await configGet(['branching.base', '--default', 'main'], tmpDir)).data).toBe('main');
+  });
 });
