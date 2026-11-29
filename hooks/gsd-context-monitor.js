@@ -40,6 +40,14 @@ process.stdin.on('end', () => {
   clearTimeout(stdinTimeout);
   try {
     const data = JSON.parse(input);
+
+    // A subagent's hook input carries the PARENT's session_id, so every path
+    // derived from it points at the parent's monitor files. Exit before any of
+    // them is read, warned from, or written.
+    if (data.agent_id) {
+      process.exit(0);
+    }
+
     const sessionId = data.session_id;
 
     if (!sessionId) {
