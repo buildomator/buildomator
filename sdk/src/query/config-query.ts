@@ -50,17 +50,33 @@ const RUNTIMES_WITH_REASONING_EFFORT = runtimesWithReasoningEffort();
  * @returns QueryResult with the config value at the given path
  * @throws GSDError with Validation classification if key missing or not found
  */
+/**
+ * Type a --default argv value. `--default true` or `--default '[]'` means the
+ * boolean or the array, so the argv text is parsed as JSON; text that is not
+ * valid JSON (`main`, `placeholder`, an empty string) stays the string the
+ * caller passed (gsd-core #6029).
+ */
+function parseDefaultText(text: unknown): unknown {
+  try {
+    return JSON.parse(String(text));
+  } catch {
+    return String(text);
+  }
+}
+
 export const configGet: QueryHandler = async (args, projectDir, workstream) => {
   // Support --default <value> flag (#2803): return this value (exit 0) when the
   // key is absent, mirroring gsd-tools.cjs config-get behavior from #1893.
   const defaultIdx = args.indexOf('--default');
-  let defaultValue: string | undefined;
+  let defaultValue: unknown;
+  let hasDefault = false;
   let filteredArgs = args;
   if (defaultIdx !== -1) {
     if (defaultIdx + 1 >= args.length) {
       throw new GSDError('Usage: config-get <key.path> [--default <value>]', ErrorClassification.Validation);
     }
-    defaultValue = String(args[defaultIdx + 1]);
+    defaultValue = parseDefaultText(args[defaultIdx + 1]);
+    hasDefault = true;
     filteredArgs = [...args.slice(0, defaultIdx), ...args.slice(defaultIdx + 2)];
   }
 
@@ -90,13 +106,13 @@ export const configGet: QueryHandler = async (args, projectDir, workstream) => {
     if (current === undefined || current === null || typeof current !== 'object') {
       // UNIX convention (cf. `git config --get`): missing key exits 1, not 10.
       // See issue #2544 — callers use `if ! gsd-sdk query config-get k; then` patterns.
-      if (defaultValue !== undefined) return { data: defaultValue };
+      if (hasDefault) return { data: defaultValue };
       throw new GSDError(`Key not found: ${keyPath}`, ErrorClassification.Execution);
     }
     current = (current as Record<string, unknown>)[key];
   }
   if (current === undefined) {
-    if (defaultValue !== undefined) return { data: defaultValue };
+    if (hasDefault) return { data: defaultValue };
     throw new GSDError(`Key not found: ${keyPath}`, ErrorClassification.Execution);
   }
 
