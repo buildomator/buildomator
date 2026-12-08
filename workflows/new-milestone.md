@@ -277,17 +277,17 @@ AskUserQuestion: "Research the domain ecosystem for new features before defining
 ```
 GSD ► RESEARCHING
 
-◆ Spawning 4 researchers in parallel...
-  → Stack, Features, Architecture, Pitfalls
+◆ Spawning 5 researchers in parallel...
+  → Stack, Features, Architecture, Pitfalls, Prior art
 ```
 
 ```bash
 mkdir -p .planning/research
 ```
 
-Spawn 4 parallel bm-project-researcher agents. Each uses this template with dimension-specific fields:
+Spawn 5 parallel bm-project-researcher agents. Each uses this template with dimension-specific fields:
 
-**Common structure for all 4 researchers:**
+**Common structure for all 5 researchers:**
 ```text
 Agent(prompt="
 <research_type>Project Research — {DIMENSION} for [new features].</research_type>
@@ -319,17 +319,17 @@ Use template: ${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/plugins/cache/gsd-plugin/curre
 
 **Dimension-specific fields:**
 
-| Field | Stack | Features | Architecture | Pitfalls |
-|-------|-------|----------|-------------|----------|
-| EXISTING_CONTEXT | Existing validated capabilities (DO NOT re-research): [from PROJECT.md] | Existing features (already built): [from PROJECT.md] | Existing architecture: [from PROJECT.md or codebase map] | Focus on common mistakes when ADDING these features to existing system |
-| QUESTION | What stack additions/changes are needed for [new features]? | How do [target features] typically work? Expected behavior? | How do [target features] integrate with existing architecture? | Common mistakes when adding [target features] to [domain]? |
-| CONSUMER | Specific libraries with versions for NEW capabilities, integration points, what NOT to add | Table stakes vs differentiators vs anti-features, complexity noted, dependencies on existing | Integration points, new components, data flow changes, suggested build order | Warning signs, prevention strategy, which phase should address it |
-| GATES | Versions current (verify with Context7), rationale explains WHY, integration considered | Categories clear, complexity noted, dependencies identified | Integration points identified, new vs modified explicit, build order considers deps | Pitfalls specific to adding these features, integration pitfalls covered, prevention actionable |
-| FILE | STACK.md | FEATURES.md | ARCHITECTURE.md | PITFALLS.md |
+| Field | Stack | Features | Architecture | Pitfalls | Prior art |
+|-------|-------|----------|-------------|----------|-----------|
+| EXISTING_CONTEXT | Existing validated capabilities (DO NOT re-research): [from PROJECT.md] | Existing features (already built): [from PROJECT.md] | Existing architecture: [from PROJECT.md or codebase map] | Focus on common mistakes when ADDING these features to existing system | Existing capabilities (already built): [from PROJECT.md]. Scope the question to the NEW feature area only |
+| QUESTION | What stack additions/changes are needed for [new features]? | How do [target features] typically work? Expected behavior? | How do [target features] integrate with existing architecture? | Common mistakes when adding [target features] to [domain]? | Does an existing open source project or dependency already cover [target features], and should we adopt it, extend it, or build our own? |
+| CONSUMER | Specific libraries with versions for NEW capabilities, integration points, what NOT to add | Table stakes vs differentiators vs anti-features, complexity noted, dependencies on existing | Integration points, new components, data flow changes, suggested build order | Warning signs, prevention strategy, which phase should address it | Verdict feeds roadmap creation. Commit to exactly one of adopt, extend, build. Here adopt means a dependency or service covers this requirement area so phases collapse to integration, never that the project is abandoned |
+| GATES | Versions current (verify with Context7), rationale explains WHY, integration considered | Categories clear, complexity noted, dependencies identified | Integration points identified, new vs modified explicit, build order considers deps | Pitfalls specific to adding these features, integration pitfalls covered, prevention actionable | Verdict is exactly one of adopt, extend, build; at most five candidate rows, each with all five cells; licence and activity checked against the licensePolicy buckets in sdk/shared/craft-skill-catalog.json before any adopt; build names a specific failure per candidate |
+| FILE | STACK.md | FEATURES.md | ARCHITECTURE.md | PITFALLS.md | PRIOR-ART.md |
 
-> **ORCHESTRATOR RULE — CODEX RUNTIME**: After calling all 4 researcher Agent() calls above, do NOT read research files or synthesize content independently while the subagents are active. Wait for all 4 researchers to complete before spawning the synthesizer. This prevents duplicate work and wasted context.
+> **ORCHESTRATOR RULE, CODEX RUNTIME**: After calling all 5 researcher Agent() calls above, do NOT read research files or synthesize content independently while the subagents are active. Wait for all 5 researchers to complete before spawning the synthesizer. This prevents duplicate work and wasted context.
 
-After all 4 complete, spawn synthesizer:
+After all 5 complete, spawn synthesizer:
 
 ```text
 Agent(prompt="
@@ -340,6 +340,7 @@ Synthesize research outputs into SUMMARY.md.
 - .planning/research/FEATURES.md
 - .planning/research/ARCHITECTURE.md
 - .planning/research/PITFALLS.md
+- .planning/research/PRIOR-ART.md
 </files_to_read>
 
 ${AGENT_SKILLS_SYNTHESIZER}
@@ -367,9 +368,12 @@ GSD ► RESEARCH COMPLETE ✓
 **Stack additions:** [from SUMMARY.md]
 **Feature table stakes:** [from SUMMARY.md]
 **Watch Out For:** [from SUMMARY.md]
+**Build vs Adopt:** [verdict literal from SUMMARY.md, plus the named project for adopt or extend]
 ```
 
-**If "Skip research":** Continue to Step 9.
+**Record the verdict.** Read the verdict from the `## Build vs Adopt Verdict` section of `.planning/research/SUMMARY.md`. When it is `adopt` or `extend`, append one row to the `## Key Decisions` table in `.planning/PROJECT.md`, using its `| Decision | Rationale | Outcome |` columns: the decision names the verdict and the project, the rationale is the one-sentence justification, the outcome is `- Pending`. This keeps later milestones from re-deriving it. The verdict is advisory: show it in the banner above, then continue. Never halt, never ask the user to confirm it.
+
+**If "Skip research":** Print one line: `Research skipped, so the build-vs-adopt prior-art check did not run. Run /gsd:new-milestone with research, or /gsd:research-phase, to get it.` Then continue to Step 9. No prompt and no blocking.
 
 ## 9. Define Requirements
 
@@ -461,6 +465,7 @@ Agent(prompt="
 - .planning/PROJECT.md
 - .planning/REQUIREMENTS.md
 - .planning/research/SUMMARY.md (if exists)
+- .planning/research/PRIOR-ART.md (Build-vs-adopt verdict - if exists)
 - .planning/config.json
 - .planning/MILESTONES.md
 </files_to_read>

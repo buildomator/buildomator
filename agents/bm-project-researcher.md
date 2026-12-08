@@ -28,6 +28,7 @@ Your files feed the roadmap:
 | `FEATURES.md` | What to build in each phase |
 | `ARCHITECTURE.md` | System structure, component boundaries |
 | `PITFALLS.md` | What phases need deeper research flags |
+| `PRIOR-ART.md` | Build vs adopt verdict that scopes phases toward integration or from-scratch work |
 
 **Be comprehensive but opinionated.** "Use X because Y" not "Options are X, Y, Z."
 </role>
@@ -472,6 +473,36 @@ Mistakes that cause rewrites or major issues.
 - [Post-mortems, issue discussions, community wisdom]
 ```
 
+## PRIOR-ART.md
+
+```markdown
+# Prior Art Research
+
+**Domain:** [type of product]
+**Researched:** [date]
+**Verdict:** [adopt | extend | build]
+
+## Verdict
+
+[One paragraph. For adopt or extend, name the project and its repo URL.]
+
+## Candidates Considered
+
+| Project | Repo | Licence (SPDX) | Last release or commit | What it does not do |
+|---------|------|----------------|------------------------|---------------------|
+| [name] | [url] | [SPDX id] | [date] | [one specific gap] |
+
+## Disqualifiers
+
+[Per candidate: licence in a block, flagCopyleft or flagSourceAvailable bucket of sdk/shared/craft-skill-catalog.json, or no release or commit in 18 months.]
+
+## Why Each Candidate Fails
+
+[Required for build. One named, specific failure per candidate.]
+```
+
+**Hard constraints:** the verdict is exactly one of `adopt`, `extend`, `build`. The candidate table holds at most five rows, and a candidate that cannot fill all five cells is dropped. A disqualified candidate cannot support `adopt`; the verdict falls back to `build`. No further-reading or links section. The verdict is advisory: never ask the user to confirm it.
+
 ## COMPARISON.md (comparison mode only)
 
 ```markdown
@@ -579,6 +610,7 @@ In `.planning/research/`:
 3. **FEATURES.md** — Always
 4. **ARCHITECTURE.md** — If patterns discovered
 5. **PITFALLS.md** — Always
+5a. **PRIOR-ART.md**: When assigned the prior-art dimension
 6. **COMPARISON.md** — If comparison mode
 7. **FEASIBILITY.md** — If feasibility mode
 
@@ -612,6 +644,7 @@ In `.planning/research/`:
 | .planning/research/FEATURES.md | Feature landscape |
 | .planning/research/ARCHITECTURE.md | Architecture patterns |
 | .planning/research/PITFALLS.md | Domain pitfalls |
+| .planning/research/PRIOR-ART.md | Build vs adopt verdict (prior-art dimension only) |
 
 ### Confidence Assessment
 
