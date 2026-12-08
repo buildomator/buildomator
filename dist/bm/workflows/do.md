@@ -55,6 +55,7 @@ Evaluate `$ARGUMENTS` against these routing rules. Apply the **first matching** 
 | Running all remaining phases automatically | `/bm:autonomous` | Full autonomous execution |
 | A review or quality concern about existing work | `/bm:verify-work` | Needs verification |
 | Checking progress, status, "where am I" | `/bm:progress` | Status check |
+| Save, pause or checkpoint work, "I need to clear context" | `/bm:pause-work` | Session handoff |
 | Resuming work, "pick up where I left off" | `/bm:resume-work` | Session restoration |
 | A note, idea, or "remember to..." | `/bm:capture` | Capture for later |
 | Adding tests, "write tests", "test coverage" | `/bm:add-tests` | Test generation |

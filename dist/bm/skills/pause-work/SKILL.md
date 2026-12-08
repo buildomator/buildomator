@@ -1,6 +1,6 @@
 ---
 name: pause-work
-description: Create context handoff when pausing work mid-phase
+description: Save a context handoff when pausing or before /clear or /compact
 allowed-tools:
   - Read
   - Write

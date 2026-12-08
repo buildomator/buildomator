@@ -1348,7 +1348,7 @@ async function runCommand(command, args, cwd, raw, defaultValue, originalCommand
         } catch { /* never break session start */ }
 
         const source = hookInput.source || 'startup';
-        if (source === 'startup' || source === 'compact') {
+        if (source === 'startup' || source === 'compact' || source === 'clear') {
           try {
             const { planningPaths } = require('./lib/core.cjs');
             const handoffPath = path.join(planningPaths(cwd).planning, 'HANDOFF.json');

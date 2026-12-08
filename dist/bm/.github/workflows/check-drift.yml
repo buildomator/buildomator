@@ -44,6 +44,8 @@ jobs:
         run: node bin/maintenance/check-handoff-schema.cjs
       - name: Run checkpoint write-guards test (regression for #17)
         run: node tests/checkpoint-write-guards.test.cjs
+      - name: Run session-start continuity test
+        run: node tests/session-start-skip-trivial-handoff.test.cjs
       - name: Run envelope-sanitizer test (regression for #29)
         run: node tests/envelope-sanitizer.test.cjs
       - name: Run update plugin-distribution routing test

@@ -16,13 +16,13 @@ Restore complete project context from a previous session. Handle manual-pause (`
 <process>
 
 1. **Detect handoff state.**
-   Check for `.planning/HANDOFF.json` via Read tool. If missing, the session has no handoff — announce "No handoff found" and proceed to normal `/bm:progress` routing.
+   Read it with Bash (the Read tool needs absolute paths): `cat .planning/HANDOFF.json 2>/dev/null`. If empty or missing, the session has no handoff: announce "No handoff found" and proceed to normal `/bm:progress` routing.
 
 2. **Load STATE.md.**
-   Read `.planning/STATE.md` to restore the big-picture project position. If missing, reconstruct from `.planning/ROADMAP.md` and the latest phase directory's SUMMARY.md files; if reconstruction fails, surface the error and stop.
+   Run `cat .planning/STATE.md` to restore the big-picture project position. If missing, reconstruct with `cat .planning/ROADMAP.md` and `cat` on the latest phase directory's SUMMARY.md files; if reconstruction fails, surface the error and stop.
 
 3. **Read the handoff.**
-   Parse `.planning/HANDOFF.json`. Extract phase, plan, task, status, source, uncommitted_files, decisions, context_notes, next_action. Per HANDOFF schema, all fields are always present (empty arrays / null for unset).
+   Parse the HANDOFF.json already read in step 1 (do not read it again). Extract phase, plan, task, status, source, uncommitted_files, decisions, context_notes, next_action. Per HANDOFF schema, all fields are always present (empty arrays / null for unset).
 
 4. **Present project status.**
    Emit a compact status block covering:

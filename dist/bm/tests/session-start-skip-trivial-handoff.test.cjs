@@ -165,6 +165,28 @@ check('missing phase field (undefined, not null) -> resume prompt emits (safe de
   });
 });
 
+check('source clear + meaningful handoff -> resume prompt emits', () => {
+  withTempRepo((dir) => {
+    writeHandoff(dir, skeleton({ phase: '5', phase_name: 'Auth Module', plan: '5-01' }));
+    const r = runHook(dir, 'clear');
+    assert(
+      r.stdout.includes(CONTINUITY_MARKER),
+      `expected continuity marker after clear, got stdout:\n${r.stdout}`
+    );
+  });
+});
+
+check('source clear + trivial handoff -> resume prompt silent', () => {
+  withTempRepo((dir) => {
+    writeHandoff(dir, skeleton({}));
+    const r = runHook(dir, 'clear');
+    assert(
+      !r.stdout.includes(CONTINUITY_MARKER),
+      `expected NO continuity marker after clear, got stdout:\n${r.stdout}`
+    );
+  });
+});
+
 check('no HANDOFF.json at all -> resume prompt silent', () => {
   withTempRepo((dir) => {
     // Deliberately do NOT create HANDOFF.json.
