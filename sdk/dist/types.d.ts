@@ -539,7 +539,7 @@ export interface GSDMilestoneCompleteEvent extends GSDEventBase {
 /**
  * Named steps in the init workflow.
  */
-export type InitStepName = 'setup' | 'config' | 'project' | 'research-stack' | 'research-features' | 'research-architecture' | 'research-pitfalls' | 'synthesis' | 'requirements' | 'roadmap';
+export type InitStepName = 'setup' | 'config' | 'project' | 'research-stack' | 'research-features' | 'research-architecture' | 'research-pitfalls' | 'research-prior-art' | 'synthesis' | 'requirements' | 'roadmap';
 /**
  * Configuration overrides for InitRunner.
  */

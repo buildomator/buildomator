@@ -241,7 +241,7 @@ describe('InitRunner', () => {
     expect(prompt).toContain('PROJECT.md');
   });
 
-  it('run() spawns 4 parallel research sessions via Promise.allSettled', async () => {
+  it('run() spawns 5 parallel research sessions via Promise.allSettled', async () => {
     const { runner } = createRunner();
 
     await runner.run('build a todo app');
@@ -253,8 +253,8 @@ describe('InitRunner', () => {
       return prompt.includes('You are researching the');
     });
 
-    // Should be exactly 4 research sessions
-    expect(researchCalls.length).toBe(4);
+    // Should be exactly 5 research sessions
+    expect(researchCalls.length).toBe(5);
   });
 
   it('run() spawns synthesis session after research completes', async () => {
@@ -355,9 +355,9 @@ describe('InitRunner', () => {
     const stepStarts = events.filter(e => e.type === GSDEventType.InitStepStart);
     const stepCompletes = events.filter(e => e.type === GSDEventType.InitStepComplete);
 
-    // Steps: setup, config, project, 4x research, synthesis, requirements, roadmap = 10
-    expect(stepStarts.length).toBe(10);
-    expect(stepCompletes.length).toBe(10);
+    // Steps: setup, config, project, 5x research, synthesis, requirements, roadmap = 11
+    expect(stepStarts.length).toBe(11);
+    expect(stepCompletes.length).toBe(11);
 
     // Verify each step start has a matching complete (order may vary for parallel research)
     const startSteps = stepStarts.map(e => (e as any).step).sort();
@@ -387,8 +387,8 @@ describe('InitRunner', () => {
     expect(spawnEvents.length).toBe(1);
 
     const spawn = spawnEvents[0] as any;
-    expect(spawn.sessionCount).toBe(4);
-    expect(spawn.researchTypes).toEqual(['STACK', 'FEATURES', 'ARCHITECTURE', 'PITFALLS']);
+    expect(spawn.sessionCount).toBe(5);
+    expect(spawn.researchTypes).toEqual(['STACK', 'FEATURES', 'ARCHITECTURE', 'PITFALLS', 'PRIOR-ART']);
   });
 
   // ─── Error handling tests ────────────────────────────────────────────────
@@ -398,7 +398,7 @@ describe('InitRunner', () => {
     let callCount = 0;
     mockRunSession.mockImplementation(async (prompt: string) => {
       callCount++;
-      // First call is PROJECT.md, then 4 research calls
+      // First call is PROJECT.md, then 5 research calls
       // The 2nd call overall (1st research) should fail
       if (callCount === 2) {
         return makeErrorResult();
@@ -440,8 +440,8 @@ describe('InitRunner', () => {
     let sessionCallIndex = 0;
     mockRunSession.mockImplementation(async () => {
       sessionCallIndex++;
-      // Calls: 1=PROJECT.md, 2-5=research, 6=synthesis, 7=requirements
-      if (sessionCallIndex === 7) {
+      // Calls: 1=PROJECT.md, 2-6=research, 7=synthesis, 8=requirements
+      if (sessionCallIndex === 8) {
         return makeErrorResult();
       }
       return makeSuccessResult();
@@ -467,7 +467,7 @@ describe('InitRunner', () => {
     const { runner } = createRunner();
     const result = await runner.run('build a todo app');
 
-    // 8 total sessions: PROJECT.md + 4 research + synthesis + requirements + roadmap
+    // 9 total sessions: PROJECT.md + 5 research + synthesis + requirements + roadmap
     // Cost from sessions extracted via extractCost, non-session steps (setup/config) are 0
     expect(result.totalCostUsd).toBeGreaterThan(0);
     expect(result.totalDurationMs).toBeGreaterThan(0);
@@ -496,6 +496,7 @@ describe('InitRunner', () => {
     expect(result.artifacts).toContain('.planning/research/FEATURES.md');
     expect(result.artifacts).toContain('.planning/research/ARCHITECTURE.md');
     expect(result.artifacts).toContain('.planning/research/PITFALLS.md');
+    expect(result.artifacts).toContain('.planning/research/PRIOR-ART.md');
   });
 
   // ─── Git init test ─────────────────────────────────────────────────────
@@ -552,13 +553,13 @@ describe('InitRunner', () => {
 
   // ─── Session count validation ────────────────────────────────────────────
 
-  it('run() calls runPhaseStepSession exactly 8 times on full success', async () => {
+  it('run() calls runPhaseStepSession exactly 9 times on full success', async () => {
     const { runner } = createRunner();
 
     await runner.run('build a todo app');
 
-    // 1 PROJECT.md + 4 research + 1 synthesis + 1 requirements + 1 roadmap = 8
-    expect(mockRunSession).toHaveBeenCalledTimes(8);
+    // 1 PROJECT.md + 5 research + 1 synthesis + 1 requirements + 1 roadmap = 9
+    expect(mockRunSession).toHaveBeenCalledTimes(9);
   });
 
   // ─── Headless prompt loading (sdkPromptsDir preference) ──────────────────
@@ -687,6 +688,7 @@ describe('InitRunner', () => {
       await writeFile(join(emptySdkDir, 'templates', 'research-project', 'FEATURES.md'), '# features\n');
       await writeFile(join(emptySdkDir, 'templates', 'research-project', 'ARCHITECTURE.md'), '# arch\n');
       await writeFile(join(emptySdkDir, 'templates', 'research-project', 'PITFALLS.md'), '# pitfalls\n');
+      await writeFile(join(emptySdkDir, 'templates', 'research-project', 'PRIOR-ART.md'), '# prior art\n');
 
       const tools = makeTools();
       const eventStream = makeEventStream();

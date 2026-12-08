@@ -20,12 +20,13 @@ import { resolveLegacyTemplatesDir } from './sdk-package-compatibility.js';
 // ─── Constants ───────────────────────────────────────────────────────────────
 const GSD_TEMPLATES_DIR = resolveLegacyTemplatesDir();
 const GSD_AGENTS_DIR = resolveAgentsDir();
-const RESEARCH_TYPES = ['STACK', 'FEATURES', 'ARCHITECTURE', 'PITFALLS'];
+const RESEARCH_TYPES = ['STACK', 'FEATURES', 'ARCHITECTURE', 'PITFALLS', 'PRIOR-ART'];
 const RESEARCH_STEP_MAP = {
     STACK: 'research-stack',
     FEATURES: 'research-features',
     ARCHITECTURE: 'research-architecture',
     PITFALLS: 'research-pitfalls',
+    'PRIOR-ART': 'research-prior-art',
 };
 /** Default config.json written during init for auto-mode projects. */
 const AUTO_MODE_CONFIG = {
@@ -367,7 +368,7 @@ export class InitRunner {
     }
     /**
      * Build the synthesis prompt.
-     * Reads synthesizer agent def and all 4 research outputs.
+     * Reads synthesizer agent def and all 5 research outputs.
      */
     async buildSynthesisPrompt() {
         const agentDef = await this.readAgentFile('bm-research-synthesizer.md');

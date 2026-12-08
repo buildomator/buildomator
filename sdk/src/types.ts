@@ -621,6 +621,7 @@ export type InitStepName =
   | 'research-features'
   | 'research-architecture'
   | 'research-pitfalls'
+  | 'research-prior-art'
   | 'synthesis'
   | 'requirements'
   | 'roadmap';

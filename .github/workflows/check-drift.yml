@@ -275,6 +275,11 @@ jobs:
           cd sdk
           npx vitest run reconcile
           npx vitest run state-mutation.reconcile
+      - name: Run init-runner research-dimension tests
+        run: |
+          cd sdk
+          npx vitest run init-runner
+          npx vitest run assembled-prompts
       - name: Run reconcile CJS/SDK parity test
         run: node tests/reconcile-sdk-parity.test.cjs
       - name: Run reconcile capture-time parity test
