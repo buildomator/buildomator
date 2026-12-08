@@ -9,21 +9,23 @@
 // so a template that exists in templates/ but not under sdk/prompts/ degrades
 // silently into a prompt containing that placeholder.
 //
-// Content is deliberately allowed to differ: sdk/prompts/ is vendored upstream
-// SDK content, while templates/ carries this plugin's own edits. So this guard
-// checks EXISTENCE only, never byte equality.
+// Two trees are covered, each with its own invariant:
+//   - templates (readGSDFile -> sdk/prompts/templates/): EXISTENCE only. These
+//     are vendored upstream SDK content, so wording legitimately differs from
+//     templates/, which carries this plugin's own edits.
+//   - agents (readAgentFile -> sdk/prompts/agents/): existence AND byte parity
+//     with agents/. The bm-* agents are plugin-owned, so both copies are ours and
+//     must stay identical. A miss degrades to "(Agent definition not found: ...)".
 //
 // It derives the required paths from the source rather than a hardcoded list, so
-// a new research type or a new readGSDFile call is covered automatically:
+// a new research type or a new readGSDFile/readAgentFile call is covered
+// automatically:
 //   1. Every readGSDFile('...') literal resolves to a file under sdk/prompts/.
 //   2. The ${researchType} call is expanded across RESEARCH_TYPES.
-//   3. The extraction itself is non-vacuous (a regex that matches nothing would
+//   3. Every readAgentFile('...') literal exists under sdk/prompts/agents/ and is
+//      byte-identical to agents/<filename>.
+//   4. Both extractions are non-vacuous (a regex that matches nothing would
 //      otherwise pass forever).
-//
-// Not covered: readAgentFile reads sdk/prompts/agents/, which does not exist at
-// all, so its three requests already degrade to "(Agent definition not found)".
-// That is a separate decision about vendoring agent copies; this guard asserts
-// nothing about it.
 //
 // Zero-dep harness: a bare ok(label, cond) runner, a failure counter, and a
 // process.exit(1) footer.
@@ -38,6 +40,7 @@ const RUNNER_ABS = path.join(ROOT, RUNNER_REL);
 const PROMPTS_ABS = path.join(ROOT, PROMPTS_REL);
 
 const MIN_PATHS = 6;
+const MIN_AGENTS = 3;
 const MIN_RESEARCH_TYPES = 4;
 
 const checks = [];
@@ -113,6 +116,42 @@ for (const rel of requiredSorted) {
 }
 
 ok(`resolved a non-empty required set (${requiredSorted.length} paths)`, requiredSorted.length > 0);
+
+// --- readAgentFile: existence + byte parity ----------------------------------
+const AGENTS_SRC_ABS = path.join(ROOT, 'agents');
+const agentFiles = [
+  ...new Set([...src.matchAll(/readAgentFile\(\s*['"`]([^'"`]+)['"`]\s*\)/g)].map((m) => m[1])),
+].sort();
+
+ok(
+  `readAgentFile extraction is non-vacuous (>= ${MIN_AGENTS} call sites, found ${agentFiles.length})`,
+  agentFiles.length >= MIN_AGENTS,
+);
+
+for (const name of agentFiles) {
+  const vendored = path.join(PROMPTS_ABS, 'agents', name);
+  const source = path.join(AGENTS_SRC_ABS, name);
+  const exists = fs.existsSync(vendored) && fs.statSync(vendored).isFile();
+  ok(
+    exists
+      ? `${PROMPTS_REL}/agents/${name} exists`
+      : `MISSING ${PROMPTS_REL}/agents/${name} -- readAgentFile requests it, so add the file there. ` +
+        `A miss does not throw: it degrades to the literal string "(Agent definition not found: ${name})".`,
+    exists,
+  );
+  if (!exists) continue;
+  const srcExists = fs.existsSync(source);
+  ok(`agents/${name} exists (the copy source)`, srcExists);
+  if (!srcExists) continue;
+  const same = fs.readFileSync(vendored).equals(fs.readFileSync(source));
+  ok(
+    same
+      ? `${PROMPTS_REL}/agents/${name} is byte-identical to agents/${name}`
+      : `PARITY ${PROMPTS_REL}/agents/${name} differs from agents/${name} -- both are plugin-owned and must stay ` +
+        `identical. Copy from agents/${name} (cp agents/${name} ${PROMPTS_REL}/agents/${name}).`,
+    same,
+  );
+}
 
 // --- Report ------------------------------------------------------------------
 for (const [pass, label] of checks) console.log(`${pass ? 'PASS' : 'FAIL'}  ${label}`);
