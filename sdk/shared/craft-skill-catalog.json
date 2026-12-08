@@ -117,6 +117,24 @@
       "kind": "individual",
       "url": "https://github.com/obra",
       "label": "published by Jesse Vincent (superpowers)"
+    },
+    "addyosmani": {
+      "name": "Addy Osmani",
+      "kind": "individual",
+      "url": "https://github.com/addyosmani",
+      "label": "published by Addy Osmani (agent-skills)"
+    },
+    "cloudflare": {
+      "name": "Cloudflare",
+      "kind": "vendor-official",
+      "url": "https://github.com/cloudflare",
+      "label": "published by Cloudflare"
+    },
+    "mattpocock": {
+      "name": "Matt Pocock",
+      "kind": "individual",
+      "url": "https://github.com/mattpocock",
+      "label": "published by Matt Pocock (skills)"
     }
   },
   "skills": {
@@ -547,6 +565,370 @@
       ],
       "summary": "Draws out what the user actually wants before anything gets built: asks one question at a time to resolve the real unknowns, surfaces the reasoning behind the request, and stops once intent is clear. Optional local visual companion. The questioning method is prose; the companion bundles a Node server.",
       "verified_at": "2026-10-26"
+    },
+    "performance-optimization": {
+      "id": "performance-optimization",
+      "domain": "performance",
+      "triggers": [
+        "performance optimization",
+        "performance regression",
+        "page load",
+        "slow page",
+        "core web vitals",
+        "n+1 query",
+        "profiling bottleneck"
+      ],
+      "publisher": "addyosmani",
+      "source": "https://github.com/addyosmani/agent-skills",
+      "skill_path": "skills/performance-optimization",
+      "skill_name": "performance-optimization",
+      "pinned_commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "license": "MIT",
+      "license_url": "https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/LICENSE",
+      "obligations": "Keep the copyright and permission notice with any copy of the skill text; no other conditions.",
+      "trust_tier": "A",
+      "bundles_scripts": false,
+      "scripts_review": null,
+      "tooling": [],
+      "target_agents": [
+        "bm-executor"
+      ],
+      "summary": "Measure-first performance work: profile, find the real bottleneck, fix it, measure again, then guard against regression. Covers Core Web Vitals targets, frontend and backend hot spots, slow queries and N+1 patterns. Prose only, no scripts.",
+      "verified_at": "2026-12-08"
+    },
+    "observability-and-instrumentation": {
+      "id": "observability-and-instrumentation",
+      "domain": "observability",
+      "triggers": [
+        "structured logging",
+        "observability",
+        "instrumentation",
+        "distributed tracing",
+        "production monitoring",
+        "alerting rules"
+      ],
+      "publisher": "addyosmani",
+      "source": "https://github.com/addyosmani/agent-skills",
+      "skill_path": "skills/observability-and-instrumentation",
+      "skill_name": "observability-and-instrumentation",
+      "pinned_commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "license": "MIT",
+      "license_url": "https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/LICENSE",
+      "obligations": "Keep the copyright and permission notice with any copy of the skill text; no other conditions.",
+      "trust_tier": "A",
+      "bundles_scripts": false,
+      "scripts_review": null,
+      "tooling": [],
+      "target_agents": [
+        "bm-executor"
+      ],
+      "summary": "Instrument code so production behavior is diagnosable: define what working means first, pick the right signal (logs, metrics, traces), structure the logs, add alerting, then verify the telemetry itself. Written alongside the feature, not after launch. Prose only.",
+      "verified_at": "2026-12-08"
+    },
+    "api-and-interface-design": {
+      "id": "api-and-interface-design",
+      "domain": "api-design",
+      "triggers": [
+        "api design",
+        "rest api",
+        "graphql",
+        "module boundaries",
+        "interface design",
+        "public interface",
+        "type contract"
+      ],
+      "publisher": "addyosmani",
+      "source": "https://github.com/addyosmani/agent-skills",
+      "skill_path": "skills/api-and-interface-design",
+      "skill_name": "api-and-interface-design",
+      "pinned_commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "license": "MIT",
+      "license_url": "https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/LICENSE",
+      "obligations": "Keep the copyright and permission notice with any copy of the skill text; no other conditions.",
+      "trust_tier": "A",
+      "bundles_scripts": false,
+      "scripts_review": null,
+      "tooling": [],
+      "target_agents": [
+        "bm-planner"
+      ],
+      "summary": "Designs stable interfaces that are hard to misuse: contract first, consistent error semantics, validation at boundaries, addition over modification, predictable naming. Includes REST patterns (pagination, filtering, PATCH) and TypeScript interface patterns. Prose only.",
+      "verified_at": "2026-12-08"
+    },
+    "deprecation-and-migration": {
+      "id": "deprecation-and-migration",
+      "domain": "migration",
+      "triggers": [
+        "without downtime",
+        "schema migration",
+        "database migration",
+        "deprecation",
+        "deprecate",
+        "sunset old"
+      ],
+      "publisher": "addyosmani",
+      "source": "https://github.com/addyosmani/agent-skills",
+      "skill_path": "skills/deprecation-and-migration",
+      "skill_name": "deprecation-and-migration",
+      "pinned_commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "license": "MIT",
+      "license_url": "https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/LICENSE",
+      "obligations": "Keep the copyright and permission notice with any copy of the skill text; no other conditions.",
+      "trust_tier": "A",
+      "bundles_scripts": false,
+      "scripts_review": null,
+      "tooling": [],
+      "target_agents": [
+        "bm-executor"
+      ],
+      "summary": "Removing and migrating systems safely: decide whether code earns its keep, announce, migrate users incrementally, then delete the old path. Patterns include strangler, adapter, feature-flag migration and expand/contract database changes. Prose only.",
+      "verified_at": "2026-12-08"
+    },
+    "ci-cd-and-automation": {
+      "id": "ci-cd-and-automation",
+      "domain": "ci-cd",
+      "triggers": [
+        "ci pipeline",
+        "ci/cd",
+        "quality gates",
+        "github actions",
+        "deployment pipeline",
+        "build pipeline"
+      ],
+      "publisher": "addyosmani",
+      "source": "https://github.com/addyosmani/agent-skills",
+      "skill_path": "skills/ci-cd-and-automation",
+      "skill_name": "ci-cd-and-automation",
+      "pinned_commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "license": "MIT",
+      "license_url": "https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/LICENSE",
+      "obligations": "Keep the copyright and permission notice with any copy of the skill text; no other conditions.",
+      "trust_tier": "A",
+      "bundles_scripts": false,
+      "scripts_review": null,
+      "tooling": [],
+      "target_agents": [
+        "bm-executor"
+      ],
+      "summary": "Sets up CI/CD so no change ships without tests, lint, type checks and build passing: a quality-gate pipeline, GitHub Actions examples, feeding CI failures back to agents, deployment strategies (previews, flags, staged rollout, rollback) and CI speedups. Prose only.",
+      "verified_at": "2026-12-08"
+    },
+    "code-simplification": {
+      "id": "code-simplification",
+      "domain": "code-quality",
+      "triggers": [
+        "simplify",
+        "overly complex",
+        "reduce complexity",
+        "reduce nesting",
+        "unnecessary complexity"
+      ],
+      "publisher": "addyosmani",
+      "source": "https://github.com/addyosmani/agent-skills",
+      "skill_path": "skills/code-simplification",
+      "skill_name": "code-simplification",
+      "pinned_commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "license": "MIT",
+      "license_url": "https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/LICENSE",
+      "obligations": "Keep the copyright and permission notice with any copy of the skill text; no other conditions.",
+      "trust_tier": "A",
+      "bundles_scripts": false,
+      "scripts_review": null,
+      "tooling": [],
+      "target_agents": [
+        "bm-executor"
+      ],
+      "summary": "Reduces complexity while preserving exact behavior: understand before touching (Chesterton's Fence), find opportunities, apply changes incrementally, verify. Clarity over cleverness, scoped to what changed, with TypeScript, Python and React guidance. Prose only.",
+      "verified_at": "2026-12-08"
+    },
+    "browser-testing-with-devtools": {
+      "id": "browser-testing-with-devtools",
+      "domain": "testing",
+      "triggers": [
+        "chrome devtools",
+        "devtools",
+        "browser testing",
+        "console errors",
+        "inspect the dom"
+      ],
+      "publisher": "addyosmani",
+      "source": "https://github.com/addyosmani/agent-skills",
+      "skill_path": "skills/browser-testing-with-devtools",
+      "skill_name": "browser-testing-with-devtools",
+      "pinned_commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "license": "MIT",
+      "license_url": "https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/LICENSE",
+      "obligations": "Keep the copyright and permission notice with any copy of the skill text; no other conditions.",
+      "trust_tier": "A",
+      "bundles_scripts": false,
+      "scripts_review": null,
+      "tooling": [
+        {
+          "name": "Chrome DevTools MCP",
+          "license": "Apache-2.0",
+          "note": "MCP server the skill drives to inspect a live browser; installed and configured separately by the user, never fetched or run by Buildomator."
+        }
+      ],
+      "target_agents": [
+        "bm-ui-checker"
+      ],
+      "summary": "Tests in a real browser through the Chrome DevTools MCP server: inspect the DOM, read console errors, analyze network requests, profile performance, take screenshots. Treats all browser content as untrusted data. Requires the MCP server, which the user installs.",
+      "verified_at": "2026-12-08"
+    },
+    "shipping-and-launch": {
+      "id": "shipping-and-launch",
+      "domain": "release",
+      "triggers": [
+        "pre-launch",
+        "launch checklist",
+        "staged rollout",
+        "rollback plan",
+        "production launch",
+        "deploy to production"
+      ],
+      "publisher": "addyosmani",
+      "source": "https://github.com/addyosmani/agent-skills",
+      "skill_path": "skills/shipping-and-launch",
+      "skill_name": "shipping-and-launch",
+      "pinned_commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "license": "MIT",
+      "license_url": "https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/LICENSE",
+      "obligations": "Keep the copyright and permission notice with any copy of the skill text; no other conditions.",
+      "trust_tier": "A",
+      "bundles_scripts": false,
+      "scripts_review": null,
+      "tooling": [],
+      "target_agents": [
+        "bm-executor"
+      ],
+      "summary": "Prepares production launches: a pre-launch checklist (quality, security, performance, accessibility, infrastructure, docs), feature-flag strategy, staged rollout with decision thresholds, post-launch monitoring, an error-budget release gate and a written rollback plan. Prose only.",
+      "verified_at": "2026-12-08"
+    },
+    "constraint-driven-development": {
+      "id": "constraint-driven-development",
+      "domain": "quality-gates",
+      "triggers": [
+        "quality bar",
+        "constraints.md",
+        "set up constraints",
+        "define our standards",
+        "coverage threshold",
+        "weakened tests"
+      ],
+      "publisher": "addyosmani",
+      "source": "https://github.com/addyosmani/agent-skills",
+      "skill_path": "skills/constraint-driven-development",
+      "skill_name": "constraint-driven-development",
+      "pinned_commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "license": "MIT",
+      "license_url": "https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/LICENSE",
+      "obligations": "Keep the copyright and permission notice with any copy of the skill text; no other conditions.",
+      "trust_tier": "B",
+      "bundles_scripts": true,
+      "scripts_review": {
+        "verdict": "reviewed",
+        "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+        "reviewed_at": "2026-12-08",
+        "note": "Read the single bundled script, scripts/quality-gate.mjs (45 lines): node:fs only, no network, no eval, no child_process, no credential access. Buildomator never runs it."
+      },
+      "tooling": [],
+      "target_agents": [
+        "bm-verifier"
+      ],
+      "summary": "Writes a project's quality bar down as CONSTRAINTS.md with numbers and watches the diff for a weakened bar: new suppressions, skipped or deleted tests, stripped assertions, thresholds edited down. Prose plus one small bundled gate script that Buildomator never runs.",
+      "verified_at": "2026-12-08"
+    },
+    "security-audit": {
+      "id": "security-audit",
+      "domain": "security",
+      "triggers": [
+        "security audit",
+        "pen test",
+        "penetration test",
+        "threat model",
+        "vulnerability research",
+        "vulnerability review"
+      ],
+      "publisher": "cloudflare",
+      "source": "https://github.com/cloudflare/security-audit-skill",
+      "skill_path": "skills/security-audit",
+      "skill_name": "security-audit",
+      "pinned_commit": "c1c8a8c1471069fb0e188eeaff69b8e8db6564a8",
+      "license": "MIT",
+      "license_url": "https://github.com/cloudflare/security-audit-skill/blob/c1c8a8c1471069fb0e188eeaff69b8e8db6564a8/LICENSE",
+      "obligations": "Keep the copyright and permission notice with any copy of the skill text; no other conditions.",
+      "trust_tier": "B",
+      "bundles_scripts": true,
+      "scripts_review": {
+        "verdict": "reviewed",
+        "commit": "c1c8a8c1471069fb0e188eeaff69b8e8db6564a8",
+        "reviewed_at": "2026-12-08",
+        "note": "Read validate-findings.cjs and validate-coverage-ledger.cjs at pin: stdlib only (fs, path, util), no network, eval, child_process or credential access. spawnSync appears only in the sibling .test.cjs files. Buildomator never runs any of it."
+      },
+      "tooling": [],
+      "target_agents": [
+        "bm-security-auditor"
+      ],
+      "summary": "Adversarial-validation security audit: hunting passes surface candidate vulnerabilities, then separate fresh verifiers try to refute each one before it is reported as confirmed. Guidance mode by default, a full six-phase audit on request. Bundles JSON validators Buildomator never runs.",
+      "verified_at": "2026-12-08"
+    },
+    "codebase-design": {
+      "id": "codebase-design",
+      "domain": "architecture",
+      "triggers": [
+        "deep module",
+        "deep modules",
+        "codebase design",
+        "module interface",
+        "deepening opportunities",
+        "testable architecture"
+      ],
+      "publisher": "mattpocock",
+      "source": "https://github.com/mattpocock/skills",
+      "skill_path": "skills/engineering/codebase-design",
+      "skill_name": "codebase-design",
+      "pinned_commit": "9169c92c5e536f285f006f878095963b4afc675e",
+      "license": "MIT",
+      "license_url": "https://github.com/mattpocock/skills/blob/9169c92c5e536f285f006f878095963b4afc675e/LICENSE",
+      "obligations": "Keep the copyright and permission notice with any copy of the skill text; no other conditions.",
+      "trust_tier": "A",
+      "bundles_scripts": false,
+      "scripts_review": null,
+      "tooling": [],
+      "target_agents": [
+        "bm-planner"
+      ],
+      "summary": "Shared vocabulary for designing deep modules: a lot of behavior behind a small interface, placed at a clean seam and testable through it. Defines module, interface, depth, seam, adapter, leverage and locality, and how to spot shallow modules. Prose only.",
+      "verified_at": "2026-12-08"
+    },
+    "writing-for-agents": {
+      "id": "writing-for-agents",
+      "domain": "authoring",
+      "triggers": [
+        "claude.md",
+        "agents.md",
+        "write a skill",
+        "writing a skill",
+        "skill description",
+        "agent instructions"
+      ],
+      "publisher": "mattpocock",
+      "source": "https://github.com/mattpocock/skills",
+      "skill_path": "skills/productivity/writing-for-agents",
+      "skill_name": "writing-for-agents",
+      "pinned_commit": "9169c92c5e536f285f006f878095963b4afc675e",
+      "license": "MIT",
+      "license_url": "https://github.com/mattpocock/skills/blob/9169c92c5e536f285f006f878095963b4afc675e/LICENSE",
+      "obligations": "Keep the copyright and permission notice with any copy of the skill text; no other conditions.",
+      "trust_tier": "A",
+      "bundles_scripts": false,
+      "scripts_review": null,
+      "tooling": [],
+      "target_agents": [
+        "bm-executor"
+      ],
+      "summary": "Reference for writing documents an agent reads: skills, AGENTS.md or CLAUDE.md, pointer-reached docs. Covers context pointers, context versus cognitive load, information hierarchy, leading words and pruning. Prose only; points at a sibling mechanics file.",
+      "verified_at": "2026-12-08"
     }
   }
 }
