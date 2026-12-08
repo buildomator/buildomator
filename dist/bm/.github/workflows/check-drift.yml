@@ -101,6 +101,8 @@ jobs:
         run: node tests/mktemp-portable.test.cjs
       - name: Run CJS/SDK config-schema parity test
         run: node tests/config-schema-sdk-parity.test.cjs
+      - name: Run SDK bundled-template completeness guard
+        run: node tests/sdk-prompts-completeness.test.cjs
       - name: Run worktree branch-namespace guard test
         run: node tests/worktree-safety.test.cjs
       - name: Run phase-complete backlog-sentinel guard test
