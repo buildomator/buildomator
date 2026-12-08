@@ -42065,8 +42065,8 @@ ${content}
   // ─── File reading helpers ──────────────────────────────────────────────────
   /**
    * Read a file from the GSD templates directory.
-   * Tries sdk/prompts/{relativePath} first (headless versions), then
-   * falls back to GSD-1 originals (~/.claude/get-shit-done/).
+   * Tries the installed templates (~/.claude/get-shit-done/) first, then
+   * falls back to the bundled copies under sdk/prompts/{relativePath}.
    */
   async readGSDFile(relativePath) {
     const fullPath = join53(GSD_TEMPLATES_DIR, "..", relativePath);
