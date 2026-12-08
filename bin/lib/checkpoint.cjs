@@ -55,6 +55,16 @@ function extractBodyField(body, fieldName) {
 function parsePhaseLine(value) {
   if (!value) return { number: null, name: null };
   const str = String(value).trim();
+  // "2 (Name) <dash> EXECUTING" or "2 of 5 (slug)": the parentheses delimit the
+  // name, so any trailing status suffix is dropped.
+  const parenMatch = str.match(/^(\d+)(?:\s+of\s+\S+)?\s*\(([^)]+)\)/);
+  if (parenMatch) {
+    let name = parenMatch[2].trim();
+    if (/^[\w]+(-[\w]+)+$/.test(name)) {
+      name = name.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    }
+    return { number: parenMatch[1], name };
+  }
   // "4 - Checkpoint and Resume" or "04 - Checkpoint and Resume"
   const dashMatch = str.match(/^(\d+)\s*[-—]\s*(.+)$/);
   if (dashMatch) return { number: dashMatch[1], name: dashMatch[2].trim() };
@@ -512,4 +522,5 @@ module.exports = {
   deleteCheckpoint,
   cmdCheckpoint,
   scanPhasePlans,
+  parsePhaseLine,
 };

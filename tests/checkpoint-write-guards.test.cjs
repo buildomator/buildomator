@@ -14,7 +14,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 
-const { writeCheckpoint } = require(path.join(__dirname, '..', 'bin', 'lib', 'checkpoint.cjs'));
+const { writeCheckpoint, parsePhaseLine } = require(path.join(__dirname, '..', 'bin', 'lib', 'checkpoint.cjs'));
 
 const checks = [];
 
@@ -170,6 +170,70 @@ check('no-op for auto-postool but writes for manual-pause in same directory', ()
     writeCheckpoint(dir, { source: 'manual-pause' });
     assert(fs.existsSync(handoffPath), 'manual-pause must write even in idle project');
   });
+});
+
+// ── Position line as the state writer emits it ───────────────────────────────
+
+const EM = String.fromCharCode(8212);
+
+function writerPhaseLine(num, name) {
+  // Same shape as the template in bin/lib/state.cjs: number, optional (name), dash, status.
+  return `Phase: ${num}${name ? ` (${name})` : ''} ${EM} EXECUTING`;
+}
+
+function seedState(dir, phaseLine) {
+  fs.mkdirSync(path.join(dir, '.planning'), { recursive: true });
+  fs.writeFileSync(
+    path.join(dir, '.planning', 'STATE.md'),
+    `# Project State\n\n## Current Position\n\n${phaseLine}\nPlan: 1 of 3\nStatus: In progress\n`
+  );
+}
+
+for (const source of ['auto-postool', 'auto-compact']) {
+  check(`${source} writes a handoff for a writer-shaped position line`, () => {
+    withTempDir((dir) => {
+      seedState(dir, writerPhaseLine(2, 'Thin Monitoring Slice with Alerting and Watchdog'));
+      writeCheckpoint(dir, { source });
+      const hp = path.join(dir, '.planning', 'HANDOFF.json');
+      assert(fs.existsSync(hp), `${source} must write HANDOFF.json`);
+      const data = JSON.parse(fs.readFileSync(hp, 'utf8'));
+      assert(String(data.phase) === '2', `phase must be 2, got ${data.phase}`);
+    });
+  });
+}
+
+for (const [label, line] of [
+  ['idle line', 'Phase: Not started (defining requirements)'],
+  ['template placeholder', 'Phase: [X] of [Y] ([Phase name])'],
+]) {
+  check(`auto-postool still writes nothing for ${label}`, () => {
+    withTempDir((dir) => {
+      seedState(dir, line);
+      writeCheckpoint(dir, { source: 'auto-postool' });
+      assert(!fs.existsSync(path.join(dir, '.planning', 'HANDOFF.json')), 'must not write');
+    });
+  });
+}
+
+check('parsePhaseLine case table', () => {
+  const must = [
+    [`2 (Thin Monitoring Slice with Alerting and Watchdog) ${EM} EXECUTING`, '2', 'Thin Monitoring Slice with Alerting and Watchdog'],
+    ['2 (Name) - EXECUTING', '2', 'Name'],
+    ['2 of 5 (thin-monitoring-slice)', '2', 'Thin Monitoring Slice'],
+    ['4 - Checkpoint and Resume', '4', 'Checkpoint and Resume'],
+    ['14 - Backward Compatibility', '14', 'Backward Compatibility'],
+    ['04-checkpoint-and-resume', '04', 'checkpoint-and-resume'],
+    ['2', '2', null],
+    [`2 ${EM} COMPLETE`, '2', 'COMPLETE'],
+  ];
+  for (const [input, num, name] of must) {
+    const r = parsePhaseLine(input);
+    assert(r.number === num, `"${input}": number ${r.number} != ${num}`);
+    assert(r.name === name, `"${input}": name ${r.name} != ${name}`);
+  }
+  for (const input of ['Not started (defining requirements)', '[X] of [Y] ([Phase name])', '', undefined]) {
+    assert(parsePhaseLine(input).number === null, `"${input}" must not parse a number`);
+  }
 });
 
 // ── Summary ──────────────────────────────────────────────────────────────────
