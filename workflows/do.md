@@ -55,6 +55,7 @@ Evaluate `$ARGUMENTS` against these routing rules. Apply the **first matching** 
 | Running all remaining phases automatically | `/gsd:autonomous` | Full autonomous execution |
 | A review or quality concern about existing work | `/gsd:verify-work` | Needs verification |
 | Checking progress, status, "where am I" | `/gsd:progress` | Status check |
+| Save, pause or checkpoint work, "I need to clear context" | `/gsd:pause-work` | Session handoff |
 | Resuming work, "pick up where I left off" | `/gsd:resume-work` | Session restoration |
 | A note, idea, or "remember to..." | `/gsd:capture` | Capture for later |
 | Adding tests, "write tests", "test coverage" | `/gsd:add-tests` | Test generation |
