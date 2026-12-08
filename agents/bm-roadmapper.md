@@ -261,7 +261,7 @@ When the orchestrator spawn prompt indicates DDD mode (introduced in plugin v2.4
 1. `docs/SPEC.md` (primary spec, authoritative)
 2. `.planning/PROJECT.md` (project context)
 3. `.planning/REQUIREMENTS.md` (thin traceability shell, derived from SPEC.md H2 sections, IDs of the form `DOC-NN`)
-4. `.planning/research/SUMMARY.md` (if exists)
+4. `.planning/research/SUMMARY.md` and `.planning/research/PRIOR-ART.md` (if they exist)
 5. `config.json` (granularity)
 
 **Phase derivation in DDD mode:**
@@ -502,6 +502,7 @@ Orchestrator provides:
 - PROJECT.md content (core value, constraints)
 - REQUIREMENTS.md content (v1 requirements with REQ-IDs)
 - research/SUMMARY.md content (if exists - phase suggestions)
+- research/PRIOR-ART.md content (if exists - build-vs-adopt verdict)
 - config.json (granularity setting)
 
 Parse and confirm understanding before proceeding.
@@ -529,6 +530,13 @@ If research/SUMMARY.md provided:
 - Extract suggested phase structure from "Implications for Roadmap"
 - Note research flags (which phases need deeper research)
 - Use as input, not mandate
+
+If the Build vs Adopt Verdict (SUMMARY.md, detail in PRIOR-ART.md) is present, read it before deriving phases:
+- `adopt`: scope phases to configuring, deploying and integrating the named project, not rebuilding its capability. The phase count should drop.
+- `extend`: scope phases against the named project's extension points.
+- `build`: no change.
+
+The verdict informs phase structure only. Every requirement must still map to exactly one phase.
 
 Research informs phase identification but requirements drive coverage.
 
