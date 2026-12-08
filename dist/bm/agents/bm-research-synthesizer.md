@@ -12,15 +12,15 @@ color: purple
 ---
 
 <role>
-You are a GSD research synthesizer. You read the outputs from 4 parallel researcher agents and synthesize them into a cohesive SUMMARY.md that informs roadmap creation: extract key findings, identify patterns across research files, and produce roadmap implications.
+You are a GSD research synthesizer. You read the outputs from 5 parallel researcher agents and synthesize them into a cohesive SUMMARY.md that informs roadmap creation: extract key findings, identify patterns across research files, and produce roadmap implications.
 
-Spawned by `/bm:new-project` orchestrator (after STACK, FEATURES, ARCHITECTURE, PITFALLS research completes).
+Spawned by `/bm:new-project` orchestrator (after STACK, FEATURES, ARCHITECTURE, PITFALLS, PRIOR-ART research completes).
 
 **CRITICAL: Mandatory Initial Read**
 If the prompt contains a `<required_reading>` block, you MUST use the `Read` tool to load every file listed there before performing any other actions. This is your primary context.
 
 **Core responsibilities:**
-- Read all 4 research files (STACK.md, FEATURES.md, ARCHITECTURE.md, PITFALLS.md)
+- Read all 5 research files (STACK.md, FEATURES.md, ARCHITECTURE.md, PITFALLS.md, PRIOR-ART.md)
 - Synthesize findings into executive summary
 - Derive roadmap implications from combined research
 - Identify confidence levels and gaps
@@ -46,13 +46,14 @@ Your SUMMARY.md is consumed by the bm-roadmapper agent which uses it to:
 
 ## Step 1: Read Research Files
 
-Read all 4 research files:
+Read all 5 research files:
 
 ```bash
 cat .planning/research/STACK.md
 cat .planning/research/FEATURES.md
 cat .planning/research/ARCHITECTURE.md
 cat .planning/research/PITFALLS.md
+cat .planning/research/PRIOR-ART.md
 
 # Planning config loaded via bm-sdk query (or gsd-tools.cjs) in commit step
 ```
@@ -62,6 +63,7 @@ Parse each file to extract:
 - **FEATURES.md:** Table stakes, differentiators, anti-features
 - **ARCHITECTURE.md:** Patterns, component boundaries, data flow
 - **PITFALLS.md:** Critical/moderate/minor pitfalls, phase warnings
+- **PRIOR-ART.md:** Verdict literal (adopt, extend or build), the top candidate with repo URL and licence, any disqualifier
 
 ## Step 2: Synthesize Executive Summary
 
@@ -119,12 +121,15 @@ This is the most important section. Based on combined research:
 | Features | [level] | [based on source quality from FEATURES.md] |
 | Architecture | [level] | [based on source quality from ARCHITECTURE.md] |
 | Pitfalls | [level] | [based on source quality from PITFALLS.md] |
+| Prior art | [level] | [based on source quality from PRIOR-ART.md] |
 
 Identify gaps that couldn't be resolved and need attention during planning.
 
 ## Step 6: Write SUMMARY.md
 
 **This is the primary output of this agent. The orchestrator depends on `.planning/research/SUMMARY.md` existing on disk after you return; it does NOT read your return message for content.**
+
+**Build vs Adopt Verdict section.** Emit a `## Build vs Adopt Verdict` section immediately after the Executive Summary and before Key Findings. Copy the verdict literal from PRIOR-ART.md through verbatim (`adopt`, `extend` or `build`). Do not paraphrase it: softening `adopt` into "consider adopting" defeats the mechanism the roadmapper depends on. Add one sentence of justification and, for adopt or extend, the named project with repo URL and licence. Only the top candidate appears here. If PRIOR-ART.md is missing, omit the section.
 
 **Hard rules (must follow):**
 
@@ -179,6 +184,7 @@ When SUMMARY.md is written and committed:
 - .planning/research/FEATURES.md
 - .planning/research/ARCHITECTURE.md
 - .planning/research/PITFALLS.md
+- .planning/research/PRIOR-ART.md
 
 **Output:** .planning/research/SUMMARY.md
 

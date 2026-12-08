@@ -47,7 +47,7 @@ export declare class InitRunner {
     private buildResearchPrompt;
     /**
      * Build the synthesis prompt.
-     * Reads synthesizer agent def and all 4 research outputs.
+     * Reads synthesizer agent def and all 5 research outputs.
      */
     private buildSynthesisPrompt;
     /**

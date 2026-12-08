@@ -20,6 +20,12 @@ Template for `.planning/research/SUMMARY.md` — executive summary of project re
 - The recommended approach based on research
 - Key risks and how to mitigate them
 
+## Build vs Adopt Verdict
+
+**Verdict:** [adopt | extend | build, copied verbatim from PRIOR-ART.md]
+
+[One sentence of justification. For adopt or extend, name the project with its repo URL and licence. Only the top candidate appears here; the full table stays in PRIOR-ART.md.]
+
 ## Key Findings
 
 ### Recommended Stack

@@ -41590,12 +41590,13 @@ import { execFile as execFile3 } from "node:child_process";
 init_helpers();
 var GSD_TEMPLATES_DIR = resolveLegacyTemplatesDir();
 var GSD_AGENTS_DIR = resolveAgentsDir();
-var RESEARCH_TYPES = ["STACK", "FEATURES", "ARCHITECTURE", "PITFALLS"];
+var RESEARCH_TYPES = ["STACK", "FEATURES", "ARCHITECTURE", "PITFALLS", "PRIOR-ART"];
 var RESEARCH_STEP_MAP = {
   STACK: "research-stack",
   FEATURES: "research-features",
   ARCHITECTURE: "research-architecture",
-  PITFALLS: "research-pitfalls"
+  PITFALLS: "research-pitfalls",
+  "PRIOR-ART": "research-prior-art"
 };
 var AUTO_MODE_CONFIG = {
   mode: "yolo",
@@ -41909,7 +41910,7 @@ var InitRunner = class {
   }
   /**
    * Build the synthesis prompt.
-   * Reads synthesizer agent def and all 4 research outputs.
+   * Reads synthesizer agent def and all 5 research outputs.
    */
   async buildSynthesisPrompt() {
     const agentDef = await this.readAgentFile("bm-research-synthesizer.md");

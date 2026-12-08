@@ -824,14 +824,15 @@ Check if this is greenfield or subsequent milestone:
 Display spawning indicator:
 
 ```
-◆ Spawning 4 researchers in parallel...
+◆ Spawning 5 researchers in parallel...
   → Stack research
   → Features research
   → Architecture research
   → Pitfalls research
+  → Prior art research
 ```
 
-Spawn 4 parallel bm-project-researcher agents with path references:
+Spawn 5 parallel bm-project-researcher agents with path references:
 
 ```text
 Agent(prompt="<research_type>
@@ -993,11 +994,52 @@ Write to: .planning/research/PITFALLS.md
 Use template: ${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/plugins/cache/gsd-plugin/current}/templates/research-project/PITFALLS.md
 </output>
 ", subagent_type="bm:bm-project-researcher", model="{researcher_model}", description="Pitfalls research")
+
+Agent(prompt="<research_type>
+Project Research, Prior art dimension for [domain].
+</research_type>
+
+<milestone_context>
+[greenfield OR subsequent]
+
+Greenfield: Does an existing open source project already do [domain]?
+Subsequent: Does an existing open source project or dependency already cover [target features] for [domain]?
+</milestone_context>
+
+<question>
+Does an existing open source project already do this, and if so should we adopt it, extend it, or build our own?
+</question>
+
+<files_to_read>
+- {project_path} (Project context)
+</files_to_read>
+
+${AGENT_SKILLS_RESEARCHER}
+
+<downstream_consumer>
+Your PRIOR-ART.md verdict feeds roadmap creation. Commit to exactly one of the literals adopt, extend, build:
+- adopt: roadmap collapses toward configuring and integrating the named project
+- extend: phases are scoped against the named project's extension points
+- build: nothing fits, phases proceed from scratch
+</downstream_consumer>
+
+<quality_gate>
+- [ ] Verdict is exactly one of adopt, extend, build
+- [ ] Every candidate row has all five cells filled (at most five rows)
+- [ ] Licence and activity checked against the licensePolicy buckets in sdk/shared/craft-skill-catalog.json before any adopt verdict
+- [ ] A build verdict names a specific failure per candidate
+</quality_gate>
+
+<output>
+Write to: .planning/research/PRIOR-ART.md
+Use template: ${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/plugins/cache/gsd-plugin/current}/templates/research-project/PRIOR-ART.md
+</output>
+", subagent_type="bm:bm-project-researcher", model="{researcher_model}", description="Prior-art research")
 ```
 
-> **ORCHESTRATOR RULE — CODEX RUNTIME**: After calling all 4 researcher Agent() calls above, do NOT read research files or synthesize content independently while the subagents are active. Wait for all 4 researchers to complete before spawning the synthesizer. This prevents duplicate work and wasted context.
+> **ORCHESTRATOR RULE, CODEX RUNTIME**: After calling all 5 researcher Agent() calls above, do NOT read research files or synthesize content independently while the subagents are active. Wait for all 5 researchers to complete before spawning the synthesizer. This prevents duplicate work and wasted context.
 
-After all 4 agents complete, spawn synthesizer to create SUMMARY.md:
+After all 5 agents complete, spawn synthesizer to create SUMMARY.md:
 
 ```text
 Agent(prompt="
@@ -1010,6 +1052,7 @@ Synthesize research outputs into SUMMARY.md.
 - .planning/research/FEATURES.md
 - .planning/research/ARCHITECTURE.md
 - .planning/research/PITFALLS.md
+- .planning/research/PRIOR-ART.md
 </files_to_read>
 
 ${AGENT_SKILLS_SYNTHESIZER}
@@ -1042,11 +1085,14 @@ GSD ► RESEARCH COMPLETE ✓
 **Stack:** [from SUMMARY.md]
 **Table Stakes:** [from SUMMARY.md]
 **Watch Out For:** [from SUMMARY.md]
+**Build vs Adopt:** [verdict literal from SUMMARY.md, plus the named project for adopt or extend]
 
 Files: `.planning/research/`
 ```
 
-**If "Skip research":** Continue to Step 7.
+**Record the verdict.** Read the verdict from the `## Build vs Adopt Verdict` section of `.planning/research/SUMMARY.md`. When it is `adopt` or `extend`, append one row to the `## Key Decisions` table in `.planning/PROJECT.md`, using its `| Decision | Rationale | Outcome |` columns: the decision names the verdict and the project, the rationale is the one-sentence justification, the outcome is `- Pending`. This keeps later milestones from re-deriving it. The verdict is advisory: show it in the banner above, then continue. Never halt, never ask the user to confirm it.
+
+**If "Skip research":** Print one line: `Research skipped, so the build-vs-adopt prior-art check did not run. Run /bm:new-milestone with research, or /bm:research-phase, to get it.` Then continue to Step 7. No prompt and no blocking.
 
 ## 7. Define Requirements
 
@@ -1242,6 +1288,7 @@ Agent(prompt="
 - .planning/PROJECT.md (Project context)
 - .planning/REQUIREMENTS.md (v1 Requirements)
 - .planning/research/SUMMARY.md (Research findings - if exists)
+- .planning/research/PRIOR-ART.md (Build-vs-adopt verdict - if exists)
 - .planning/config.json (Granularity and mode settings)
 </files_to_read>
 

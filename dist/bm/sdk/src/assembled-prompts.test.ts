@@ -213,6 +213,10 @@ describe('InitRunner assembled output', () => {
       '# Pitfalls Research\n\nCommon pitfalls noted.\n',
     );
     await writeFile(
+      join(researchDir, 'PRIOR-ART.md'),
+      '# Prior Art Research\n\n**Verdict:** build\n',
+    );
+    await writeFile(
       join(researchDir, 'SUMMARY.md'),
       '# Research Summary\n\nAll research synthesized.\n',
     );
@@ -259,7 +263,7 @@ describe('InitRunner assembled output', () => {
   });
 
   describe('buildResearchPrompt', () => {
-    const researchTypes = ['STACK', 'FEATURES', 'ARCHITECTURE', 'PITFALLS'] as const;
+    const researchTypes = ['STACK', 'FEATURES', 'ARCHITECTURE', 'PITFALLS', 'PRIOR-ART'] as const;
 
     for (const researchType of researchTypes) {
       describe(`${researchType} research`, () => {
