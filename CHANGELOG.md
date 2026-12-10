@@ -8,6 +8,8 @@ History before 2.38.2 lives in git + the per-milestone archive (see `.planning/m
 
 ## [Unreleased]
 
+## [5.1.1] - 2026-12-10
+
 Advances the gsd-core provenance line from v1.18.0 to v1.20.1 for six correctness fixes in logic the plugin carries. Every fix lands in both the CJS and SDK twins, with `sdk/dist` rebuilt. Three further fixes were taken from the gsd-core v1.21.0 through v1.23.0 triage; the remainder of v1.21 through v1.23 is triaged but not ported. It also carries the `fable` model tier refresh to `claude-fable-5-2`.
 
 ### Added
