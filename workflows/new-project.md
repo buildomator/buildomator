@@ -29,6 +29,7 @@ Check if `--auto` flag is present in $ARGUMENTS.
   - Requirements: Include all table stakes + features from provided document
   - Requirements approval: Auto-approve
   - Roadmap approval: Auto-approve
+  - Build vs adopt verdict: Take the research verdict, no prompt
 
 **Document requirement:**
 Auto mode requires an idea document — either:
@@ -1090,7 +1091,33 @@ GSD ► RESEARCH COMPLETE ✓
 Files: `.planning/research/`
 ```
 
-**Record the verdict.** Read the verdict from the `## Build vs Adopt Verdict` section of `.planning/research/SUMMARY.md`. When it is `adopt` or `extend`, append one row to the `## Key Decisions` table in `.planning/PROJECT.md`, using its `| Decision | Rationale | Outcome |` columns: the decision names the verdict and the project, the rationale is the one-sentence justification, the outcome is `- Pending`. This keeps later milestones from re-deriving it. The verdict is advisory: show it in the banner above, then continue. Never halt, never ask the user to confirm it.
+**Confirm and record the verdict.** Read the verdict literal from the `## Build vs Adopt Verdict` section of `.planning/research/SUMMARY.md`.
+
+- **Verdict `build`:** no prompt. The chosen verdict is `build`. Continue to the recording step.
+- **Verdict `adopt` or `extend`, interactive run:** gather the project name and the one-sentence justification from that section, and the project's SPDX identifier from the `Licence (SPDX)` column of the `## Candidates Considered` table in `.planning/research/PRIOR-ART.md`. Then ask:
+
+  Use AskUserQuestion:
+
+  - header: "Build vs Adopt"
+  - question: Name the verdict literal, the project, its SPDX licence and the one-sentence rationale, then ask whether to go with it.
+  - options:
+    - "Take the research verdict (Recommended)": Go with what research concluded
+    - "Build it ourselves anyway": Ignore the candidate and treat the verdict as `build`
+    - The opposite verdict: when the verdict is `adopt`, offer "Extend it instead"; when it is `extend`, offer "Adopt it as-is instead"
+
+  The answer becomes the chosen verdict.
+- **Under `--auto`:** skip the prompt, take the research verdict as the chosen verdict, and still record the row. Log `[auto] Build vs adopt: took the research verdict <literal>`. Key this on `--auto` only, never on `auto_approve_non_critical`.
+
+The chosen verdict, not the raw SUMMARY.md verdict, is what gets written to Key Decisions and what the roadmapper acts on. When the user overrode research, state the override in the context the roadmapper is handed. Do not edit SUMMARY.md or PRIOR-ART.md to match an override: research stays the researchers' record, and the override lives only in the Key Decisions row.
+
+**Record the row, always,** for all three verdict literals: append one row to the `## Key Decisions` table in `.planning/PROJECT.md`, using its `| Decision | Rationale | Outcome |` columns, with the outcome `- Pending`. This keeps later milestones from re-deriving it.
+
+- `adopt` or `extend`: the decision names the chosen verdict and the project, and the rationale is the one-sentence justification.
+- `build`: the decision names the candidates that were evaluated and rejected (from `## Candidates Considered`) alongside the decision to build, and the rationale gives the named specific failures.
+- Rationale source, in order: a `## Resolved Conflicts` section in SUMMARY.md (the heading may carry a suffix such as "Between Researchers") when one is present (it captures a synthesizer reversal of the prior-art verdict, not the superseded reasoning); otherwise the SUMMARY.md verdict justification; otherwise `## Why Each Candidate Fails` in PRIOR-ART.md.
+- When the user overrode research, say so in the decision, for example `build (overrode the research verdict adopt <project>)`.
+
+Then continue to Step 7.
 
 **If "Skip research":** Print one line: `Research skipped, so the build-vs-adopt prior-art check did not run. Run /gsd:new-milestone with research, or /gsd:research-phase, to get it.` Then continue to Step 7. No prompt and no blocking.
 
