@@ -8,6 +8,10 @@ History before 2.38.2 lives in git + the per-milestone archive (see `.planning/m
 
 ## [Unreleased]
 
+### Changed
+
+- The build-vs-adopt verdict from research was advisory only, so an `adopt` or `extend` verdict reached the roadmapper without the user being asked, and a `build` verdict left no record. Now an `adopt` or `extend` verdict asks the user to take it, build anyway, or flip to the opposite verdict. The chosen verdict is what gets recorded and acted on, and all three verdicts log a Key Decisions row (a `build` row names the rejected candidates and why). `--auto` takes the research verdict with no prompt, a `build` verdict never prompts, and the research files are not rewritten to match an override.
+
 ## [5.1.1] - 2026-12-10
 
 Advances the gsd-core provenance line from v1.18.0 to v1.20.1 for six correctness fixes in logic the plugin carries. Every fix lands in both the CJS and SDK twins, with `sdk/dist` rebuilt. Three further fixes were taken from the gsd-core v1.21.0 through v1.23.0 triage; the remainder of v1.21 through v1.23 is triaged but not ported. It also carries the `fable` model tier refresh to `claude-fable-5-2`.
