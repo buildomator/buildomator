@@ -237,6 +237,7 @@ Set via `workflow.*` namespace in config.json (e.g., `"workflow": { "research": 
 | `workflow.auto_advance` | boolean | `true` | `true`, `false` | Auto-advance the pipeline after each stage. Context-aware: cheap phases (<=2 plans) dispatch silently; big phases and discuss->plan use a `/clear` hand-off (clean context + live checkpoints). `--no-auto` opts out per run. |
 | `workflow.node_repair` | boolean | `true` | `true`, `false` | Attempt automatic repair of failed plan nodes |
 | `workflow.node_repair_budget` | number | `2` | Any positive integer | Max repair retries per failed node |
+| `workflow.research_concurrency` | number | `5` | Any positive integer | Max project researchers spawned at once by new-project and new-milestone. The default 5 spawns all of them in parallel. Lower it to 2 or 3 for capacity-limited endpoints (a local inference server, a rate-limited gateway, a low API tier) where extra concurrent requests queue silently instead of returning an error. Does not affect `/bm:plan-phase` research or plan execution (that is `parallelization`) |
 | `workflow.ai_integration_phase` | boolean | `true` | `true`, `false` | Run /bm:ai-integration-phase before planning AI system phases |
 | `workflow.ui_phase` | boolean | `true` | `true`, `false` | Generate UI-SPEC.md for frontend phases |
 | `workflow.ui_safety_gate` | boolean | `true` | `true`, `false` | Require safety gate approval for UI changes |

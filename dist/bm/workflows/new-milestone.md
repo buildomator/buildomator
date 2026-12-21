@@ -285,6 +285,14 @@ GSD ► RESEARCHING
 mkdir -p .planning/research
 ```
 
+```bash
+RESEARCH_CONCURRENCY=$(bm-sdk query config-get workflow.research_concurrency --default 5)
+```
+
+If `RESEARCH_CONCURRENCY` is less than 5, print `◆ Spawning 5 researchers, ${RESEARCH_CONCURRENCY} at a time...` in place of the banner above, with the same dimension list.
+
+Instantiate the template once per dimension and issue the calls in batches of `RESEARCH_CONCURRENCY`, in the dimension-table column order (Stack, Features, Architecture, Pitfalls, Prior art). Issue all calls of a batch in a single message and wait for the batch to return before the next. When `RESEARCH_CONCURRENCY` is 5 or more this is one batch of all five in one message, unchanged from the unbatched behavior. Subagents run in-process, so all concurrent researchers share one connection pool, and an endpoint at its slot limit may accept the connection and return nothing rather than an error, which looks like a hang.
+
 Spawn 5 parallel bm-project-researcher agents. Each uses this template with dimension-specific fields:
 
 **Common structure for all 5 researchers:**

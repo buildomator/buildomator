@@ -8,6 +8,10 @@ History before 2.38.2 lives in git + the per-milestone archive (see `.planning/m
 
 ## [Unreleased]
 
+### Added
+
+- Research fan-out was fixed at 5 parallel researchers and nothing could cap it. Subagents run in-process, so they share one connection pool, and an endpoint at its slot limit can accept the extra connections and then return nothing rather than an error. One measured run wrote 1 of 5 research files in 47 minutes. The new `workflow.research_concurrency` key caps how many researchers `/bm:new-project` and `/bm:new-milestone` spawn at once, in batches, waiting for each batch before the next. The default is 5, so uncapped runs are unchanged down to the banner text. This does not cap the SDK init runner's own fan-out in `sdk/src/init-runner.ts`, and `parallelization` governs plan execution and never affected research.
+
 ### Changed
 
 - The build-vs-adopt verdict from research was advisory only, so an `adopt` or `extend` verdict reached the roadmapper without the user being asked, and a `build` verdict left no record. Now an `adopt` or `extend` verdict asks the user to take it, build anyway, or flip to the opposite verdict. The chosen verdict is what gets recorded and acted on, and all three verdicts log a Key Decisions row (a `build` row names the rejected candidates and why). `--auto` takes the research verdict with no prompt, a `build` verdict never prompts, and the research files are not rewritten to match an override.

@@ -8667,6 +8667,7 @@ var VALID_CONFIG_KEYS = /* @__PURE__ */ new Set([
   "workflow.auto_advance",
   "workflow.node_repair",
   "workflow.node_repair_budget",
+  "workflow.research_concurrency",
   "workflow.tdd_mode",
   "workflow.decision_reconciliation",
   "workflow.human_verify_mode",
