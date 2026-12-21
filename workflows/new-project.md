@@ -822,7 +822,11 @@ Check if this is greenfield or subsequent milestone:
 - If no "Validated" requirements in PROJECT.md → Greenfield (building from scratch)
 - If "Validated" requirements exist → Subsequent milestone (adding to existing app)
 
-Display spawning indicator:
+```bash
+RESEARCH_CONCURRENCY=$(bm-sdk query config-get workflow.research_concurrency --default 5)
+```
+
+Display spawning indicator. If `RESEARCH_CONCURRENCY` is 5 or more, print it exactly as below. If it is less than 5, print `◆ Spawning 5 researchers, ${RESEARCH_CONCURRENCY} at a time...` instead, with the same dimension list.
 
 ```
 ◆ Spawning 5 researchers in parallel...
@@ -832,6 +836,8 @@ Display spawning indicator:
   → Pitfalls research
   → Prior art research
 ```
+
+Spawn the five Agent calls below in batches of `RESEARCH_CONCURRENCY`, in the listed order (Stack, Features, Architecture, Pitfalls, Prior art). Issue all calls of a batch in a single message and wait for every agent in the batch to return before issuing the next batch. When `RESEARCH_CONCURRENCY` is 5 or more this is one batch of all five in one message, identical to the unbatched behavior. The wait-for-all rule also applies to the last batch before the synthesizer is spawned. Subagents run in-process, so all concurrent researchers share one connection pool, and an endpoint at its slot limit may accept the connection and return nothing rather than an error, which looks like a hang.
 
 Spawn 5 parallel bm-project-researcher agents with path references:
 
