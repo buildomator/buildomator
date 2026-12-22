@@ -20,7 +20,7 @@ Read all files referenced by the invoking prompt's execution_context before star
 <process>
 
 <step name="banner">
-BUILDOMATOR > SKETCHING
+BM > SKETCHING
 
 Parse `$ARGUMENTS` for:
 - `--quick` flag → set `QUICK_MODE=true`
@@ -305,7 +305,7 @@ bm-sdk query commit "docs(sketch-NNN): [winning direction] — [key visual insig
 After all sketches complete:
 
 ```
-BUILDOMATOR > SKETCH COMPLETE ✓
+BM > SKETCH COMPLETE ✓
 
 ## Design Direction
 {what we landed on overall}

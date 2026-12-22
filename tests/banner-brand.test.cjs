@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// Guard: the user-facing stage banner must say BUILDOMATOR, never GSD.
+// Guard: the user-facing stage banner must say BM, never GSD.
 //
 // bin/build-bm.cjs rewrites command namespaces (/gsd: to /bm:) and never the
 // brand token, so a GSD-prefixed banner in the authored source ships
@@ -17,8 +17,8 @@ const path = require('path');
 const ARROW = String.fromCharCode(0x25BA);
 const BAD_ARROW = 'GSD ' + ARROW;
 const BAD_ASCII = 'GSD ' + '>';
-const GOOD_ARROW = 'BUILDOMATOR ' + ARROW;
-const GOOD_ASCII = 'BUILDOMATOR ' + '>';
+const GOOD_ARROW = 'BM ' + ARROW;
+const GOOD_ASCII = 'BM ' + '>';
 
 const BASE = process.env.BANNER_SCAN_BASE || path.join(__dirname, '..');
 const ROOTS = ['workflows', 'skills', 'references', 'agents', 'templates', 'sdk/src'];
@@ -80,8 +80,8 @@ check('file floor: the walk visited more than 300 text files', () => {
   assert.ok(textFiles > 300, `only ${textFiles} text files visited`);
 });
 
-check('brand floor: at least 100 BUILDOMATOR banner tokens present', () => {
-  assert.ok(good >= 100, `only ${good} BUILDOMATOR banner tokens found`);
+check('brand floor: at least 100 BM banner tokens present', () => {
+  assert.ok(good >= 100, `only ${good} BM banner tokens found`);
 });
 
 check('no GSD-prefixed banner token in the prompt tree', () => {

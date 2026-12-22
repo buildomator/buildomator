@@ -260,7 +260,7 @@ Display the masked confirmation table. **No plaintext API keys appear in this
 output under any circumstance.**
 
 ```text
-BUILDOMATOR ► INTEGRATIONS UPDATED
+BM ► INTEGRATIONS UPDATED
 
 Search Integrations
 | Field              | Value             |

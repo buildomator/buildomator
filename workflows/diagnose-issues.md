@@ -186,7 +186,7 @@ bm-sdk query commit "docs({phase_num}): add root causes from diagnosis" --files 
 
 Display:
 ```
-BUILDOMATOR ► DIAGNOSIS COMPLETE
+BM ► DIAGNOSIS COMPLETE
 
 | Gap (Truth) | Root Cause | Files |
 |-------------|------------|-------|

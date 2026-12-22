@@ -37,7 +37,7 @@ These are empty strings by default. Set via: `bm-sdk query config-set manager.fl
 Display startup banner:
 
 ```
- BUILDOMATOR ► MANAGER
+ BM ► MANAGER
 
  {milestone_version} — {milestone_name}
  {phase_count} phases · {completed_count} complete
@@ -83,7 +83,7 @@ Use `deps_display` from init JSON for the Deps column — shows which phases thi
 Example output:
 
 ```
- BUILDOMATOR ► DASHBOARD
+ BM ► DASHBOARD
  ████████████░░░░░░░░ 60%  (3/5 phases)
  ◆ Background: Planning Phase 4
  | # | Phase                | Deps | D | P | E | Status              |
@@ -346,7 +346,7 @@ Classify the error:
 Display final status with progress bar:
 
 ```
- BUILDOMATOR ► SESSION END
+ BM ► SESSION END
 
  {milestone_version} — {milestone_name}
  {PROGRESS_BAR} {progress_pct}%  ({completed_count}/{phase_count} phases)

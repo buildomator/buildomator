@@ -137,7 +137,7 @@ AGENT_SKILLS_UI_CHECKER=$(bm-sdk query agent-skills bm-ui-checker)
 
 Display:
 ```
-BUILDOMATOR ► UI DESIGN CONTRACT — PHASE {N}
+BM ► UI DESIGN CONTRACT — PHASE {N}
 ◆ Spawning UI researcher...
 ```
 
@@ -199,7 +199,7 @@ Display blocker details and options. Exit workflow.
 
 Display:
 ```
-BUILDOMATOR ► VERIFYING UI-SPEC
+BM ► VERIFYING UI-SPEC
 ◆ Spawning UI checker...
 ```
 
@@ -287,7 +287,7 @@ Release any catalog skills inserted at step 4.5. The Step 9 revision loop re-spa
 
 Display:
 ```
-BUILDOMATOR ► UI-SPEC READY ✓
+BM ► UI-SPEC READY ✓
 
 **Phase {N}: {Name}** — UI design contract approved
 

@@ -59,43 +59,43 @@ Display banner based on active flags:
 
 If `$FULL_MODE` (all phases enabled — `--full` or all granular flags):
 ```
-BUILDOMATOR > QUICK TASK (FULL)
+BM > QUICK TASK (FULL)
 ◆ Discussion + research + plan checking + verification enabled
 ```
 
 If `$DISCUSS_MODE` and `$VALIDATE_MODE` (no research):
 ```
-BUILDOMATOR > QUICK TASK (DISCUSS + VALIDATE)
+BM > QUICK TASK (DISCUSS + VALIDATE)
 ◆ Discussion + plan checking + verification enabled
 ```
 
 If `$DISCUSS_MODE` and `$RESEARCH_MODE` (no validate):
 ```
-BUILDOMATOR > QUICK TASK (DISCUSS + RESEARCH)
+BM > QUICK TASK (DISCUSS + RESEARCH)
 ◆ Discussion + research enabled
 ```
 
 If `$RESEARCH_MODE` and `$VALIDATE_MODE` (no discuss):
 ```
-BUILDOMATOR > QUICK TASK (RESEARCH + VALIDATE)
+BM > QUICK TASK (RESEARCH + VALIDATE)
 ◆ Research + plan checking + verification enabled
 ```
 
 If `$DISCUSS_MODE` only:
 ```
-BUILDOMATOR > QUICK TASK (DISCUSS)
+BM > QUICK TASK (DISCUSS)
 ◆ Discussion phase enabled — surfacing gray areas before planning
 ```
 
 If `$RESEARCH_MODE` only:
 ```
-BUILDOMATOR > QUICK TASK (RESEARCH)
+BM > QUICK TASK (RESEARCH)
 ◆ Research phase enabled — investigating approaches before planning
 ```
 
 If `$VALIDATE_MODE` only:
 ```
-BUILDOMATOR > QUICK TASK (VALIDATE)
+BM > QUICK TASK (VALIDATE)
 ◆ Plan checking + verification enabled
 ```
 
@@ -245,7 +245,7 @@ Skip this step entirely if NOT `$DISCUSS_MODE`.
 
 Display banner:
 ```
-BUILDOMATOR > DISCUSSING QUICK TASK
+BM > DISCUSSING QUICK TASK
 ◆ Surfacing gray areas for: ${DESCRIPTION}
 ```
 
@@ -369,7 +369,7 @@ Skip this step entirely if NOT `$RESEARCH_MODE`.
 
 Display banner:
 ```
-BUILDOMATOR > RESEARCHING QUICK TASK
+BM > RESEARCHING QUICK TASK
 ◆ Investigating approaches for: ${DESCRIPTION}
 ```
 
@@ -492,7 +492,7 @@ Skip this step entirely if NOT `$VALIDATE_MODE`.
 
 Display banner:
 ```
-BUILDOMATOR > CHECKING PLAN
+BM > CHECKING PLAN
 ◆ Spawning plan checker...
 ```
 
@@ -951,7 +951,7 @@ Skip this step entirely if NOT `$VALIDATE_MODE`.
 
 Display banner:
 ```
-BUILDOMATOR > VERIFYING RESULTS
+BM > VERIFYING RESULTS
 ◆ Spawning verifier...
 ```
 
@@ -1116,7 +1116,7 @@ Display completion output:
 ```
 ---
 
-BUILDOMATOR > QUICK TASK COMPLETE (VALIDATED)
+BM > QUICK TASK COMPLETE (VALIDATED)
 
 Quick Task ${quick_id}: ${DESCRIPTION}
 
@@ -1134,7 +1134,7 @@ Ready for next task: /gsd:quick ${GSD_WS}
 ```
 ---
 
-BUILDOMATOR > QUICK TASK COMPLETE
+BM > QUICK TASK COMPLETE
 
 Quick Task ${quick_id}: ${DESCRIPTION}
 
