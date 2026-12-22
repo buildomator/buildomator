@@ -8,6 +8,10 @@ History before 2.38.2 lives in git + the per-milestone archive (see `.planning/m
 
 ## [Unreleased]
 
+## [5.2.0] - 2026-12-22
+
+Research gets two fixes and the stage banners get one. The build vs adopt verdict now stops and asks before the roadmapper acts on it, and every verdict, `build` included, is written to PROJECT.md Key Decisions, so a later milestone cannot re-derive a decision that was already made. Research fan-out can be capped with the new `workflow.research_concurrency` key for endpoints that queue silently instead of returning an error, which looks exactly like a hang. The stage-banner prefix now reads `BM`, which it should have since the Buildomator rebrand: the bm build transform rewrote command namespaces but never the brand token, so every `/bm:` command kept printing `GSD`.
+
 ### Added
 
 - Research fan-out was fixed at 5 parallel researchers and nothing could cap it. Subagents run in-process, so they share one connection pool, and an endpoint at its slot limit can accept the extra connections and then return nothing rather than an error. One measured run wrote 1 of 5 research files in 47 minutes. The new `workflow.research_concurrency` key caps how many researchers `/bm:new-project` and `/bm:new-milestone` spawn at once, in batches, waiting for each batch before the next. The default is 5, so uncapped runs are unchanged down to the banner text. This does not cap the SDK init runner's own fan-out in `sdk/src/init-runner.ts`, and `parallelization` governs plan execution and never affected research.
