@@ -118,7 +118,7 @@ describe('CLITransport', () => {
 
     const output = readOutput(stream);
     const lines = output.split('\n');
-    expect(lines[0]).toBe(`${BOLD}${CYAN}━━━ GSD ► PHASE 01: Authentication ━━━${RESET}`);
+    expect(lines[0]).toBe(`${BOLD}${CYAN}━━━ BUILDOMATOR ► PHASE 01: Authentication ━━━${RESET}`);
     expect(lines[1]).toBe('[14:30:45] [PHASE] Phase 01 complete — success: true, cost: $2.50, running: $0.00');
   });
 

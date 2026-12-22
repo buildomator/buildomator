@@ -11,7 +11,7 @@ Scan a repo for mixed planning documents (ADR, PRD, SPEC, DOC), synthesize them 
 
 <step name="banner">
 
-Display the stage banner: `GSD > INGEST DOCS`
+Display the stage banner: `BUILDOMATOR > INGEST DOCS`
 
 </step>
 
@@ -112,7 +112,7 @@ De-duplicate the union (a file matched by multiple patterns is one doc).
 **Cap:** hard limit of 50 docs per invocation (documented v1 constraint). If the discovered set exceeds 50:
 
 ```
-GSD > Discovered {N} docs, which exceeds the v1 cap of 50.
+BUILDOMATOR > Discovered {N} docs, which exceeds the v1 cap of 50.
       Use --manifest to narrow the set to ≤ 50 files, or run
       /bm:ingest-docs again with a narrower <path>.
 ```
@@ -207,7 +207,7 @@ Apply the safety semantics from `references/doc-conflict-engine.md`. Operation n
 Render the report to the user, then display:
 
 ```
-GSD > BLOCKED: {N} blockers must be resolved before ingest can proceed.
+BUILDOMATOR > BLOCKED: {N} blockers must be resolved before ingest can proceed.
 ```
 
 Exit WITHOUT writing PROJECT.md, REQUIREMENTS.md, ROADMAP.md, or STATE.md. The staging intel files remain for inspection. The safety gate holds — no destination files are written when blockers exist.
@@ -223,7 +223,7 @@ On Abort: exit cleanly with "Ingest cancelled. Staged intel preserved at `.plann
 
 **If BLOCKERS = 0 and WARNINGS = 0:**
 
-Proceed to routing silently, or optionally display `GSD > No conflicts. Auto-resolved: {N}.`
+Proceed to routing silently, or optionally display `BUILDOMATOR > No conflicts. Auto-resolved: {N}.`
 
 </step>
 
@@ -293,7 +293,7 @@ node "${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME/.claude/plugins/cache/gsd-plugin/bm/"
 
 (For merge mode, substitute the actual set of modified files.)
 
-Display completion: `GSD > INGEST DOCS COMPLETE`
+Display completion: `BUILDOMATOR > INGEST DOCS COMPLETE`
 
 Show:
 - Mode ran (new or merge)

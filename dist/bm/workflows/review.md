@@ -318,7 +318,7 @@ If a CLI or local server fails, log the error and continue with remaining review
 
 Display progress:
 ```
-GSD > CROSS-AI REVIEW — Phase {N}
+BUILDOMATOR > CROSS-AI REVIEW — Phase {N}
 
 ◆ Reviewing with {CLI}... done ✓
 ◆ Reviewing with {CLI}... done ✓
@@ -422,7 +422,7 @@ bm-sdk query commit "docs: cross-AI review for phase {N}" --files {phase_dir}/{p
 Display summary:
 
 ```
-GSD > REVIEW COMPLETE
+BUILDOMATOR > REVIEW COMPLETE
 
 Phase {N} reviewed by {count} AI systems.
 

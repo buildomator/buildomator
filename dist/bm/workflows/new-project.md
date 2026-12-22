@@ -302,7 +302,7 @@ If spike/sketch findings skills exist, read their SKILL.md files to inform the q
 
 **If auto mode:** Skip (already handled in Step 2a). Extract project context from provided document instead and proceed to Step 4.
 
-**Display stage banner:** `GSD ► QUESTIONING`
+**Display stage banner:** `BUILDOMATOR ► QUESTIONING`
 
 **Open the conversation:**
 
@@ -807,7 +807,7 @@ Use AskUserQuestion:
 
 **If "Research first":**
 
-Display stage banner: `GSD ► RESEARCHING` then `Researching [domain] ecosystem...`
+Display stage banner: `BUILDOMATOR ► RESEARCHING` then `Researching [domain] ecosystem...`
 
 Create research directory:
 
@@ -1085,7 +1085,7 @@ If the result reports `summary_exists: false` and the synthesizer's return messa
 Display research complete banner and key findings:
 
 ```
-GSD ► RESEARCH COMPLETE ✓
+BUILDOMATOR ► RESEARCH COMPLETE ✓
 
 ## Key Findings
 
@@ -1129,7 +1129,7 @@ Then continue to Step 7.
 
 ## 7. Define Requirements
 
-Display stage banner: `GSD ► DEFINING REQUIREMENTS`
+Display stage banner: `BUILDOMATOR ► DEFINING REQUIREMENTS`
 
 **Load context:**
 
@@ -1292,7 +1292,7 @@ When `TEXT_MODE=true` (per the workflow's existing TEXT_MODE handling for non-Cl
 
 ## 8. Create Roadmap
 
-Display stage banner: `GSD ► CREATING ROADMAP` then `◆ Spawning roadmapper...`
+Display stage banner: `BUILDOMATOR ► CREATING ROADMAP` then `◆ Spawning roadmapper...`
 
 **ROADMAP.md template — mode-aware emit.** When generating the initial ROADMAP.md:
 
@@ -1486,7 +1486,7 @@ bm-sdk query commit "docs: create roadmap ([N] phases)" --files .planning/ROADMA
 Present completion summary:
 
 ```
-GSD ► PROJECT INITIALIZED ✓
+BUILDOMATOR ► PROJECT INITIALIZED ✓
 
 **[Project Name]**
 

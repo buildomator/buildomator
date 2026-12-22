@@ -13,7 +13,7 @@ Read all files referenced by the invoking prompt's execution_context before star
 
 <step name="banner">
 ```
-GSD ► SPIKE WRAP-UP
+BUILDOMATOR ► SPIKE WRAP-UP
 ```
 </step>
 
@@ -250,7 +250,7 @@ bm-sdk query commit "docs(spike-wrap-up): package [N] spike findings into projec
 
 <step name="report">
 ```
-GSD ► SPIKE WRAP-UP COMPLETE ✓
+BUILDOMATOR ► SPIKE WRAP-UP COMPLETE ✓
 
 **Processed:** {N} spikes
 **Feature areas:** {list}

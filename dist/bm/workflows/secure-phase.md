@@ -31,7 +31,7 @@ SECURITY_CFG=$(bm-sdk query config-get workflow.security_enforcement --raw 2>/de
 
 If `SECURITY_CFG` is `false`: exit with "Security enforcement disabled. Enable via /bm:settings."
 
-Display banner: `GSD > SECURE PHASE {N}: {name}`
+Display banner: `BUILDOMATOR > SECURE PHASE {N}: {name}`
 
 ## 1. Detect Input State
 
@@ -154,7 +154,7 @@ If `CRAFT_SKILL_ID` is set, release the inserted catalog skill: `bm-sdk query cr
 **ENFORCING GATE:** If `threats_open > 0` after all options exhausted (user did not accept, not all verified closed):
 
 ```
-GSD > PHASE {N} SECURITY BLOCKED
+BUILDOMATOR > PHASE {N} SECURITY BLOCKED
 {K} threats open — phase advancement blocked until threats_open: 0
 ▶ Fix mitigations then re-run: /bm:secure-phase {N}
 ▶ Or document accepted risks in SECURITY.md and re-run.
@@ -172,7 +172,7 @@ bm-sdk query commit "docs(phase-${PHASE}): add/update security threat verificati
 
 **Secured (threats_open: 0):**
 ```
-GSD > PHASE {N} THREAT-SECURE
+BUILDOMATOR > PHASE {N} THREAT-SECURE
 threats_open: 0 — all threats have dispositions.
 ▶ /bm:validate-phase {N}    validate test coverage
 ▶ /bm:verify-work {N}       run UAT

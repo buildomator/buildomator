@@ -647,7 +647,7 @@ bm-sdk query config-set workflow._auto_chain_active true
 
 Display banner:
 ```text
-GSD ► AUTO-ADVANCING TO PLAN
+BUILDOMATOR ► AUTO-ADVANCING TO PLAN
 
 Context captured (assumptions mode). Launching plan-phase...
 ```

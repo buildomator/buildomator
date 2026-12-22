@@ -10,7 +10,7 @@ Future: `--prd` mode (PRD extraction into PROJECT.md + REQUIREMENTS.md + ROADMAP
 
 <step name="banner">
 
-Display the stage heading: `GSD > IMPORT`
+Display the stage heading: `BUILDOMATOR > IMPORT`
 
 </step>
 
@@ -21,7 +21,7 @@ Parse `$ARGUMENTS` to determine the execution mode:
 - If `--from` is present: extract FILEPATH (the next token after `--from`), set MODE=plan
 - If `--prd` is present: display message that `--prd` is not yet implemented and exit:
   ```
-  GSD > --prd mode is planned for a future release. Use --from to import plan files.
+  BUILDOMATOR > --prd mode is planned for a future release. Use --from to import plan files.
   ```
 - If neither flag is found: display usage and exit:
 
@@ -66,7 +66,7 @@ Load project context for conflict detection:
 2. Read `.planning/PROJECT.md` — extract project constraints, tech stack, scope boundaries.
    **If PROJECT.md does not exist:** skip constraint checks that rely on it and display:
    ```
-   GSD > Note: No PROJECT.md found. Conflict checks against project constraints will be skipped.
+   BUILDOMATOR > Note: No PROJECT.md found. Conflict checks against project constraints will be skipped.
    ```
 3. Read `.planning/REQUIREMENTS.md` — extract existing requirements for overlap and contradiction checks.
    **If REQUIREMENTS.md does not exist:** skip requirement conflict checks and continue.
@@ -220,7 +220,7 @@ Commit the imported plan and updated files:
 bm-sdk query commit "docs({phase}): import plan from {basename FILEPATH}" --files .planning/phases/{phase}/{plan}-PLAN.md .planning/ROADMAP.md
 ```
 
-Display completion heading: `GSD > IMPORT COMPLETE`
+Display completion heading: `BUILDOMATOR > IMPORT COMPLETE`
 
 Show: plan filename written, phase directory, validation result, next steps.
 

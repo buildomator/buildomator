@@ -70,7 +70,7 @@ export class CLITransport {
             case GSDEventType.ToolCall:
                 return `[${time}] [TOOL] ${event.toolName}(${truncate(JSON.stringify(event.input), 80)})`;
             case GSDEventType.PhaseStart:
-                return `${BOLD}${CYAN}━━━ GSD ► PHASE ${event.phaseNumber}: ${event.phaseName} ━━━${RESET}`;
+                return `${BOLD}${CYAN}━━━ BUILDOMATOR ► PHASE ${event.phaseNumber}: ${event.phaseName} ━━━${RESET}`;
             case GSDEventType.PhaseComplete:
                 return `[${time}] [PHASE] Phase ${event.phaseNumber} complete — success: ${event.success}, cost: ${usd(event.totalCostUsd)}, running: ${usd(this.runningCostUsd)}`;
             case GSDEventType.PhaseStepStart:

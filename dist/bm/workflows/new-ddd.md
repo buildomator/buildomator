@@ -129,7 +129,7 @@ PROJECT.md and SPEC.md are both initialized for DDD-mode projects, but they serv
 Present SPEC.md to the user for validation before any phase work begins.
 
 ```
-GSD > DOCS-DRIVEN DEVELOPMENT > SPEC.md DRAFTED
+BUILDOMATOR > DOCS-DRIVEN DEVELOPMENT > SPEC.md DRAFTED
 
 SPEC.md is the spec for this project. Every phase will implement a
 section of this document. Please read it before approving, feedback
@@ -271,7 +271,7 @@ bm-sdk query commit "docs(ddd): mark project as DDD mode in STATE.md" --files .p
 **Do as in `workflows/new-project.md` final Next Up block**, with one DDD-specific addition: include a callout that SPEC.md is the canonical spec and that the user should update it whenever execution diverges.
 
 ```
-GSD > PROJECT INITIALIZED (DDD MODE)
+BUILDOMATOR > PROJECT INITIALIZED (DDD MODE)
 
 SPEC.md is the spec. Each phase implements a section.
 When implementation diverges, update SPEC.md and re-validate.

@@ -48,7 +48,7 @@
 
    Banner:
    ```
-   GSD ► AUTO-ADVANCING TO PLAN
+   BUILDOMATOR ► AUTO-ADVANCING TO PLAN
 
    Context captured. Launching plan-phase...
    ```
@@ -71,7 +71,7 @@
    (do not dispatch, skip step 6). The recorded CONTEXT.md `### Craft skills` command
    is the hand-off; nothing is inserted in this session.
    ```
-   GSD ► CONTEXT CAPTURED ✓
+   BUILDOMATOR ► CONTEXT CAPTURED ✓
 
    /clear then:
 
@@ -86,7 +86,7 @@
 
    - **PHASE COMPLETE** → Full chain succeeded. Display:
      ```
-     GSD ► PHASE ${PHASE} COMPLETE
+     BUILDOMATOR ► PHASE ${PHASE} COMPLETE
 
      Auto-advance pipeline finished: discuss → plan → execute
 

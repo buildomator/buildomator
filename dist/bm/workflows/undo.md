@@ -10,7 +10,7 @@ Safe git revert workflow. Rolls back GSD phase or plan commits using the phase m
 <process>
 
 <step name="banner" priority="first">
-Display the stage banner: `GSD ► UNDO`
+Display the stage banner: `BUILDOMATOR ► UNDO`
 </step>
 
 <step name="parse_arguments">
@@ -251,7 +251,7 @@ git commit -m "revert: undo ${N} selected commits — ${REVERT_REASON}"
 </step>
 
 <step name="summary">
-Display the completion banner: `GSD ► UNDO COMPLETE ✓`
+Display the completion banner: `BUILDOMATOR ► UNDO COMPLETE ✓`
 
 Show summary:
 ```
