@@ -17,7 +17,7 @@ allowed-tools:
 **Before ANY tool calls**, display this banner, then proceed to Step 1:
 
 ```
-GSD > GRAPHIFY
+BUILDOMATOR > GRAPHIFY
 ```
 
 ## Step 1 -- Config Gate
@@ -35,7 +35,7 @@ Check if graphify is enabled by reading `.planning/config.json` directly using t
 **Disabled message:**
 
 ```
-GSD > GRAPHIFY
+BUILDOMATOR > GRAPHIFY
 
 Knowledge graph is disabled. To activate:
 
@@ -61,7 +61,7 @@ Parse `$ARGUMENTS` to determine the operation mode:
 **Usage message** (shown when no argument or unrecognized argument):
 
 ```
-GSD > GRAPHIFY
+BUILDOMATOR > GRAPHIFY
 
 Usage: /gsd:graphify <mode>
 
@@ -133,7 +133,7 @@ If pre-flight returns `disabled: true` or `error`, display the message and **STO
 If pre-flight returns `action: "spawn_agent"`, display:
 
 ```
-GSD > Spawning graphify-builder agent...
+BUILDOMATOR > Spawning graphify-builder agent...
 ```
 
 Spawn a Task:

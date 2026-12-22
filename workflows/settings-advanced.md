@@ -552,7 +552,7 @@ the central setter.
 Display:
 
 ```text
-GSD ► ADVANCED SETTINGS UPDATED
+BUILDOMATOR ► ADVANCED SETTINGS UPDATED
 
 | Setting                                    | Value |
 |--------------------------------------------|-------|

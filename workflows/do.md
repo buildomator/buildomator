@@ -93,7 +93,7 @@ If the user picks an option, route there. If unclear, default to `/gsd:new-proje
 **Show the routing decision.**
 
 ```
-GSD ► ROUTING
+BUILDOMATOR ► ROUTING
 
 **Input:** {first 80 chars of $ARGUMENTS}
 **Routing to:** {chosen command}

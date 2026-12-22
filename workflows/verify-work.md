@@ -557,7 +557,7 @@ Diagnosis runs automatically - no user prompt.
 
 Display:
 ```
-GSD ► PLANNING FIXES
+BUILDOMATOR ► PLANNING FIXES
 
 ◆ Spawning planner for gap closure...
 ```
@@ -605,7 +605,7 @@ On return:
 
 Display:
 ```
-GSD ► VERIFYING FIX PLANS
+BUILDOMATOR ► VERIFYING FIX PLANS
 
 ◆ Spawning plan checker...
 ```
@@ -709,7 +709,7 @@ Wait for user response.
 **Present completion and next steps:**
 
 ```
-GSD ► FIXES READY ✓
+BUILDOMATOR ► FIXES READY ✓
 
 **Phase {X}: {Name}** — {N} gap(s) diagnosed, {M} fix plan(s) created
 

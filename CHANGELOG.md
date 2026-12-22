@@ -15,6 +15,7 @@ History before 2.38.2 lives in git + the per-milestone archive (see `.planning/m
 ### Changed
 
 - The build-vs-adopt verdict from research was advisory only, so an `adopt` or `extend` verdict reached the roadmapper without the user being asked, and a `build` verdict left no record. Now an `adopt` or `extend` verdict asks the user to take it, build anyway, or flip to the opposite verdict. The chosen verdict is what gets recorded and acted on, and all three verdicts log a Key Decisions row (a `build` row names the rejected candidates and why). `--auto` takes the research verdict with no prompt, a `build` verdict never prompts, and the research files are not rewritten to match an override.
+- The user-facing stage banners said GSD even in the /bm: plugin. The bm build transform only rewrote command namespaces and never the brand token, so the prefix passed through byte-identically. The banner prefix now reads BUILDOMATOR in the authored source, which fixes both plugins at once, in 41 workflow, skill, reference and SDK files. Each site kept its existing separator, so the two separator styles still differ and were not unified. A new guard, `tests/banner-brand.test.cjs`, runs in the drift-detectors CI job and fails if a GSD-prefixed banner comes back.
 
 ## [5.1.1] - 2026-12-10
 

@@ -26,7 +26,7 @@ fi
 
 Display:
 ```
-GSD ► PR BRANCH
+BUILDOMATOR ► PR BRANCH
 
 Branch: {CURRENT_BRANCH}
 Target: {TARGET}

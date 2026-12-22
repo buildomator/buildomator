@@ -70,7 +70,7 @@ Parse JSON for: `milestone_version`, `milestone_name`, `phase_count`, `completed
 Display startup banner:
 
 ```
- GSD ► AUTONOMOUS
+ BUILDOMATOR ► AUTONOMOUS
 
  Milestone: {milestone_version} — {milestone_name}
  Phases: {phase_count} total, {completed_phases} complete
@@ -124,7 +124,7 @@ Exit cleanly.
 **If no incomplete phases remain:**
 
 ```
- GSD ► AUTONOMOUS ▸ COMPLETE 🎉
+ BUILDOMATOR ► AUTONOMOUS ▸ COMPLETE 🎉
 
  All phases complete! Nothing left to do.
 ```
@@ -163,7 +163,7 @@ Extract `phase_name`, `goal`, `success_criteria` from each. Store for use in exe
 For the current phase, display the progress banner:
 
 ```
- GSD ► AUTONOMOUS ▸ Phase {N}/{T}: {Name} [████░░░░] {P}%
+ BUILDOMATOR ► AUTONOMOUS ▸ Phase {N}/{T}: {Name} [████░░░░] {P}%
 ```
 
 Where N = current phase number (from ROADMAP). T = total milestone phases = `phase_count` from the initialize step (NOT the count of remaining/incomplete phases; phases numbered 61-67 give T=7, so banner reads `Phase 63/7`). P = percentage of all milestone phases completed = (phases with `disk_status` "complete" from the latest `roadmap analyze` / T × 100). Progress bar is 8 chars wide: █ filled, ░ empty.
@@ -542,7 +542,7 @@ Read and execute: `@${CLAUDE_PLUGIN_ROOT}/references/autonomous-smart-discuss.md
 **If `TO_PHASE` is set and current phase number >= `TO_PHASE`:** The target phase has been reached. Do not iterate further. Display:
 
 ```
- GSD ► AUTONOMOUS ▸ --to ${TO_PHASE} REACHED
+ BUILDOMATOR ► AUTONOMOUS ▸ --to ${TO_PHASE} REACHED
 
  Completed through phase ${TO_PHASE} as requested.
  Remaining phases were not executed.
@@ -590,7 +590,7 @@ If all phases complete, proceed to lifecycle step.
 **If `ONLY_PHASE` is set:** Skip lifecycle. A single phase does not trigger audit/complete/cleanup. Display:
 
 ```
- GSD ► AUTONOMOUS ▸ PHASE ${ONLY_PHASE} COMPLETE ✓
+ BUILDOMATOR ► AUTONOMOUS ▸ PHASE ${ONLY_PHASE} COMPLETE ✓
 
  Phase ${ONLY_PHASE}: ${PHASE_NAME} — Done
  Mode: Single phase (--only)
@@ -606,7 +606,7 @@ Exit cleanly.
 Display lifecycle transition banner:
 
 ```
- GSD ► AUTONOMOUS ▸ LIFECYCLE
+ BUILDOMATOR ► AUTONOMOUS ▸ LIFECYCLE
 
  All phases complete → Starting lifecycle: audit → complete → cleanup
  Milestone: {milestone_version} — {milestone_name}
@@ -695,7 +695,7 @@ Cleanup shows its own dry-run and asks user for approval internally — this is 
 Display final completion banner:
 
 ```
- GSD ► AUTONOMOUS ▸ COMPLETE 🎉
+ BUILDOMATOR ► AUTONOMOUS ▸ COMPLETE 🎉
 
  Milestone: {milestone_version} — {milestone_name}
  Status: Complete ✅
@@ -726,7 +726,7 @@ When any phase operation fails or a blocker is detected, present 3 options via A
 **On "Stop autonomous mode":** Display progress summary:
 
 ```
- GSD ► AUTONOMOUS ▸ STOPPED
+ BUILDOMATOR ► AUTONOMOUS ▸ STOPPED
 
  Completed: {list of completed phases}
  Skipped: {list of skipped phases}

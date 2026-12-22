@@ -12,7 +12,7 @@ allowed-tools:
 
 ## Step 0 -- Banner
 
-**Before ANY tool calls**, display banner `GSD > INTEL`, then proceed to Step 1.
+**Before ANY tool calls**, display banner `BUILDOMATOR > INTEL`, then proceed to Step 1.
 
 ## Step 1 -- Config Gate
 
@@ -29,7 +29,7 @@ Check if intel is enabled by reading `.planning/config.json` directly using the 
 **Disabled message:**
 
 ```
-GSD > INTEL
+BUILDOMATOR > INTEL
 
 Intel system is disabled. To activate:
 
@@ -55,7 +55,7 @@ Parse `$ARGUMENTS` to determine the operation mode:
 **Usage message** (shown when no argument or unrecognized argument):
 
 ```
-GSD > INTEL
+BUILDOMATOR > INTEL
 
 Usage: /gsd:intel <mode>
 
@@ -120,7 +120,7 @@ If no snapshot exists, suggest running `refresh` first.
 Display before spawning:
 
 ```
-GSD > Spawning intel-updater agent to analyze codebase...
+BUILDOMATOR > Spawning intel-updater agent to analyze codebase...
 ```
 
 Spawn a Task:

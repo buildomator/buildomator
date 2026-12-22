@@ -421,7 +421,7 @@ Write `~/.gsd/defaults.json` with:
 Display:
 
 ```
-GSD ► SETTINGS UPDATED
+BUILDOMATOR ► SETTINGS UPDATED
 
 | Setting              | Value |
 |----------------------|-------|

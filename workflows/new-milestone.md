@@ -110,7 +110,7 @@ AskUserQuestion(
 Before writing any files, present a summary of what was gathered and ask for confirmation.
 
 ```
-GSD ► MILESTONE SUMMARY
+BUILDOMATOR ► MILESTONE SUMMARY
 
 **Milestone v[X.Y]: [Name]**
 
@@ -275,7 +275,7 @@ AskUserQuestion: "Research the domain ecosystem for new features before defining
 **If user chose "Research first":**
 
 ```
-GSD ► RESEARCHING
+BUILDOMATOR ► RESEARCHING
 
 ◆ Spawning 5 researchers in parallel...
   → Stack, Features, Architecture, Pitfalls, Prior art
@@ -371,7 +371,7 @@ If the result reports `summary_exists: false` and the synthesizer's return messa
 
 Display key findings from SUMMARY.md:
 ```
-GSD ► RESEARCH COMPLETE ✓
+BUILDOMATOR ► RESEARCH COMPLETE ✓
 
 **Stack additions:** [from SUMMARY.md]
 **Feature table stakes:** [from SUMMARY.md]
@@ -412,7 +412,7 @@ Then continue to Step 9.
 ## 9. Define Requirements
 
 ```
-GSD ► DEFINING REQUIREMENTS
+BUILDOMATOR ► DEFINING REQUIREMENTS
 ```
 
 Read PROJECT.md: core value, current milestone goals, validated requirements (what exists).
@@ -483,7 +483,7 @@ bm-sdk query commit "docs: define milestone v[X.Y] requirements" --files .planni
 ## 10. Create Roadmap
 
 ```
-GSD ► CREATING ROADMAP
+BUILDOMATOR ► CREATING ROADMAP
 
 ◆ Spawning roadmapper...
 ```
@@ -618,7 +618,7 @@ Print a summary:
 ## 11. Done
 
 ```
-GSD ► MILESTONE INITIALIZED ✓
+BUILDOMATOR ► MILESTONE INITIALIZED ✓
 
 **Milestone v[X.Y]: [Name]**
 

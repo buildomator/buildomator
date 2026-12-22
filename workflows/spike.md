@@ -15,7 +15,7 @@ Read all files referenced by the invoking prompt's execution_context before star
 <process>
 
 <step name="banner">
-GSD ► SPIKING
+BUILDOMATOR ► SPIKING
 
 Parse `$ARGUMENTS` for:
 - `--quick` flag → set `QUICK_MODE=true`
@@ -376,7 +376,7 @@ bm-sdk query commit "docs(spikes): update conventions" --files .planning/spikes/
 
 <step name="report">
 ```
-GSD ► SPIKE COMPLETE ✓
+BUILDOMATOR ► SPIKE COMPLETE ✓
 
 ## Verdicts
 

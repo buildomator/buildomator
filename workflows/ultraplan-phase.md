@@ -12,7 +12,7 @@ Offload GSD's plan phase to Claude Code's ultraplan cloud infrastructure.
 Display the stage banner:
 
 ```text
-GSD > ULTRAPLAN PHASE  ⚠ BETA
+BUILDOMATOR > ULTRAPLAN PHASE  ⚠ BETA
 Ultraplan is in research preview (Claude Code v2.1.91+).
 Use /gsd:plan-phase for stable local planning.
 ```

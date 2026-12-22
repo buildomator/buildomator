@@ -226,7 +226,7 @@ fi
 
 2. Display banner:
 ```
-GSD > PRD EXPRESS PATH
+BUILDOMATOR > PRD EXPRESS PATH
 
 Using PRD: {PRD_FILE}
 Generating CONTEXT.md from requirements...
@@ -317,7 +317,7 @@ bm-sdk query commit "docs(${padded_phase}): generate context from PRD" --files "
 
 **If `--ingest <path-or-glob>` provided:**
 
-1. Display banner: `GSD > ADR Ingest Express Path` with `{INGEST_PATH}` and `{INGEST_FORMAT}`.
+1. Display banner: `BUILDOMATOR > ADR Ingest Express Path` with `{INGEST_PATH}` and `{INGEST_FORMAT}`.
 2. Parse each resolved ADR through `${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/plugins/cache/gsd-plugin/current}/bin/lib/adr-parser.cjs` (`--input`, `--format`) and collect normalized records.
 3. Status gate: reject `superseded`/`rejected`/`deprecated`; warn on `proposed`; missing status defaults to `accepted`.
 4. Empty-decisions fallback: if all parsed ADRs have zero `decisions[]`, emit `ADR ingest produced no locked decisions; fall back to discuss-phase for this phase.` and exit with `/gsd:discuss-phase {N}` guidance.
@@ -471,7 +471,7 @@ The `--research` / `--skip-research` flags remain the per-run escapes.
 
 Display banner:
 ```
-GSD > RESEARCHING PHASE {X}
+BUILDOMATOR > RESEARCHING PHASE {X}
 
 ◆ Spawning researcher...
 ```
@@ -584,7 +584,7 @@ test -f "${PHASE_DIR}/${PADDED_PHASE}-VALIDATION.md" && echo "VALIDATION_CREATED
 **If `security_enforcement` is `true`:** Display banner:
 
 ```
-GSD > SECURITY THREAT MODEL REQUIRED (ASVS L{security_asvs_level})
+BUILDOMATOR > SECURITY THREAT MODEL REQUIRED (ASVS L{security_asvs_level})
 
 Each PLAN.md must include a <threat_model> block.
 Block on: {security_block_on} severity threats.
@@ -788,7 +788,7 @@ PATTERN_MAPPER_CFG=$(bm-sdk query config-get workflow.pattern_mapper 2>/dev/null
 
 Display banner:
 ```
-GSD > PATTERN MAPPING PHASE {X}
+BUILDOMATOR > PATTERN MAPPING PHASE {X}
 
 ◆ Spawning pattern mapper...
 ```
@@ -849,7 +849,7 @@ If `candidates` is empty, continue silently to step 8. Otherwise Read `reference
 
 Display banner:
 ```
-GSD > PLANNING PHASE {X}
+BUILDOMATOR > PLANNING PHASE {X}
 
 ◆ Spawning planner...
 ```
@@ -1188,7 +1188,7 @@ Use AskUserQuestion for each gap (or batch if multiple gaps).
 
 Display banner:
 ```
-GSD > VERIFYING PLANS
+BUILDOMATOR > VERIFYING PLANS
 
 ◆ Spawning plan checker...
 ```
@@ -1377,7 +1377,7 @@ BOUNCE_SCRIPT=$(bm-sdk query config-get workflow.plan_bounce_script 2>/dev/null 
 
 Display banner:
 ```
-GSD > BOUNCING PLANS (External Refinement)
+BUILDOMATOR > BOUNCING PLANS (External Refinement)
 
 Script: ${BOUNCE_SCRIPT}
 Max passes: ${BOUNCE_PASSES}
@@ -1686,7 +1686,7 @@ checkpoints — neither of which a nested `--auto` dispatch can provide (#1009).
 
   Display banner:
   ```
-  GSD > AUTO-ADVANCING TO EXECUTE
+  BUILDOMATOR > AUTO-ADVANCING TO EXECUTE
 
   Plans ready. Launching execute-phase...
   ```
@@ -1701,7 +1701,7 @@ checkpoints — neither of which a nested `--auto` dispatch can provide (#1009).
   **Handle execute-phase return:**
   - **PHASE COMPLETE** → Display final summary:
     ```
-    GSD > PHASE ${PHASE} COMPLETE ✓
+    BUILDOMATOR > PHASE ${PHASE} COMPLETE ✓
 
     Auto-advance pipeline finished.
 
@@ -1731,7 +1731,7 @@ Route to `<offer_next>` (existing behavior).
 <offer_next>
 Output this markdown directly (not as a code block):
 
-GSD > PHASE {X} PLANNED ✓
+BUILDOMATOR > PHASE {X} PLANNED ✓
 
 **Phase {X}: {Name}** — {N} plan(s) in {M} wave(s)
 
