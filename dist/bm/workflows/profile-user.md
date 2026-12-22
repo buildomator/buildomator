@@ -62,7 +62,7 @@ Continue to step 2.
 Display consent screen:
 
 ```
- BUILDOMATOR > PROFILE YOUR CODING STYLE
+ BM > PROFILE YOUR CODING STYLE
 
 Claude starts every conversation generic. A profile teaches Claude
 how YOU actually work -- not how you think you work.
@@ -397,7 +397,7 @@ If nothing changed: Display "No changes detected -- your profile is already up t
 **Display final summary:**
 
 ```
- BUILDOMATOR > PROFILE COMPLETE ✓
+ BM > PROFILE COMPLETE ✓
 
 Your profile:    ${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/plugins/cache/gsd-plugin/current}/USER-PROFILE.md
 ```

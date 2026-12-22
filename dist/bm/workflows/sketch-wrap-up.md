@@ -13,7 +13,7 @@ Read all files referenced by the invoking prompt's execution_context before star
 
 <step name="banner">
 ```
-BUILDOMATOR ► SKETCH WRAP-UP
+BM ► SKETCH WRAP-UP
 ```
 </step>
 
@@ -232,7 +232,7 @@ bm-sdk query commit "docs(sketch-wrap-up): package [N] sketch findings into proj
 
 <step name="report">
 ```
-BUILDOMATOR ► SKETCH WRAP-UP COMPLETE ✓
+BM ► SKETCH WRAP-UP COMPLETE ✓
 
 **Curated:** {N} sketches ({included} included, {excluded} excluded)
 **Design areas:** {list}

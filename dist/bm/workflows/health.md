@@ -78,7 +78,7 @@ Parse JSON output:
 **Format and display results:**
 
 ```
-BUILDOMATOR > HEALTH CHECK
+BM > HEALTH CHECK
 
 Status: HEALTHY | DEGRADED | BROKEN
 Errors: N | Warnings: N | Info: N

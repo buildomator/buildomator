@@ -41471,7 +41471,7 @@ var CLITransport = class {
       case GSDEventType.ToolCall:
         return `[${time}] [TOOL] ${event.toolName}(${truncate(JSON.stringify(event.input), 80)})`;
       case GSDEventType.PhaseStart:
-        return `${BOLD}${CYAN}\u2501\u2501\u2501 BUILDOMATOR \u25BA PHASE ${event.phaseNumber}: ${event.phaseName} \u2501\u2501\u2501${RESET}`;
+        return `${BOLD}${CYAN}\u2501\u2501\u2501 BM \u25BA PHASE ${event.phaseNumber}: ${event.phaseName} \u2501\u2501\u2501${RESET}`;
       case GSDEventType.PhaseComplete:
         return `[${time}] [PHASE] Phase ${event.phaseNumber} complete \u2014 success: ${event.success}, cost: ${usd(event.totalCostUsd)}, running: ${usd(this.runningCostUsd)}`;
       case GSDEventType.PhaseStepStart:

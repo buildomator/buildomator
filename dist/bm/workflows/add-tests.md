@@ -58,7 +58,7 @@ Exit.
 
 Present banner:
 ```
-BUILDOMATOR > ADD TESTS — Phase ${phase_number}: ${phase_name}
+BM > ADD TESTS — Phase ${phase_number}: ${phase_name}
 ```
 </step>
 
@@ -273,7 +273,7 @@ For each approved E2E test:
 Create a test coverage report and present to user:
 
 ```
-BUILDOMATOR > TEST GENERATION COMPLETE
+BM > TEST GENERATION COMPLETE
 
 ## Results
 

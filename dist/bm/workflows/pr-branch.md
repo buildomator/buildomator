@@ -26,7 +26,7 @@ fi
 
 Display:
 ```
-BUILDOMATOR ► PR BRANCH
+BM ► PR BRANCH
 
 Branch: {CURRENT_BRANCH}
 Target: {TARGET}

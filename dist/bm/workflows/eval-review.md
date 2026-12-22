@@ -25,7 +25,7 @@ AUDITOR_MODEL=$(bm-sdk query resolve-model bm-eval-auditor 2>/dev/null | jq -r '
 
 Display banner:
 ```
-BUILDOMATOR ► EVAL AUDIT — PHASE {N}: {name}
+BM ► EVAL AUDIT — PHASE {N}: {name}
 ```
 
 ## 1. Detect Input State
@@ -118,7 +118,7 @@ Read the written EVAL-REVIEW.md. Extract:
 ## 5. Display Summary
 
 ```
-BUILDOMATOR ► EVAL AUDIT COMPLETE — PHASE {N}: {name}
+BM ► EVAL AUDIT COMPLETE — PHASE {N}: {name}
 
 ◆ Score: {overall_score}/100
 ◆ Verdict: {verdict}

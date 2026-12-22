@@ -31,7 +31,7 @@ NYQUIST_CFG=$(bm-sdk query config-get workflow.nyquist_validation --raw --defaul
 
 If `NYQUIST_CFG` is `false`: exit with "Nyquist validation is disabled. Enable via /bm:settings."
 
-Display banner: `BUILDOMATOR > VALIDATE PHASE {N}: {name}`
+Display banner: `BM > VALIDATE PHASE {N}: {name}`
 
 ## 1. Detect Input State
 
@@ -149,14 +149,14 @@ bm-sdk query commit "docs(phase-${PHASE}): add/update validation strategy"
 
 **Compliant:**
 ```
-BUILDOMATOR > PHASE {N} IS NYQUIST-COMPLIANT
+BM > PHASE {N} IS NYQUIST-COMPLIANT
 All requirements have automated verification.
 ▶ Next: /bm:audit-milestone ${GSD_WS}
 ```
 
 **Partial:**
 ```
-BUILDOMATOR > PHASE {N} VALIDATED (PARTIAL)
+BM > PHASE {N} VALIDATED (PARTIAL)
 {M} automated, {K} manual-only.
 ▶ Retry: /bm:validate-phase {N} ${GSD_WS}
 ```

@@ -97,7 +97,7 @@ Path: ${AI_SPEC_FILE}
 
 Display:
 ```
-BUILDOMATOR ► AI DESIGN CONTRACT — PHASE {N}: {name}
+BM ► AI DESIGN CONTRACT — PHASE {N}: {name}
 
 ◆ Step 1/4 — Framework Selection...
 ```
@@ -266,7 +266,7 @@ git commit -m "docs({phase_slug}): generate AI-SPEC.md — {primary_framework} +
 ## 12. Display Completion
 
 ```
-BUILDOMATOR ► AI-SPEC COMPLETE — PHASE {N}: {name}
+BM ► AI-SPEC COMPLETE — PHASE {N}: {name}
 
 ◆ Framework: {primary_framework}
 ◆ System Type: {system_type}

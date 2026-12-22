@@ -28,7 +28,7 @@ UI_AUDITOR_MODEL=$(bm-sdk query resolve-model bm-ui-auditor 2>/dev/null | node -
 if [ -z "$UI_AUDITOR_MODEL" ] || [ "$UI_AUDITOR_MODEL" = "inherit" ]; then UI_AUDITOR_MODEL_ARG=""; else UI_AUDITOR_MODEL_ARG="model=\"$UI_AUDITOR_MODEL\","; fi
 ```
 
-Display heading: `BUILDOMATOR ► UI AUDIT — PHASE {N}: {name}`
+Display heading: `BM ► UI AUDIT — PHASE {N}: {name}`
 
 ## 1. Detect Input State
 
@@ -118,7 +118,7 @@ Agent(
 Display score summary:
 
 ```
-BUILDOMATOR ► UI AUDIT COMPLETE ✓
+BM ► UI AUDIT COMPLETE ✓
 
 **Phase {N}: {Name}** — Overall: {score}/24
 

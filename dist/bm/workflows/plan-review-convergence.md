@@ -96,7 +96,7 @@ PHASE_INFO=$(node "${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME/.claude/plugins/cache/gs
 Display startup banner:
 
 ```text
-BUILDOMATOR ► PLAN CONVERGENCE — Phase {phase_number}
+BM ► PLAN CONVERGENCE — Phase {phase_number}
  Reviewers: {REVIEWER_FLAGS}
  Max cycles: {MAX_CYCLES}
 ```
@@ -222,7 +222,7 @@ node "${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME/.claude/plugins/cache/gsd-plugin/bm/"
 
 Display:
 ```text
-BUILDOMATOR ► CONVERGENCE COMPLETE ✓
+BM ► CONVERGENCE COMPLETE ✓
  Phase {phase_number} converged in {cycle} cycle(s).
  No HIGH concerns remaining.
 
