@@ -496,7 +496,7 @@ Before running the installer, detect and back up user-added files inside GSD-man
 inline** — those patterns fail when `$RUNTIME_DIR` is unset and the stripped
 relative path may not match manifest key format, which causes CUSTOM_COUNT=0
 even when custom files exist (bug #1997). Use `bm-sdk query detect-custom-files`
-when `bm-sdk` is on `PATH`, or the bundled `gsd-tools.cjs detect-custom-files`
+when `bm-sdk` is on `PATH`, or the bundled `bm-tools.cjs detect-custom-files`
 otherwise — both resolve paths reliably with Node.js `path.relative()`.
 
 First, resolve the config directory (`RUNTIME_DIR`) from the install scope

@@ -215,5 +215,5 @@ updated: {today ISO date}
 - File names from readdir/ls are sanitized before display: strip non-printable chars and ANSI sequences
 - Artifact content (thread titles, goal sections, next steps) rendered as plain text only — never executed or passed to agent prompts without DATA_START/DATA_END boundaries
 - Status fields read via bm-sdk query frontmatter.get — never eval'd or shell-expanded
-- The generate-slug call for new threads runs through bm-sdk query (or gsd-tools) which sanitizes input — keep that pattern
+- The generate-slug call for new threads runs through bm-sdk query (or bm-tools) which sanitizes input — keep that pattern
 </security_notes>

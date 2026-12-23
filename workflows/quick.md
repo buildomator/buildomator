@@ -180,7 +180,7 @@ compound on top of each other and stay unpushed (#2916). If `$branch_name`
 already exists locally, reuse it as-is so resumed work is not rebased.
 
 ```bash
-DEFAULT_BRANCH=$(node "${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME/.claude/plugins/cache/gsd-plugin/gsd/"*/ 2>/dev/null|sort -V|tail -1)}/bin/gsd-tools.cjs" base-branch)
+DEFAULT_BRANCH=$(node "${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME/.claude/plugins/cache/gsd-plugin/gsd/"*/ 2>/dev/null|sort -V|tail -1)}/bin/bm-tools.cjs" base-branch)
 
 if git show-ref --verify --quiet "refs/heads/$branch_name"; then
   git switch "$branch_name" \
@@ -1052,7 +1052,7 @@ Before the final commit, run the durable-decision capture protocol in
 `references/auto-memory-capture.md`. Gated on `workflow.auto_memory_capture` (default ON):
 if a durable decision, preference, or non-obvious rationale emerged during this task that a
 future session would want and that is not already in the SUMMARY/commit/code, write ONE
-memory via `gsd-tools write-decision-memory` and surface the single `Saved memory: <slug>`
+memory via `bm-tools write-decision-memory` and surface the single `Saved memory: <slug>`
 line. Most quick tasks capture nothing — be conservative; write nothing and say nothing when
 no durable decision emerged. This writes to the auto-memory store (outside the repo), so it
 does not affect the commit below.
@@ -1061,7 +1061,7 @@ does not affect the commit below.
 
 **Step 8: Final commit and completion**
 
-Stage and commit quick task artifacts. This step MUST always run — even if the executor already committed some files (e.g. when running without worktree isolation). The `bm-sdk query commit` command (or legacy `gsd-tools.cjs` commit) handles already-committed files gracefully.
+Stage and commit quick task artifacts. This step MUST always run — even if the executor already committed some files (e.g. when running without worktree isolation). The `bm-sdk query commit` command (or legacy `bm-tools.cjs` commit) handles already-committed files gracefully.
 
 Build file list:
 - `${QUICK_DIR}/${quick_id}-PLAN.md`

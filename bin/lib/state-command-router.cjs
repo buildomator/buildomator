@@ -5,7 +5,7 @@ const { routeCjsCommandFamily } = require('./cjs-command-router-adapter.cjs');
 
 /**
  * Manifest-backed state subcommand router.
- * Keeps gsd-tools.cjs thin while preserving existing command semantics.
+ * Keeps bm-tools.cjs thin while preserving existing command semantics.
  */
 function routeStateCommand({ state, args, cwd, raw, parseNamedArgs, error }) {
   const parsePlans = (plans) => {

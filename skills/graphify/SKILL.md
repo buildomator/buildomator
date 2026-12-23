@@ -10,7 +10,7 @@ allowed-tools:
 
 **STOP -- DO NOT READ THIS FILE. You are already reading it. This prompt was injected into your context by Claude Code's command system. Using the Read tool on this file wastes tokens. Begin executing Step 0 immediately.**
 
-**CJS-only (graphify):** `graphify` subcommands are not registered on `bm-sdk query`. Use `node ${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/plugins/cache/gsd-plugin/current}/bin/gsd-tools.cjs graphify …` as documented in this command and in `docs/CLI-TOOLS.md`. Other tooling may still use `bm-sdk query` where a handler exists.
+**CJS-only (graphify):** `graphify` subcommands are not registered on `bm-sdk query`. Use `node ${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/plugins/cache/gsd-plugin/current}/bin/bm-tools.cjs graphify …` as documented in this command and in `docs/CLI-TOOLS.md`. Other tooling may still use `bm-sdk query` where a handler exists.
 
 ## Step 0 -- Banner
 
@@ -24,7 +24,7 @@ BM > GRAPHIFY
 
 Check if graphify is enabled by reading `.planning/config.json` directly using the Read tool.
 
-**DO NOT use the gsd-tools config get-value command** -- it hard-exits on missing keys.
+**DO NOT use the bm-tools config get-value command** -- it hard-exits on missing keys.
 
 1. Read `.planning/config.json` using the Read tool
 2. If the file does not exist: display the disabled message below and **STOP**
@@ -39,7 +39,7 @@ BM > GRAPHIFY
 
 Knowledge graph is disabled. To activate:
 
-  node ${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/plugins/cache/gsd-plugin/current}/bin/gsd-tools.cjs config-set graphify.enabled true
+  node ${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/plugins/cache/gsd-plugin/current}/bin/bm-tools.cjs config-set graphify.enabled true
 
 Then run /gsd:graphify build to create the initial graph.
 ```
@@ -77,7 +77,7 @@ Modes:
 Run:
 
 ```bash
-node ${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/plugins/cache/gsd-plugin/current}/bin/gsd-tools.cjs graphify query <term>
+node ${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/plugins/cache/gsd-plugin/current}/bin/bm-tools.cjs graphify query <term>
 ```
 
 Parse the JSON output and display results:
@@ -93,7 +93,7 @@ Parse the JSON output and display results:
 Run:
 
 ```bash
-node ${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/plugins/cache/gsd-plugin/current}/bin/gsd-tools.cjs graphify status
+node ${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/plugins/cache/gsd-plugin/current}/bin/bm-tools.cjs graphify status
 ```
 
 Parse the JSON output and display:
@@ -107,7 +107,7 @@ Parse the JSON output and display:
 Run:
 
 ```bash
-node ${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/plugins/cache/gsd-plugin/current}/bin/gsd-tools.cjs graphify diff
+node ${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/plugins/cache/gsd-plugin/current}/bin/bm-tools.cjs graphify diff
 ```
 
 Parse the JSON output and display:
@@ -125,7 +125,7 @@ If no snapshot exists, suggest running `build` twice (first to create, second to
 Run pre-flight check first:
 
 ```
-PREFLIGHT=$(node "${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME/.claude/plugins/cache/gsd-plugin/gsd/"*/ 2>/dev/null|sort -V|tail -1)}/bin/gsd-tools.cjs" graphify build)
+PREFLIGHT=$(node "${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME/.claude/plugins/cache/gsd-plugin/gsd/"*/ 2>/dev/null|sort -V|tail -1)}/bin/bm-tools.cjs" graphify build)
 ```
 
 If pre-flight returns `disabled: true` or `error`, display the message and **STOP**.
@@ -144,7 +144,7 @@ Task(
   prompt="You are the graphify-builder agent. Your job is to build or rebuild the project knowledge graph using the graphify CLI.
 
 Project root: ${CWD}
-gsd-tools path: ${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/plugins/cache/gsd-plugin/current}/bin/gsd-tools.cjs
+bm-tools path: ${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/plugins/cache/gsd-plugin/current}/bin/bm-tools.cjs
 
 ## Instructions
 
@@ -169,12 +169,12 @@ gsd-tools path: ${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/plugins/cache/gsd-plugin/cur
 
 4. **Write diff snapshot:** (creates .planning/graphs/.last-build-snapshot.json for future diffs)
    ```
-   node \"${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/plugins/cache/gsd-plugin/current}/bin/gsd-tools.cjs\" graphify build snapshot
+   node \"${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/plugins/cache/gsd-plugin/current}/bin/bm-tools.cjs\" graphify build snapshot
    ```
 
 5. **Report build summary:** Display node, edge, and hyperedge counts from:
    ```
-   node \"${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/plugins/cache/gsd-plugin/current}/bin/gsd-tools.cjs\" graphify status
+   node \"${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/plugins/cache/gsd-plugin/current}/bin/bm-tools.cjs\" graphify status
    ```
 
 When complete, output: ## GRAPHIFY BUILD COMPLETE with the summary counts.
@@ -191,4 +191,4 @@ Wait for the agent to complete.
 1. DO NOT spawn an agent for query/status/diff operations -- these are inline CLI calls
 2. DO NOT modify graph files directly -- the build agent handles writes
 3. DO NOT skip the config gate check
-4. DO NOT use gsd-tools config get-value for the config gate -- it exits on missing keys
+4. DO NOT use bm-tools config get-value for the config gate -- it exits on missing keys

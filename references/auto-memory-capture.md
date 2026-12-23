@@ -2,7 +2,7 @@
 
 Shared protocol for `/gsd:quick`, `/gsd:debug`, and `/gsd:fast`. Run at task close-out to
 save durable decisions from ad-hoc work to auto-memory without the user typing "remember".
-Phase work has its own capture (`gsd-tools write-phase-memory`); this fills the gap between milestones.
+Phase work has its own capture (`bm-tools write-phase-memory`); this fills the gap between milestones.
 
 ## Config gate
 
@@ -34,7 +34,7 @@ preference, or you made a non-obvious judgement call captures one.
 ## Dedup first
 
 Read the index before writing: `<auto-memory>/MEMORY.md` (resolve the dir with
-`gsd-tools write-decision-memory`, or read the path the command reports). If the decision
+`bm-tools write-decision-memory`, or read the path the command reports). If the decision
 refines or supersedes an existing memory, reuse that memory's slug so the command updates it
 in place instead of creating a near-duplicate. Link related memories from the body with `[[other-slug]]`.
 
@@ -46,7 +46,7 @@ file, then call the command. For `feedback`/`project` memories, follow the body 
 
 ```bash
 # Body goes to a temp file (Write tool), then:
-gsd-tools write-decision-memory \
+bm-tools write-decision-memory \
   --slug <kebab-or-snake-case-slug> \
   --title "<Short Title>" \
   --description "<one-line hook used for recall>" \

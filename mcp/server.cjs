@@ -31,9 +31,9 @@ const { execFileSync, spawnSync } = require('child_process');
 // Resolve GSD bin/lib from plugin root (server lives at <root>/mcp/server.cjs)
 const pluginRoot = process.env.CLAUDE_PLUGIN_ROOT || path.resolve(__dirname, '..');
 const libDir = path.join(pluginRoot, 'bin', 'lib');
-const gsdTools = path.join(pluginRoot, 'bin', 'gsd-tools.cjs');
+const gsdTools = path.join(pluginRoot, 'bin', 'bm-tools.cjs');
 
-// Spawn gsd-tools.cjs to dispatch a state subcommand through
+// Spawn bm-tools.cjs to dispatch a state subcommand through
 // bin/lib/state-command-router.cjs (the canonical argv-shape router).
 // Routes ALL state mutations through the same code path as CLI use, so any
 // future state.cjs refactor stays in sync with no MCP-specific drift. See #11
@@ -50,10 +50,10 @@ function runStateSubcommand(subcommand, argvExtras, defaultText) {
     timeout: 10000,
   });
   if (result.error) {
-    return { content: [{ type: 'text', text: `gsd-tools spawn failed: ${result.error.message}` }], isError: true };
+    return { content: [{ type: 'text', text: `bm-tools spawn failed: ${result.error.message}` }], isError: true };
   }
   if (result.status !== 0) {
-    const errText = (result.stderr || result.stdout || `gsd-tools exited ${result.status}`).trim();
+    const errText = (result.stderr || result.stdout || `bm-tools exited ${result.status}`).trim();
     return { content: [{ type: 'text', text: errText || defaultText }], isError: true };
   }
   return { content: [{ type: 'text', text: (result.stdout || '').trim() || defaultText }] };
@@ -347,7 +347,7 @@ function handleToolCall(name, args) {
         return { content: [{ type: 'text', text: stateContent }] };
       }
 
-      // Write tools route through bin/gsd-tools.cjs which dispatches via
+      // Write tools route through bin/bm-tools.cjs which dispatches via
       // bin/lib/state-command-router.cjs to state.cmdStateX(cwd, options, raw).
       // Same argv-shape as direct CLI use, so MCP and BashTool consumers run
       // through identical code paths and stay in sync across refactors. See

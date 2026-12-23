@@ -18,7 +18,7 @@ Valid GSD subagent types (use exact names — do not fall back to 'general-purpo
 
 | Flag | Description |
 |------|-------------|
-| `--drift` | Drift scan mode (mutually exclusive with --focus): runs `gsd-tools verify drift`, prints ranked markdown to stdout, no agent spawned |
+| `--drift` | Drift scan mode (mutually exclusive with --focus): runs `bm-tools verify drift`, prints ranked markdown to stdout, no agent spawned |
 | `--top N` | (drift mode) Limit report to top N findings (default 20) |
 | `--fail-on-score N` | (drift mode) Pass-through hard-gate: exit 1 if composite score is below N |
 | `--focus <area>` | Codebase scan focus (see table below); default `tech+arch` |
@@ -41,13 +41,13 @@ If the user input contains `--drift`:
 
 - This is a **drift scan**, not a codebase map. Do NOT validate focus, do NOT spawn `bm-codebase-mapper`, do NOT write to `.planning/codebase/`. Mutually exclusive with `--focus`.
 - Parse `--top N` (default 20) and `--fail-on-score N` (optional).
-- Build the command: `gsd-tools verify drift --scope . --top {N} --json` (append `--fail-on-score {N}` only when the user supplied it).
+- Build the command: `bm-tools verify drift --scope . --top {N} --json` (append `--fail-on-score {N}` only when the user supplied it).
 
 ```bash
 TOP=${top:-20}
 FAIL_FLAG=""
 [ -n "$fail_on_score" ] && FAIL_FLAG="--fail-on-score $fail_on_score"
-DRIFT_JSON=$(gsd-tools verify drift --scope . --top "$TOP" $FAIL_FLAG --json 2>&1)
+DRIFT_JSON=$(bm-tools verify drift --scope . --top "$TOP" $FAIL_FLAG --json 2>&1)
 ```
 
 Parse the JSON result:
@@ -81,7 +81,7 @@ Suppression is listed here for auditability (D-07).
 
 If `suppressed.length` is 0, emit the suppressed section with a "none" row so the auditability section is always present.
 
-Exit with the code returned by `gsd-tools verify drift` (non-zero only when `--fail-on-score` was set and the score is below the cutoff).
+Exit with the code returned by `bm-tools verify drift` (non-zero only when `--fail-on-score` was set and the score is below the cutoff).
 
 ### 1b. --focus mode
 
@@ -156,7 +156,7 @@ Use `/gsd:map-codebase` for a comprehensive 4-area parallel scan.
 
 <success_criteria>
 - [ ] `--drift` detected first, before focus resolution; mutually exclusive with `--focus`
-- [ ] Drift mode runs `gsd-tools verify drift` (no mapper agent, no .planning/codebase/ writes)
+- [ ] Drift mode runs `bm-tools verify drift` (no mapper agent, no .planning/codebase/ writes)
 - [ ] Drift report includes suppressed-pairs section (always present, D-07 auditability)
 - [ ] `--top N` and `--fail-on-score N` parsed and passed through in drift mode
 - [ ] Focus area correctly parsed (default: tech+arch) in non-drift mode

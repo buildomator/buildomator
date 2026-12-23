@@ -147,10 +147,10 @@ process.stdin.on('end', () => {
         // [PLUGIN PATCH] #PLUGIN-HOOK-CONTEXT-MONITOR
         // Upstream layout: <runtime-config>/hooks/ and <runtime-config>/get-shit-done/bin/ are siblings.
         // Plugin (flat) layout: hooks/ and bin/ are siblings at plugin root. Drop the
-        // 'get-shit-done' segment so gsd-tools.cjs is found in the plugin layout.
+        // 'get-shit-done' segment so bm-tools.cjs is found in the plugin layout.
         // If GSD_TOOLS_PATH is set (e.g. for testing or unusual installs), honor it.
         const gsdTools = process.env.GSD_TOOLS_PATH
-          || path.join(__dirname, '..', 'bin', 'gsd-tools.cjs');
+          || path.join(__dirname, '..', 'bin', 'bm-tools.cjs');
         // Coerce usedPct to a safe number in case bridge file is malformed
         const safeUsedPct = Number(usedPct) || 0;
         const stoppedAt = `context exhaustion at ${safeUsedPct}% (${new Date().toISOString().split('T')[0]})`;

@@ -5,12 +5,12 @@ const { routeCjsCommandFamily } = require('./cjs-command-router-adapter.cjs');
 
 /**
  * Manifest-backed phases subcommand router.
- * Keeps gsd-tools.cjs thin while preserving current CJS semantics:
+ * Keeps bm-tools.cjs thin while preserving current CJS semantics:
  * - list
  * - clear
  *
  * Note: `archive` is currently SDK-only (`phases.archive` handler in SDK query
- * registry). CJS `gsd-tools phases` intentionally supports list/clear only.
+ * registry). CJS `bm-tools phases` intentionally supports list/clear only.
  */
 function routePhasesCommand({ phase, milestone, args, cwd, raw, error }) {
   routeCjsCommandFamily({

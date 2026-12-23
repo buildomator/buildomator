@@ -9,7 +9,7 @@ From `$ARGUMENTS`:
 - Extract flags (prefixed with `--`)
 - Remaining text is description (for insert/add commands)
 
-## Using gsd-tools
+## Using bm-tools
 
 `find-phase` normalizes and validates in one step:
 

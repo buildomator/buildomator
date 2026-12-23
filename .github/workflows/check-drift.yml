@@ -177,9 +177,11 @@ jobs:
         run: node tests/claude-md-migrate.test.cjs
       - name: Run banner brand-token guard
         run: node tests/banner-brand.test.cjs
+      - name: Run bm-tools alias parity guard
+        run: node tests/bm-tools-alias.test.cjs
       - name: Smoke test verify drift JSON output
         run: |
-          node bin/gsd-tools.cjs verify drift --scope . --json | node -e \
+          node bin/bm-tools.cjs verify drift --scope . --json | node -e \
             "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const o=JSON.parse(s); if(typeof o!=='object'||!('skipped' in o))throw new Error('invalid drift JSON: '+s.slice(0,200)); process.exit(0);})"
 
   bash-hook-retry:

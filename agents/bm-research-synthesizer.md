@@ -55,7 +55,7 @@ cat .planning/research/ARCHITECTURE.md
 cat .planning/research/PITFALLS.md
 cat .planning/research/PRIOR-ART.md
 
-# Planning config loaded via bm-sdk query (or gsd-tools.cjs) in commit step
+# Planning config loaded via bm-sdk query (or bm-tools.cjs) in commit step
 ```
 
 Parse each file to extract:

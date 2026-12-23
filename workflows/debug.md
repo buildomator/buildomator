@@ -229,7 +229,7 @@ If summary shows `ABANDONED`: note session saved at `.planning/debug/{slug}.md` 
 `references/auto-memory-capture.md`. Gated on `workflow.auto_memory_capture` (default ON). If the
 resolved bug yields a durable `project` memory (non-obvious root cause + fix rationale a future
 session could not recover from the diff alone), write ONE memory via
-`gsd-tools write-decision-memory` and surface only the `Saved memory: <slug>` line. Skip silently
+`bm-tools write-decision-memory` and surface only the `Saved memory: <slug>` line. Skip silently
 for abandoned sessions or when the fix is self-evident from the code.
 
 </process>

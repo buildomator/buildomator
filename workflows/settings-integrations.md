@@ -2,7 +2,7 @@
 Interactive configuration of third-party integrations for GSD — search API keys
 (Brave / Firecrawl / Exa), code-review CLI routing (`review.models.<cli>`), and
 agent-skill injection (`agent_skills.<agent-type>`). Writes to
-`.planning/config.json` via `bm-sdk`/`gsd-tools` so unrelated keys are
+`.planning/config.json` via `bm-sdk`/`bm-tools` so unrelated keys are
 preserved, never clobbered.
 
 Separate from `/gsd:settings` (workflow toggles): API keys and cross-tool

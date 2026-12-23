@@ -15,7 +15,7 @@ This repo now ships **two plugins from one source**: `gsd` (source `./`) and `bm
    - `tests/config-schema-sdk-parity.test.cjs` (CJS/SDK config parity)
    - the file-layout, HANDOFF-schema, namespace, and user-docs-jargon drift detectors
    - To run the whole node suite locally: `for t in tests/*.test.cjs; do node "$t" || break; done`
-2. **`verify drift` and `verify conventions` exit 0** on the repo (`node bin/gsd-tools.cjs verify drift --scope . --json`).
+2. **`verify drift` and `verify conventions` exit 0** on the repo (`node bin/bm-tools.cjs verify drift --scope . --json`).
 3. **Rebuild `sdk/dist`** if any `sdk/src/**` changed: `cd sdk && npm run build`.
 4. **Bump the version and regenerate the bm package.** Bump only `.claude-plugin/plugin.json` `version` (the single source), then run `npm run build:bm`. That regenerates `dist/bm/` and syncs the version into both marketplace entries and the bm manifest, so you no longer hand-edit `.claude-plugin/marketplace.json`. Commit the regenerated `dist/bm/` together with the bump and the updated `marketplace.json`. Before tagging, run the local pre-tag commands `npm run check:bm-drift` (fresh regeneration must equal the committed `dist/bm/`) and `npm run validate:bm-plugin` (the generated bm manifest is schema-valid).
 5. **Update `CHANGELOG.md`** with the new version section.

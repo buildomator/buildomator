@@ -87,7 +87,7 @@ If SECURITY.md is missing, propose a short disclosure-policy file. Key propertie
   **Report a vulnerability**), so reports stay out of public issues.
 - **Scope:** frame the threat around attacker-controlled input executed as unintended
   code. For a plugin like this, that means a crafted planning document or a poisoned
-  upstream artifact driving a hook, `gsd-tools`, or the MCP server into arbitrary shell
+  upstream artifact driving a hook, `bm-tools`, or the MCP server into arbitrary shell
   execution or reading and writing files outside the project.
 - **Out of scope:** commands the maintainer deliberately runs, their own
   misconfiguration, and upstream software (Claude Code, Node.js) rather than this

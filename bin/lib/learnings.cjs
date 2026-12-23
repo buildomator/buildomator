@@ -304,7 +304,7 @@ function learningsPrune(olderThan, opts) {
 // ─── CLI Command Handlers ────────────────────────────────────────────────────
 
 /**
- * Handle `gsd-tools learnings list`
+ * Handle `bm-tools learnings list`
  * @param {boolean} raw - Raw output flag
  */
 function cmdLearningsList(raw) {
@@ -313,7 +313,7 @@ function cmdLearningsList(raw) {
 }
 
 /**
- * Handle `gsd-tools learnings query --tag <tag>`
+ * Handle `bm-tools learnings query --tag <tag>`
  * @param {string} tag
  * @param {boolean} raw - Raw output flag
  */
@@ -323,7 +323,7 @@ function cmdLearningsQuery(tag, raw) {
 }
 
 /**
- * Handle `gsd-tools learnings copy`
+ * Handle `bm-tools learnings copy`
  * @param {string} cwd - Current working directory
  * @param {boolean} raw - Raw output flag
  */
@@ -334,7 +334,7 @@ function cmdLearningsCopy(cwd, raw) {
 }
 
 /**
- * Handle `gsd-tools learnings prune --older-than <duration>`
+ * Handle `bm-tools learnings prune --older-than <duration>`
  * @param {string} olderThan - Duration string like "90d"
  * @param {boolean} raw - Raw output flag
  */
@@ -348,7 +348,7 @@ function cmdLearningsPrune(olderThan, raw) {
 }
 
 /**
- * Handle `gsd-tools learnings delete <id>`
+ * Handle `bm-tools learnings delete <id>`
  * @param {string} id
  * @param {boolean} raw - Raw output flag
  */
