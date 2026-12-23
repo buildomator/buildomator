@@ -488,7 +488,7 @@ function deleteCheckpoint(cwd) {
 // ─── CLI command handler ─────────────────────────────────────────────────────
 
 /**
- * CLI handler for `node gsd-tools.cjs checkpoint [--source S] [--context-notes "..."]`.
+ * CLI handler for `node bm-tools.cjs checkpoint [--source S] [--context-notes "..."]`.
  * Writes HANDOFF.json and emits the data as JSON on stdout.
  */
 function cmdCheckpoint(cwd, args, raw) {

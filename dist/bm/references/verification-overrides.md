@@ -157,7 +157,7 @@ overrides:
 Then re-run verification to apply.
 ```
 
-### Override via gsd-tools
+### Override via bm-tools
 
 Overrides can also be managed through the verification workflow:
 

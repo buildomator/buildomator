@@ -160,7 +160,7 @@ incomplete set (`paused`, `partial`, `incomplete`, `blocked`, `gaps`,
 `gaps_found`, `not-complete`, `not_complete`):
 ```bash
 # bm-sdk is OFF PATH in some sessions (node version switch); prefer the bundled tool.
-SUMMARY_STATUS=$(node bin/gsd-tools.cjs frontmatter get "$SUMMARY_PATH" status 2>/dev/null | tr -d '"' | tr '[:upper:]' '[:lower:]')
+SUMMARY_STATUS=$(node bin/bm-tools.cjs frontmatter get "$SUMMARY_PATH" status 2>/dev/null | tr -d '"' | tr '[:upper:]' '[:lower:]')
 # SDK equivalent: node sdk/dist/cli.js query frontmatter.get "$SUMMARY_PATH" status
 ```
 When `SUMMARY_STATUS` is in that set, STOP before dispatching the successor and
@@ -268,7 +268,7 @@ Check `branching_strategy` from init:
 Fork the new phase branch off `origin/HEAD` (the project's default branch), not the current HEAD — otherwise consecutive phases compound and stay unpushed (#2916). If `$BRANCH_NAME` already exists locally, reuse it as-is.
 
 ```bash
-DEFAULT_BRANCH=$(node "${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME/.claude/plugins/cache/gsd-plugin/bm/"*/ 2>/dev/null|sort -V|tail -1)}/bin/gsd-tools.cjs" base-branch)
+DEFAULT_BRANCH=$(node "${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME/.claude/plugins/cache/gsd-plugin/bm/"*/ 2>/dev/null|sort -V|tail -1)}/bin/bm-tools.cjs" base-branch)
 
 if git show-ref --verify --quiet "refs/heads/$BRANCH_NAME"; then
   git switch "$BRANCH_NAME" || { echo "ERROR: Could not switch to existing branch '$BRANCH_NAME'." >&2; exit 1; }
@@ -333,7 +333,7 @@ VERIFY_STATUS=$(bm-sdk query check.verification-status "${PHASE_NUMBER}" 2>/dev/
   | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const o=JSON.parse(s);console.log((o.data??o).status??"missing")}catch{console.log("missing")}})')
 
 PHASE_MARKED=$( (bm-sdk query roadmap.analyze 2>/dev/null \
-  || node "${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/plugins/cache/gsd-plugin/current}/bin/gsd-tools.cjs" roadmap analyze) \
+  || node "${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/plugins/cache/gsd-plugin/current}/bin/bm-tools.cjs" roadmap analyze) \
   | node -e 'let s="";const want=String(process.argv[1]).replace(/^0+(?=\d)/,"");process.stdin.on("data",d=>s+=d).on("end",()=>{try{const o=JSON.parse(s);const ph=((o.data??o).phases||[]).find(p=>String(p.number).replace(/^0+(?=\d)/,"")===want);console.log(ph&&ph.roadmap_complete===true?"true":"false")}catch{console.log("false")}})' "${PHASE_NUMBER}")
 ```
 

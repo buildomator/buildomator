@@ -150,7 +150,7 @@ Run the shared deterministic module (the SAME one `bm-code-reviewer` uses) via B
 ```bash
 ROOT="${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME/.claude/plugins/cache/gsd-plugin/bm/"*/ 2>/dev/null|sort -V|tail -1)}"
 # --scope <dir> derives within a subtree (e.g. the new files' directory); omit for repo-wide.
-node "$ROOT/bin/gsd-tools.cjs" verify conventions --derive --scope <relevant-dir>
+node "$ROOT/bin/bm-tools.cjs" verify conventions --derive --scope <relevant-dir>
 ```
 Parse the JSON `axes` array (`name`, `dominant`, `share`, `entropy`, `status`/`contested`, `variants`). Never-throws; on `{ "skipped": true }` write a one-line "convention derivation skipped (<reason>)" note and move on.
 

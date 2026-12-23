@@ -50,9 +50,9 @@ would match while the plan is not actually complete:
 
 ```bash
 # bm-sdk is OFF PATH in some sessions (node version switch); prefer the bundled tool.
-node bin/gsd-tools.cjs phase-plan-index XX-current
+node bin/bm-tools.cjs phase-plan-index XX-current
 # SDK equivalent: node sdk/dist/cli.js query phase-plan-index XX-current
-# Alternative: node bin/gsd-tools.cjs verify phase-completeness XX-current
+# Alternative: node bin/bm-tools.cjs verify phase-completeness XX-current
 ```
 
 **Verification logic:**

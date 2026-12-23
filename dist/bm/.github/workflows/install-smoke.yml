@@ -180,7 +180,7 @@ jobs:
           for seg in gsd bm; do
             TRIP="$HOME/.claude/plugins/cache/gsd-plugin/$seg/9.9.9/bin"
             mkdir -p "$TRIP"
-            printf '%s\n' 'process.stderr.write("FALLBACK-FIRED\n");process.exit(7);' > "$TRIP/gsd-tools.cjs"
+            printf '%s\n' 'process.stderr.write("FALLBACK-FIRED\n");process.exit(7);' > "$TRIP/bm-tools.cjs"
           done
 
           # Extract the first SessionStart hook command verbatim from dist/bm.
@@ -224,14 +224,14 @@ jobs:
 
           # Control: no marker -> the gsd copy writes HANDOFF.json.
           rm -f .planning/HANDOFF.json
-          echo '{"session_id":"'"$SID"'"}' | node "$GITHUB_WORKSPACE/bin/gsd-tools.cjs" hook post-tool-use
+          echo '{"session_id":"'"$SID"'"}' | node "$GITHUB_WORKSPACE/bin/bm-tools.cjs" hook post-tool-use
           test -f .planning/HANDOFF.json || { echo "FAIL: control run wrote no HANDOFF.json (smoke would be a false pass)"; exit 1; }
           echo "OK control: gsd copy wrote HANDOFF.json with no bm marker"
 
           # Yield: plant a bm-active marker, then the gsd copy must NOT re-write.
           rm -f .planning/HANDOFF.json
           node -e "require('$COEXIST').markBmActive('$SID')"
-          echo '{"session_id":"'"$SID"'"}' | node "$GITHUB_WORKSPACE/bin/gsd-tools.cjs" hook post-tool-use
+          echo '{"session_id":"'"$SID"'"}' | node "$GITHUB_WORKSPACE/bin/bm-tools.cjs" hook post-tool-use
           if [ -f .planning/HANDOFF.json ]; then echo "FAIL: gsd copy wrote HANDOFF.json despite the bm-active marker (did not yield)"; exit 1; fi
           echo "OK yield: gsd copy yielded (no HANDOFF.json) with the bm-active marker present"
 
@@ -266,7 +266,7 @@ jobs:
             if(count(hooks,"g=\x27bm\x27")!==19) fail("hooks.json bm plugin-segment occurrences != 19 (got "+count(hooks,"g=\x27bm\x27")+")");
             if(count(hooks,"g=\x27gsd\x27")!==0) fail("hooks.json still has gsd plugin-segment assignments (got "+count(hooks,"g=\x27gsd\x27")+")");
             if(count(hooks,"cache/gsd-plugin/gsd")!==0) fail("hooks.json still has a gsd-path literal");
-            if(count(hooks,"gsd-tools.cjs")<1) fail("hooks.json lost the gsd-tools.cjs identity token");
+            if(count(hooks,"bm-tools.cjs")<1) fail("hooks.json lost the bm-tools.cjs identity token");
 
             // Carrier 2: the run-bash-hook launcher resolves the cache dir itself.
             const launcher=fs.readFileSync("dist/bm/hooks/run-bash-hook.cjs","utf8");

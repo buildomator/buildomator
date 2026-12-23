@@ -477,7 +477,7 @@ async function main() {
 
   if (!cleanMode) {
     console.log('To remove these artifacts, run:');
-    console.log('  node bin/gsd-tools.cjs migrate --clean');
+    console.log('  node bin/bm-tools.cjs migrate --clean');
     console.log('');
     console.log('Or manually remove them following the migration guide in README.md.');
     console.log('');
@@ -670,7 +670,7 @@ function autoMigrate(cwd) {
   return { migrated: actions.length > 0, actions };
 }
 
-// Export for use by gsd-tools.cjs
+// Export for use by bm-tools.cjs
 module.exports = { main, autoMigrate, auditLegacyRoot, auditMcpJson, auditSettingsJson, auditHookFiles, auditNpmPackage };
 
 // Direct execution

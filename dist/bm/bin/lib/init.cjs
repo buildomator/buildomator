@@ -790,7 +790,7 @@ function cmdInitPhaseOp(cwd, phase, raw) {
     // Config
     commit_docs: config.commit_docs,
     // #2997: secret config keys may be either booleans (availability flags) or
-    // string API keys (when user did `gsd-tools config-set brave_search XXX`).
+    // string API keys (when user did `bm-tools config-set brave_search XXX`).
     // Pass booleans through; mask string values so the init bundle never echoes
     // plaintext credentials. SDK init.ts mirrors this masking.
     brave_search: typeof config.brave_search === 'string' ? maskIfSecret('brave_search', config.brave_search) : config.brave_search,
@@ -1335,7 +1335,7 @@ function cmdInitManager(cwd, raw) {
     const tokens = val.split(/\s+/).filter(Boolean);
     const safe = tokens.every(t => /^--[a-zA-Z0-9][-a-zA-Z0-9]*$/.test(t) || /^[a-zA-Z0-9][-a-zA-Z0-9_.]*$/.test(t));
     if (!safe) {
-      process.stderr.write(`gsd-tools: warning: manager.flags contains invalid tokens, ignoring: ${val}\n`);
+      process.stderr.write(`bm-tools: warning: manager.flags contains invalid tokens, ignoring: ${val}\n`);
       return '';
     }
     return val;

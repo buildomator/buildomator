@@ -289,7 +289,7 @@ const ERROR_REASON = Object.freeze({
   CONFIG_NO_FILE: 'config_no_file',
   CONFIG_PARSE_FAILED: 'config_parse_failed',
   CONFIG_INVALID_KEY: 'config_invalid_key',
-  // SDK / gsd-tools dispatch
+  // SDK / bm-tools dispatch
   SDK_FAIL_FAST: 'sdk_fail_fast',
   SDK_UNKNOWN_COMMAND: 'sdk_unknown_command',
   SDK_MISSING_ARG: 'sdk_missing_arg',
@@ -310,7 +310,7 @@ const ERROR_REASON = Object.freeze({
 
 /**
  * Process-level flag: when true, error() emits structured JSON to stderr
- * instead of plain "Error: <message>" text. Set by gsd-tools.cjs when the
+ * instead of plain "Error: <message>" text. Set by bm-tools.cjs when the
  * CLI is invoked with `--json-errors`. Tests opt in to typed-IR error
  * assertions by passing that flag and parsing the JSON.
  *
@@ -538,7 +538,7 @@ function loadConfig(cwd, options = {}) {
       if (!_warnedUnknownConfigKeys.has(warnKey)) {
         _warnedUnknownConfigKeys.add(warnKey);
         process.stderr.write(
-          `gsd-tools: warning: unknown config key(s) in .planning/config.json: ${unknownKeys.join(', ')} — these will be ignored\n`
+          `bm-tools: warning: unknown config key(s) in .planning/config.json: ${unknownKeys.join(', ')} — these will be ignored\n`
         );
       }
     }
@@ -752,9 +752,9 @@ function pruneOrphanedWorktrees(repoRoot) {
     const pruneResult = executeWorktreePrunePlan(plan);
     if (pruneResult && pruneResult.timedOut) {
       // AC2: surface structured warning instead of silently swallowing the timeout.
-      // Uses process.stderr.write to match the [gsd-tools] WARNING prefix style.
+      // Uses process.stderr.write to match the [bm-tools] WARNING prefix style.
       process.stderr.write(
-        '[gsd-tools] WARNING: worktree health check degraded' +
+        '[bm-tools] WARNING: worktree health check degraded' +
         ' — git worktree prune timed out after 10s.' +
         ' Orphaned worktree metadata may remain until the next successful run.\n'
       );
@@ -1452,7 +1452,7 @@ function getRoadmapPhaseInternal(cwd, phaseNum) {
  * so agents/ is at <configDir>/agents/.
  *
  * GSD_AGENTS_DIR env var overrides the default path. Used in tests and for
- * installs where the agents directory is not co-located with gsd-tools.cjs.
+ * installs where the agents directory is not co-located with bm-tools.cjs.
  *
  * @returns {string} Absolute path to the agents directory
  */

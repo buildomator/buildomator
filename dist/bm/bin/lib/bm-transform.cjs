@@ -32,7 +32,7 @@ const SANITIZER_LITERAL_TO = '/bm[:-]';
 // The plugin-root fallback carries the plugin-name segment in several exact
 // literal shapes. Each pair flips ONLY the fixed plugin-name segment gsd -> bm;
 // the marketplace directory (a runtime wildcard scan) and every surrounding
-// identity token (gsd-tools.cjs, run-bash-hook.cjs, the gsd-plugin marketplace
+// identity token (bm-tools.cjs, run-bash-hook.cjs, the gsd-plugin marketplace
 // name in the legacy literal) survive untouched. A LIST of exact-literal pairs so
 // the runtime carriers and the deferred reference-doc literal each flip in
 // lockstep, applied via split/join (never a regex over a bare gsd token).
@@ -71,7 +71,7 @@ function rewriteCommandRefs(text) {
  * Stamp the plugin-root fallback plugin-name segment from gsd to bm in every
  * literal shape the runtime carriers and the deferred reference-doc literal use
  * (see FALLBACK_PAIRS). Exact-literal split/join per pair, never a regex over a
- * bare gsd token, so surrounding identity tokens (gsd-tools.cjs, the gsd-plugin
+ * bare gsd token, so surrounding identity tokens (bm-tools.cjs, the gsd-plugin
  * marketplace name, run-bash-hook.cjs) survive. Idempotent for every shape: each
  * FROM literal is absent once flipped, and no TO literal contains another pair's
  * FROM, so order and repeat application are stable.

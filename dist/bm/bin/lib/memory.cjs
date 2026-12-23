@@ -451,7 +451,7 @@ function updateMemoryIndex(memoryDir, filename, description) {
 /**
  * Write phase memory to Claude Code's auto-memory system.
  *
- * Usage: gsd-tools write-phase-memory <phase-number>
+ * Usage: bm-tools write-phase-memory <phase-number>
  *
  * @param {string} cwd - Project root
  * @param {string} phaseNumber - Phase number (e.g., "03" or "3")
@@ -459,7 +459,7 @@ function updateMemoryIndex(memoryDir, filename, description) {
  */
 function cmdWritePhaseMemory(cwd, phaseNumber, raw) {
   if (!phaseNumber) {
-    exitError('Usage: gsd-tools write-phase-memory <phase-number>');
+    exitError('Usage: bm-tools write-phase-memory <phase-number>');
   }
 
   // Build the memory payload
@@ -551,7 +551,7 @@ function appendDecisionIndex(memoryDir, slug, title, hook) {
  * correct auto-memory path, assembles consistent frontmatter, writes the
  * file idempotently by slug, and flat-indexes it in MEMORY.md.
  *
- * Usage: gsd-tools write-decision-memory --slug <slug> --title <title> \
+ * Usage: bm-tools write-decision-memory --slug <slug> --title <title> \
  *          --description <hook> --type <user|feedback|project|reference> \
  *          --body-file <path>   (use '-' to read body from stdin)
  *
@@ -562,7 +562,7 @@ function appendDecisionIndex(memoryDir, slug, title, hook) {
 function cmdWriteDecisionMemory(cwd, opts, raw) {
   const { slug, title, description, type, bodyFile } = opts || {};
   if (!slug || !description || !type || !bodyFile) {
-    exitError('Usage: gsd-tools write-decision-memory --slug <slug> --title <title> --description <hook> --type <user|feedback|project|reference> --body-file <path|->');
+    exitError('Usage: bm-tools write-decision-memory --slug <slug> --title <title> --description <hook> --type <user|feedback|project|reference> --body-file <path|->');
   }
   // Slug must be filesystem-safe and match the memory spec's kebab-case shape.
   if (!/^[a-z0-9][a-z0-9_-]{0,79}$/.test(slug)) {

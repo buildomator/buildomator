@@ -179,7 +179,7 @@ Otherwise:
 DRIFT_FAIL=$(bm-sdk query config-get workflow.drift_fail_on_score --raw --default "")
 FAIL_FLAG=""
 [ -n "$DRIFT_FAIL" ] && FAIL_FLAG="--fail-on-score $DRIFT_FAIL"
-DRIFT_JSON=$(gsd-tools verify drift --scope . $FAIL_FLAG --json 2>&1)
+DRIFT_JSON=$(bm-tools verify drift --scope . $FAIL_FLAG --json 2>&1)
 ```
 
 Parse the JSON: extract `score`, `findings`, `suppressed`, `counts`.

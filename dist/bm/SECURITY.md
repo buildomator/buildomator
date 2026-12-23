@@ -1,6 +1,6 @@
 # Security Policy
 
-Buildomator is a Claude Code plugin that runs code on your machine: session hooks, an MCP server, the `gsd-tools` CLI, and git operations. Reports about that surface are welcome.
+Buildomator is a Claude Code plugin that runs code on your machine: session hooks, an MCP server, the `bm-tools` CLI, and git operations. Reports about that surface are welcome.
 
 ## Reporting a vulnerability
 
@@ -16,6 +16,6 @@ Only the latest released version line receives security fixes. Please reproduce 
 
 ## Scope
 
-**In scope:** the plugin executing attacker-controlled input as code you did not intend. For example, a crafted planning document (`PLAN.md`, `ROADMAP.md`, `STATE.md`) or a poisoned upstream artifact that drives a hook, `gsd-tools`, or the MCP server into arbitrary shell execution, or into reading or writing files outside the project.
+**In scope:** the plugin executing attacker-controlled input as code you did not intend. For example, a crafted planning document (`PLAN.md`, `ROADMAP.md`, `STATE.md`) or a poisoned upstream artifact that drives a hook, `bm-tools`, or the MCP server into arbitrary shell execution, or into reading or writing files outside the project.
 
 **Out of scope:** commands you deliberately run yourself (running commands and editing files under your direction is the plugin's job), your own misconfiguration, and vulnerabilities in Claude Code, Node.js, or other upstream software rather than in Buildomator's own code.

@@ -1,5 +1,5 @@
 <purpose>
-Orchestrate the full developer profiling flow: consent, session analysis (or questionnaire fallback), profile generation, result display, and artifact creation. Heavy lifting is done by `bm-sdk query` handlers (with legacy `gsd-tools.cjs` parity where needed) and the bm-user-profiler agent; this workflow orchestrates the sequence, handles branching, and provides the UX.
+Orchestrate the full developer profiling flow: consent, session analysis (or questionnaire fallback), profile generation, result display, and artifact creation. Heavy lifting is done by `bm-sdk query` handlers (with legacy `bm-tools.cjs` parity where needed) and the bm-user-profiler agent; this workflow orchestrates the sequence, handles branching, and provides the UX.
 </purpose>
 
 <required_reading>
@@ -366,7 +366,7 @@ bm-sdk query generate-claude-profile --analysis "$ANALYSIS_PATH" --global --json
 
 Display: "✓ Added profile section to $HOME/.claude/CLAUDE.md"
 
-**Error handling:** If any `bm-sdk query` or gsd-tools.cjs call fails, display the error message and use AskUserQuestion to offer "Retry" or "Skip this artifact". On retry, re-run the command. On skip, continue to next artifact.
+**Error handling:** If any `bm-sdk query` or bm-tools.cjs call fails, display the error message and use AskUserQuestion to offer "Retry" or "Skip this artifact". On retry, re-run the command. On skip, continue to next artifact.
 
 ---
 
@@ -439,7 +439,7 @@ rm -f "$ANALYSIS_PATH" 2>/dev/null
 - [ ] Profile written to USER-PROFILE.md via write-profile subcommand
 - [ ] Result display shows report card table and highlight reel with evidence
 - [ ] Artifact selection uses multiSelect with all options pre-selected
-- [ ] Artifacts generated sequentially via bm-sdk query (or gsd-tools.cjs) subcommands
+- [ ] Artifacts generated sequentially via bm-sdk query (or bm-tools.cjs) subcommands
 - [ ] Refresh diff shows changed dimensions when --refresh was used
 - [ ] Temp files cleaned up on completion
 </success_criteria>
