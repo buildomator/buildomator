@@ -1362,14 +1362,53 @@ async function runCommand(command, args, cwd, raw, defaultValue, originalCommand
                 const task = handoff.task || '?';
                 const handoffSource = handoff.source || 'unknown';
 
-                const systemMsg = [
-                  'GSD session continuity: Found checkpoint from previous session.',
-                  `Phase: ${phase}, Plan: ${plan}, Task: ${task} (source: ${handoffSource}).`,
-                  'Run /bm:resume-work to restore context and continue.',
-                  'Do this immediately without waiting for user input.'
-                ].join(' ');
+                // A checkpoint that is finished or long past is a leftover, not
+                // live work, and must not command an unattended resume. Nothing
+                // deletes HANDOFF.json when a phase completes: only
+                // /bm:resume-work clears it, so an automatic snapshot taken at
+                // the end of a phase otherwise keeps firing the directive at
+                // every later session start. Both conditions only demote the
+                // message; the checkpoint is still reported either way.
+                //   finished: the plan scan ran, found plans, and none remain.
+                //     Both lists empty means the scan could not resolve the
+                //     phase directory, which is not the same as finished, so
+                //     completed must be non-empty before this counts. An
+                //     explicit pause is exempt: a pause with nothing remaining
+                //     is still a deliberate stop.
+                //   stale: older than a week. A handoff that old has lost to
+                //     STATE.md and the git log. An unparseable or missing
+                //     timestamp is not treated as stale.
+                const STALE_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
+                const isManualPause = handoffSource === 'manual-pause';
+                const finished = !isManualPause
+                  && Array.isArray(handoff.remaining_tasks)
+                  && handoff.remaining_tasks.length === 0
+                  && Array.isArray(handoff.completed_tasks)
+                  && handoff.completed_tasks.length > 0;
+                let stale = false;
+                if (handoff.timestamp) {
+                  const written = Date.parse(handoff.timestamp);
+                  if (!Number.isNaN(written) && Date.now() - written > STALE_AFTER_MS) stale = true;
+                }
+
+                const systemMsg = (finished || stale)
+                  ? [
+                    'GSD session continuity: Found a checkpoint from a previous session, but it is',
+                    stale ? 'over a week old' : 'already finished',
+                    `(phase: ${phase}, plan: ${plan}, task: ${task}, source: ${handoffSource}).`,
+                    'Treat it as a leftover rather than live work: do not resume it unprompted.',
+                    'Run /bm:resume-work only if this is still the work you want.'
+                  ].join(' ')
+                  : [
+                    'GSD session continuity: Found checkpoint from previous session.',
+                    `Phase: ${phase}, Plan: ${plan}, Task: ${task} (source: ${handoffSource}).`,
+                    'Run /bm:resume-work to restore context and continue.',
+                    'Do this immediately without waiting for user input.'
+                  ].join(' ');
                 process.stdout.write(systemMsg);
-                process.stderr.write('GSD: session checkpoint detected, auto-resuming...\n');
+                process.stderr.write((finished || stale)
+                  ? 'GSD: leftover session checkpoint detected, not auto-resuming.\n'
+                  : 'GSD: session checkpoint detected, auto-resuming...\n');
               }
             }
           } catch { /* never break session start */ }

@@ -379,15 +379,19 @@ function generateCheckpoint(cwd, options = {}) {
  * Overwrites any existing file (D-05). Returns the data object on success.
  * Never throws — on failure returns a best-effort object with partial=true.
  *
- * Two guards prevent destructive no-op writes for automatic sources
+ * Three guards prevent destructive no-op writes for automatic sources
  * (auto-postool, auto-compact):
  *   (a) If `.planning/` does not exist the cwd is not a GSD project -- never
  *       create the directory or the file.
  *   (b) If the checkpoint has no active phase and no active task it is a
  *       trivial skeleton -- writing it would blank out any hand-authored
  *       HANDOFF.json that may exist. Skip the write.
- * Manual pause (source: "manual-pause") bypasses guard (b) so an explicit
- * /bm:pause-work in an idle project still produces the expected file.
+ *   (c) If the HANDOFF.json already on disk was written by an explicit pause,
+ *       leave it alone. Guard (b) only catches the fully-empty snapshot; one
+ *       with a phase but no plan and no task still passes it and still
+ *       overwrites the richer paused file.
+ * Manual pause (source: "manual-pause") bypasses guards (b) and (c) so an
+ * explicit /bm:pause-work always produces the expected file.
  */
 function writeCheckpoint(cwd, options = {}) {
   const data = generateCheckpoint(cwd, options);
@@ -411,6 +415,25 @@ function writeCheckpoint(cwd, options = {}) {
     }
 
     const outPath = path.join(planningDirPath, 'HANDOFF.json');
+
+    // Guard (c): an automatic source must not overwrite an explicit pause.
+    // /bm:pause-work writes a hand-authored handoff (next_action, blockers,
+    // human_actions_pending, context_notes); a STATE.md-derived snapshot can be
+    // strictly poorer, and guard (b) misses it whenever STATE.md still names a
+    // phase. The skip is self-clearing rather than sticky: /bm:resume-work
+    // deletes the file (`checkpoint --clear`), after which automatic
+    // checkpoints resume normally. An unreadable or unparseable file counts as
+    // absent so a corrupt handoff can never become permanent, and a manual
+    // pause may always overwrite, including another manual pause.
+    if (!isManualPause) {
+      let existingSource = null;
+      try {
+        existingSource = JSON.parse(fs.readFileSync(outPath, 'utf-8')).source;
+      } catch { /* missing, unreadable or malformed -- treat as absent */ }
+      if (existingSource === 'manual-pause') {
+        return data;
+      }
+    }
     // Serialize concurrent writers (e.g. two enabled plugins racing on the same
     // PostToolUse/PreCompact write) through the same O_EXCL lock STATE.md uses,
     // and write via the temp-file + atomic-rename helper so a lock-less reader

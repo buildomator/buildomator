@@ -8,6 +8,11 @@ History before 2.38.2 lives in git + the per-milestone archive (see `.planning/m
 
 ## [Unreleased]
 
+### Fixed
+
+- A paused handoff could be replaced by a thinner automatic one. `/bm:pause-work` writes `.planning/HANDOFF.json` with what you were doing: the next action, the blockers, anything waiting on a human. A PostToolUse checkpoint then rewrote that file from STATE.md roughly a minute later, and the replacement could be strictly poorer, with `plan` and `task` back to null and the blockers and pending human actions emptied. The existing guard only skipped a checkpoint with no phase and no task at all, so any project whose STATE.md still named a phase sailed past it. Automatic checkpoints now leave an explicit pause alone until `/bm:resume-work` clears it, which is what resume already does.
+- A finished or week-old checkpoint told a new session to resume work that was already done. Nothing removes HANDOFF.json when a phase completes, only `/bm:resume-work` does, so the last automatic snapshot of a finished phase kept greeting every later session with "Run /bm:resume-work to restore context and continue. Do this immediately without waiting for user input." This repo had been doing it for 33 days. Such a checkpoint is still reported, with the phase and plan named, but it is now described as a leftover and the instruction to resume it unprompted is gone. Finished means the plan scan ran, found plans and none remain; a scan that could not resolve the phase directory reads as unknown, not done, and an explicit pause with nothing remaining is still a deliberate stop. The age bound is 7 days.
+
 ## [5.2.0] - 2026-12-22
 
 Research gets two fixes and the stage banners get one. The build vs adopt verdict now stops and asks before the roadmapper acts on it, and every verdict, `build` included, is written to PROJECT.md Key Decisions, so a later milestone cannot re-derive a decision that was already made. Research fan-out can be capped with the new `workflow.research_concurrency` key for endpoints that queue silently instead of returning an error, which looks exactly like a hang. The stage-banner prefix now reads `BM`, which it should have since the Buildomator rebrand: the bm build transform rewrote command namespaces but never the brand token, so every `/bm:` command kept printing `GSD`.

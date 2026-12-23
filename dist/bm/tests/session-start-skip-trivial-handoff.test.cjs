@@ -199,6 +199,120 @@ check('no HANDOFF.json at all -> resume prompt silent', () => {
   });
 });
 
+// ── Leftover checkpoints must not command an unattended resume ───────────────
+//
+// Nothing deletes HANDOFF.json when a phase completes: only /bm:resume-work
+// clears it. So an automatic snapshot taken at the end of a phase kept firing
+// "Do this immediately without waiting for user input" at every later session
+// start, for as long as the file sat there. The checkpoint is still reported,
+// but the imperative is dropped when it is finished or over a week old.
+
+const IMPERATIVE = 'Do this immediately without waiting for user input';
+const LEFTOVER_MARKER = 'do not resume it unprompted';
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function finishedHandoff(overrides) {
+  // The shape bin/lib/checkpoint.cjs writes once every plan in the phase has a
+  // complete SUMMARY.md: completed non-empty, remaining empty.
+  return skeleton(Object.assign({
+    phase: '20',
+    phase_name: 'Adopt the Composite That Already Exists',
+    plan: '6',
+    total_tasks: 6,
+    completed_tasks: [{ id: '6', name: 'wire it up', status: 'done' }],
+    remaining_tasks: [],
+    next_action: 'Complete',
+    source: 'auto-postool',
+  }, overrides || {}));
+}
+
+check('finished checkpoint -> reported, but no auto-resume imperative', () => {
+  withTempRepo((dir) => {
+    writeHandoff(dir, finishedHandoff());
+    const r = runHook(dir, 'startup');
+    assert(r.stdout.includes(CONTINUITY_MARKER), `expected the checkpoint reported, got:\n${r.stdout}`);
+    assert(!r.stdout.includes(IMPERATIVE), `expected NO auto-resume imperative, got:\n${r.stdout}`);
+    assert(r.stdout.includes(LEFTOVER_MARKER), `expected the leftover wording, got:\n${r.stdout}`);
+    assert(r.stdout.includes('phase: Adopt the Composite That Already Exists'),
+      `expected the phase still named, got:\n${r.stdout}`);
+    assert(r.status === 0, `expected exit 0, got ${r.status}`);
+  });
+});
+
+check('week-old in-progress checkpoint -> reported, but no auto-resume imperative', () => {
+  withTempRepo((dir) => {
+    writeHandoff(dir, skeleton({
+      phase: '5',
+      phase_name: 'Auth Module',
+      plan: '5-01',
+      task: '5-02',
+      remaining_tasks: [{ id: '2', name: 'token refresh', status: 'not_started' }],
+      timestamp: new Date(Date.now() - 8 * DAY_MS).toISOString(),
+      source: 'auto-postool',
+    }));
+    const r = runHook(dir, 'startup');
+    assert(r.stdout.includes(CONTINUITY_MARKER), `expected the checkpoint reported, got:\n${r.stdout}`);
+    assert(!r.stdout.includes(IMPERATIVE), `expected NO auto-resume imperative, got:\n${r.stdout}`);
+    assert(r.stdout.includes('over a week old'), `expected the stale wording, got:\n${r.stdout}`);
+  });
+});
+
+check('fresh in-progress checkpoint -> auto-resume imperative still emits', () => {
+  withTempRepo((dir) => {
+    writeHandoff(dir, skeleton({
+      phase: '5',
+      phase_name: 'Auth Module',
+      plan: '5-01',
+      task: '5-02',
+      remaining_tasks: [{ id: '2', name: 'token refresh', status: 'not_started' }],
+      source: 'auto-postool',
+    }));
+    const r = runHook(dir, 'startup');
+    assert(r.stdout.includes(IMPERATIVE), `expected the auto-resume imperative, got:\n${r.stdout}`);
+    assert(!r.stdout.includes(LEFTOVER_MARKER), `expected NO leftover wording, got:\n${r.stdout}`);
+  });
+});
+
+check('a manual pause with nothing remaining is not treated as finished', () => {
+  // An explicit /bm:pause-work is a deliberate stop, whatever the plan scan
+  // found. It keeps the imperative.
+  withTempRepo((dir) => {
+    writeHandoff(dir, finishedHandoff({ source: 'manual-pause', status: 'paused' }));
+    const r = runHook(dir, 'startup');
+    assert(r.stdout.includes(IMPERATIVE), `expected the auto-resume imperative, got:\n${r.stdout}`);
+  });
+});
+
+check('both task lists empty -> a failed plan scan is not read as finished', () => {
+  // generateCheckpoint leaves both lists empty when it cannot resolve the phase
+  // directory. That is unknown, not done, so the imperative stays.
+  withTempRepo((dir) => {
+    writeHandoff(dir, skeleton({
+      phase: '5',
+      phase_name: 'Auth Module',
+      completed_tasks: [],
+      remaining_tasks: [],
+      source: 'auto-postool',
+    }));
+    const r = runHook(dir, 'startup');
+    assert(r.stdout.includes(IMPERATIVE), `expected the auto-resume imperative, got:\n${r.stdout}`);
+  });
+});
+
+check('unparseable timestamp is not treated as stale', () => {
+  withTempRepo((dir) => {
+    writeHandoff(dir, skeleton({
+      phase: '5',
+      phase_name: 'Auth Module',
+      remaining_tasks: [{ id: '2', name: 'token refresh', status: 'not_started' }],
+      timestamp: 'not a date',
+      source: 'auto-postool',
+    }));
+    const r = runHook(dir, 'startup');
+    assert(r.stdout.includes(IMPERATIVE), `expected the auto-resume imperative, got:\n${r.stdout}`);
+  });
+});
+
 const failed = checks.filter(([ok]) => !ok);
 const passed = checks.length - failed.length;
 

@@ -215,6 +215,118 @@ for (const [label, line] of [
   });
 }
 
+// ── (c) An automatic source must not overwrite an explicit pause ─────────────
+//
+// Guard (b) only catches the fully-empty snapshot. When STATE.md still names a
+// phase, an automatic snapshot has phase non-null and sails past (b), so before
+// guard (c) it replaced a /bm:pause-work handoff with a strictly poorer one:
+// plan and task went null, blockers and human_actions_pending were emptied, and
+// the hand-authored next_action and context_notes were lost.
+
+function pausedHandoff(overrides) {
+  return Object.assign({
+    version: '1.0',
+    timestamp: new Date().toISOString(),
+    source: 'manual-pause',
+    partial: false,
+    phase: '2',
+    phase_name: 'Thin Monitoring Slice',
+    phase_dir: '.planning/phases/02',
+    plan: '3',
+    task: 4,
+    total_tasks: 9,
+    status: 'paused',
+    completed_tasks: [],
+    remaining_tasks: [{ id: '3', name: 'retry path' }],
+    blockers: [{ description: 'a real blocker', type: 'technical', workaround: '' }],
+    human_actions_pending: ['rotate the API key'],
+    decisions: [],
+    uncommitted_files: [],
+    next_action: 'resume at task 4 of plan 3',
+    context_notes: 'hand authored by the pause workflow',
+  }, overrides || {});
+}
+
+function seedPaused(dir, overrides) {
+  // A phase line keeps the automatic snapshot non-trivial, so guard (b) cannot
+  // be what does the work in these cases. Guard (c) has to.
+  seedState(dir, writerPhaseLine(2, 'Thin Monitoring Slice'));
+  const hp = path.join(dir, '.planning', 'HANDOFF.json');
+  fs.writeFileSync(hp, JSON.stringify(pausedHandoff(overrides), null, 2) + '\n');
+  return hp;
+}
+
+for (const source of ['auto-postool', 'auto-compact']) {
+  check(`${source} must not overwrite a manual-pause handoff`, () => {
+    withTempDir((dir) => {
+      const hp = seedPaused(dir);
+      const before = fs.readFileSync(hp, 'utf8');
+
+      writeCheckpoint(dir, { source });
+
+      const after = JSON.parse(fs.readFileSync(hp, 'utf8'));
+      assert(after.source === 'manual-pause', `source was downgraded to ${after.source}`);
+      assert(after.plan === '3', `plan was downgraded to ${after.plan}`);
+      assert(after.task === 4, `task was downgraded to ${after.task}`);
+      assert(after.blockers.length === 1, `blockers were dropped (${after.blockers.length} left)`);
+      assert(
+        after.human_actions_pending.length === 1,
+        'human_actions_pending was emptied'
+      );
+      assert(
+        after.next_action === 'resume at task 4 of plan 3',
+        `next_action was overwritten with: ${after.next_action}`
+      );
+      assert(fs.readFileSync(hp, 'utf8') === before, 'the paused handoff must be byte-identical');
+    });
+  });
+}
+
+check('manual-pause may overwrite an existing manual-pause handoff', () => {
+  withTempDir((dir) => {
+    const hp = seedPaused(dir, { next_action: 'the older pause' });
+
+    writeCheckpoint(dir, { source: 'manual-pause' });
+
+    const after = JSON.parse(fs.readFileSync(hp, 'utf8'));
+    assert(after.source === 'manual-pause', `expected manual-pause, got ${after.source}`);
+    assert(
+      after.next_action !== 'the older pause',
+      'a fresh pause must replace the earlier one, not be skipped by guard (c)'
+    );
+  });
+});
+
+check('auto-postool still overwrites an existing automatic handoff', () => {
+  withTempDir((dir) => {
+    const hp = seedPaused(dir, { source: 'auto-postool', next_action: 'the older snapshot' });
+
+    writeCheckpoint(dir, { source: 'auto-postool' });
+
+    const after = JSON.parse(fs.readFileSync(hp, 'utf8'));
+    assert(after.source === 'auto-postool', `expected auto-postool, got ${after.source}`);
+    assert(
+      after.next_action !== 'the older snapshot',
+      'guard (c) must only protect a manual pause, not every existing file'
+    );
+  });
+});
+
+check('a corrupt existing handoff does not block an automatic write', () => {
+  // Otherwise a truncated or hand-mangled file would be permanent: nothing could
+  // ever replace it, because its source can never be read.
+  withTempDir((dir) => {
+    seedState(dir, writerPhaseLine(2, 'Thin Monitoring Slice'));
+    const hp = path.join(dir, '.planning', 'HANDOFF.json');
+    fs.writeFileSync(hp, '{ "source": "manual-pause", "phase":');
+
+    writeCheckpoint(dir, { source: 'auto-postool' });
+
+    const after = JSON.parse(fs.readFileSync(hp, 'utf8'));
+    assert(after.source === 'auto-postool', `corrupt file was not replaced (source ${after.source})`);
+  });
+});
+
 check('parsePhaseLine case table', () => {
   const must = [
     [`2 (Thin Monitoring Slice with Alerting and Watchdog) ${EM} EXECUTING`, '2', 'Thin Monitoring Slice with Alerting and Watchdog'],
