@@ -457,10 +457,10 @@ function handleRequest(request) {
     case 'resources/list':
       return sendResponse(id, {
         resources: [
-          { uri: 'gsd://state', name: 'GSD State', description: 'Current project state from STATE.md', mimeType: 'application/json' },
-          { uri: 'gsd://roadmap', name: 'GSD Roadmap', description: 'Project roadmap from ROADMAP.md', mimeType: 'text/markdown' },
-          { uri: 'gsd://requirements', name: 'GSD Requirements', description: 'Project requirements from REQUIREMENTS.md', mimeType: 'text/markdown' },
-          { uri: 'gsd://config', name: 'GSD Config', description: 'Project config from .planning/config.json', mimeType: 'application/json' }
+          { uri: 'gsd://state', name: 'Buildomator State', description: 'Current project state from STATE.md', mimeType: 'application/json' },
+          { uri: 'gsd://roadmap', name: 'Buildomator Roadmap', description: 'Project roadmap from ROADMAP.md', mimeType: 'text/markdown' },
+          { uri: 'gsd://requirements', name: 'Buildomator Requirements', description: 'Project requirements from REQUIREMENTS.md', mimeType: 'text/markdown' },
+          { uri: 'gsd://config', name: 'Buildomator Config', description: 'Project config from .planning/config.json', mimeType: 'application/json' }
         ]
       });
 
@@ -566,4 +566,4 @@ process.stdin.on('end', () => {
 });
 
 // Signal readiness
-process.stderr.write('GSD MCP server started (plugin-packaged)\n');
+process.stderr.write('Buildomator MCP server started (plugin-packaged)\n');

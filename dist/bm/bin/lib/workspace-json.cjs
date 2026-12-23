@@ -37,7 +37,7 @@ function readWorkspaceJson(cwd) {
       const parsed = JSON.parse(raw);
 
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        process.stderr.write('GSD: workspace.json is not a JSON object. Skipping.\n');
+        process.stderr.write('BM: workspace.json is not a JSON object. Skipping.\n');
         return null;
       }
 

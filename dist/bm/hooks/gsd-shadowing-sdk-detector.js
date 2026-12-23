@@ -94,7 +94,7 @@ function main() {
       hookEventName: 'SessionStart',
       additionalContext: [
         '',
-        'GSD: A shadowing SDK binary was detected in your PATH:',
+        'BM: A shadowing SDK binary was detected in your PATH:',
         ...foundLines,
         '  (plugin bundled wrappers: ' + path.join(root, 'bin') + ')',
         '',

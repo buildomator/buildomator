@@ -386,11 +386,15 @@ function generateCheckpoint(cwd, options = {}) {
  *   (b) If the checkpoint has no active phase and no active task it is a
  *       trivial skeleton -- writing it would blank out any hand-authored
  *       HANDOFF.json that may exist. Skip the write.
- *   (c) If the HANDOFF.json already on disk was written by an explicit pause,
- *       leave it alone. Guard (b) only catches the fully-empty snapshot; one
- *       with a phase but no plan and no task still passes it and still
- *       overwrites the richer paused file.
- * Manual pause (source: "manual-pause") bypasses guards (b) and (c) so an
+ *   (c) If the HANDOFF.json already on disk was written by an explicit pause
+ *       and carries a position, leave it alone. Guard (b) only catches the
+ *       fully-empty snapshot; one with a phase but no plan and no task still
+ *       passes it and still overwrites the richer paused file.
+ *   (d) If the checkpoint says every plan in the phase is done, do not write
+ *       it. Nothing removes HANDOFF.json when a phase completes, so creating
+ *       a finished snapshot leaves a file that greets later sessions as live
+ *       work.
+ * Manual pause (source: "manual-pause") bypasses guards (b), (c) and (d) so an
  * explicit /bm:pause-work always produces the expected file.
  */
 function writeCheckpoint(cwd, options = {}) {
@@ -425,15 +429,43 @@ function writeCheckpoint(cwd, options = {}) {
     // checkpoints resume normally. An unreadable or unparseable file counts as
     // absent so a corrupt handoff can never become permanent, and a manual
     // pause may always overwrite, including another manual pause.
+    //
+    // A manual pause carrying no position at all (phase null, task null) is NOT
+    // protected. Guard (b) lets a manual pause write a trivial skeleton, so one
+    // can exist with nothing in it, and protecting that would wedge the file:
+    // no automatic checkpoint could ever replace it, and the project would keep
+    // a contentless handoff until the next resume.
     if (!isManualPause) {
-      let existingSource = null;
+      let existing = null;
       try {
-        existingSource = JSON.parse(fs.readFileSync(outPath, 'utf-8')).source;
+        existing = JSON.parse(fs.readFileSync(outPath, 'utf-8'));
       } catch { /* missing, unreadable or malformed -- treat as absent */ }
-      if (existingSource === 'manual-pause') {
+      const existingHasPosition = !!existing
+        && (existing.phase !== null && existing.phase !== undefined
+          || existing.task !== null && existing.task !== undefined);
+      if (existing && existing.source === 'manual-pause' && existingHasPosition) {
         return data;
       }
     }
+
+    // Guard (d): an automatic source must not write a finished snapshot.
+    // Nothing removes HANDOFF.json when a phase completes, so the last
+    // automatic checkpoint of a finished phase used to sit there forever and
+    // greet every later session as live work. Refusing to create it is the
+    // root fix; the session-start reader demoting a leftover is the safety net
+    // for files written before this guard existed.
+    //
+    // Finished means the plan scan ran, found plans, and none remain. Both
+    // lists empty means the scan could not resolve the phase directory, which
+    // is unknown rather than done, so completed must be non-empty. A manual
+    // pause is exempt: pausing with nothing remaining is still a deliberate
+    // stop that the user asked to record.
+    if (!isManualPause
+      && Array.isArray(data.remaining_tasks) && data.remaining_tasks.length === 0
+      && Array.isArray(data.completed_tasks) && data.completed_tasks.length > 0) {
+      return data;
+    }
+
     // Serialize concurrent writers (e.g. two enabled plugins racing on the same
     // PostToolUse/PreCompact write) through the same O_EXCL lock STATE.md uses,
     // and write via the temp-file + atomic-rename helper so a lock-less reader
@@ -496,15 +528,21 @@ function cmdCheckpoint(cwd, args, raw) {
   // This must come before any other flag parsing — --clear is a mode switch,
   // not a modifier, and the writeCheckpoint path below must be unreachable
   // when --clear is set.
-  if (args.includes('--clear')) {
+  //
+  // The bare word `clear` is accepted as well as the flag. `bm-sdk query
+  // checkpoint.clear` has no native handler, so the SDK bridges it to the CLI
+  // as `checkpoint clear`; recognizing only `--clear` meant that call fell
+  // through and WROTE a checkpoint, which is the exact opposite of what its
+  // name promises, over the file it was asked to remove.
+  if (args.includes('--clear') || args[1] === 'clear') {
     const result = deleteCheckpoint(cwd);
     if (result.deleted) {
       try {
-        process.stderr.write('GSD: checkpoint cleared from .planning/HANDOFF.json\n');
+        process.stderr.write('BM: checkpoint cleared from .planning/HANDOFF.json\n');
       } catch { /* stderr closed — ignore */ }
     } else if (result.error) {
       try {
-        process.stderr.write('GSD: checkpoint clear failed: ' + result.error + '\n');
+        process.stderr.write('BM: checkpoint clear failed: ' + result.error + '\n');
       } catch { /* stderr closed — ignore */ }
     }
     // If neither deleted nor errored, the file simply wasn't there — that's
@@ -533,7 +571,7 @@ function cmdCheckpoint(cwd, args, raw) {
   const data = writeCheckpoint(cwd, { source, contextNotes, partial });
 
   try {
-    process.stderr.write('GSD: checkpoint saved to .planning/HANDOFF.json\n');
+    process.stderr.write('BM: checkpoint saved to .planning/HANDOFF.json\n');
   } catch { /* stderr closed — ignore */ }
 
   output(data, raw);
