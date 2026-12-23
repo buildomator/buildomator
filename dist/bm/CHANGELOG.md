@@ -8,6 +8,10 @@ History before 2.38.2 lives in git + the per-milestone archive (see `.planning/m
 
 ## [Unreleased]
 
+## [5.3.0] - 2026-12-23
+
+The session checkpoint stops working against you, and the last places that still said GSD now say BM. `.planning/HANDOFF.json` had two problems that between them made it untrustworthy: an automatic checkpoint could replace a handoff you deliberately wrote with a thinner one about a minute later, and a checkpoint left over from a finished phase kept telling every new session to resume work that was already done, with no age bound and nothing to delete it. Both are fixed at the source rather than papered over, and two further defects found while fixing them are in here too, including a `clear` command that wrote instead of clearing. The CLI is now `bm-tools.cjs` rather than `gsd-tools.cjs`, with the old name kept as a permanent alias, and the hook and CLI diagnostics around the already-rebranded banners now read `BM` as well.
+
 ### Changed
 
 - Hook and CLI messages say `BM` instead of `GSD`. The stage banners were rebranded last release, but the diagnostics around them were not, so a session still opened with "GSD session continuity: ..." and ordinary work printed "GSD: checkpoint saved". 44 message strings across 10 files now read `BM:`, or `Buildomator` where the full product name reads better (the MCP resource titles, the MCP server start line). Two deliberately still say GSD: the notice that enables the bm plugin for a `/gsd:` user, and the upstream release watcher, which really is reporting on gsd-core.
