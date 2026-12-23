@@ -163,7 +163,7 @@ function main() {
 
     // Warn when falling back from a stale CLAUDE_PLUGIN_ROOT to cached copy.
     if (firstCandidate && hookPath !== firstCandidate) {
-      process.stderr.write('GSD: plugin path stale, using ' + hookPath + '\n');
+      process.stderr.write('BM: plugin path stale, using ' + hookPath + '\n');
     }
 
     // First attempt.
@@ -173,7 +173,7 @@ function main() {
     let retries = 0;
     while (retries < MAX_RETRIES && isForkFailure(stderrText, status)) {
       process.stderr.write(
-        'GSD: bash fork() failed (Cygwin/BLODA); retrying ' +
+        'BM: bash fork() failed (Cygwin/BLODA); retrying ' +
         hookName + ' (attempt ' + (retries + 2) + ')...\n'
       );
       const retry = runHook(hookPath, stdinBuf);

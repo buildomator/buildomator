@@ -1350,7 +1350,7 @@ async function runCommand(command, args, cwd, raw, defaultValue, originalCommand
             const { autoMigrate } = require(migrationPath);
             const result = autoMigrate(cwd);
             if (result.migrated) {
-              const msg = ['GSD plugin: auto-migrated legacy install:', ...result.actions.map(a => `  - ${a}`)].join('\n');
+              const msg = ['BM: auto-migrated legacy install:', ...result.actions.map(a => `  - ${a}`)].join('\n');
               process.stderr.write(msg + '\n');
             }
           }
@@ -1402,22 +1402,22 @@ async function runCommand(command, args, cwd, raw, defaultValue, originalCommand
 
                 const systemMsg = (finished || stale)
                   ? [
-                    'GSD session continuity: Found a checkpoint from a previous session, but it is',
+                    'BM session continuity: Found a checkpoint from a previous session, but it is',
                     stale ? 'over a week old' : 'already finished',
                     `(phase: ${phase}, plan: ${plan}, task: ${task}, source: ${handoffSource}).`,
                     'Treat it as a leftover rather than live work: do not resume it unprompted.',
                     'Run /gsd:resume-work only if this is still the work you want.'
                   ].join(' ')
                   : [
-                    'GSD session continuity: Found checkpoint from previous session.',
+                    'BM session continuity: Found checkpoint from previous session.',
                     `Phase: ${phase}, Plan: ${plan}, Task: ${task} (source: ${handoffSource}).`,
                     'Run /gsd:resume-work to restore context and continue.',
                     'Do this immediately without waiting for user input.'
                   ].join(' ');
                 process.stdout.write(systemMsg);
                 process.stderr.write((finished || stale)
-                  ? 'GSD: leftover session checkpoint detected, not auto-resuming.\n'
-                  : 'GSD: session checkpoint detected, auto-resuming...\n');
+                  ? 'BM: leftover session checkpoint detected, not auto-resuming.\n'
+                  : 'BM: session checkpoint detected, auto-resuming...\n');
               }
             }
           } catch { /* never break session start */ }
@@ -1442,11 +1442,11 @@ async function runCommand(command, args, cwd, raw, defaultValue, originalCommand
               const contextString = buildContextString(workspaceJson, { maxFiles });
               if (contextString) {
                 process.stdout.write('\n\n' + contextString);
-                process.stderr.write('GSD: workspace.json intelligence injected.\n');
+                process.stderr.write('BM: workspace.json intelligence injected.\n');
               }
             }
           } catch (err) {
-            process.stderr.write('GSD: workspace.json block failed: ' + (err && err.message ? err.message : String(err)) + '\n');
+            process.stderr.write('BM: workspace.json block failed: ' + (err && err.message ? err.message : String(err)) + '\n');
           }
         }
       } else if (hookType === 'pre-compact') {
@@ -1454,9 +1454,9 @@ async function runCommand(command, args, cwd, raw, defaultValue, originalCommand
         try {
           const checkpoint = require('./lib/checkpoint.cjs');
           checkpoint.writeCheckpoint(cwd, { source: 'auto-compact', partial: false });
-          process.stderr.write('GSD: checkpoint saved to .planning/HANDOFF.json\n');
+          process.stderr.write('BM: checkpoint saved to .planning/HANDOFF.json\n');
         } catch (err) {
-          process.stderr.write('GSD: checkpoint save failed: ' + (err && err.message ? err.message : 'unknown error') + '\n');
+          process.stderr.write('BM: checkpoint save failed: ' + (err && err.message ? err.message : 'unknown error') + '\n');
         }
       } else if (hookType === 'stop') {
         // Elected for uniformity: this branch only reads the transcript for a
@@ -1536,7 +1536,7 @@ async function runCommand(command, args, cwd, raw, defaultValue, originalCommand
           }
         } catch (err) {
           // Best effort — never break tool dispatch
-          process.stderr.write('GSD: post-tool checkpoint skipped: ' + (err && err.message ? err.message : 'unknown error') + '\n');
+          process.stderr.write('BM: post-tool checkpoint skipped: ' + (err && err.message ? err.message : 'unknown error') + '\n');
         }
       }
       break;

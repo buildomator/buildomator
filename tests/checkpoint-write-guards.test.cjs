@@ -13,6 +13,7 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const { spawnSync } = require('child_process');
 
 const { writeCheckpoint, parsePhaseLine } = require(path.join(__dirname, '..', 'bin', 'lib', 'checkpoint.cjs'));
 
@@ -326,6 +327,119 @@ check('a corrupt existing handoff does not block an automatic write', () => {
     assert(after.source === 'auto-postool', `corrupt file was not replaced (source ${after.source})`);
   });
 });
+
+check('a contentless manual pause is NOT protected, so guard (c) cannot wedge', () => {
+  // Guard (b) lets a manual pause write a trivial skeleton, so one can exist
+  // with no phase and no task. If guard (c) protected that, no automatic
+  // checkpoint could ever replace it and the project would keep a contentless
+  // handoff until the next resume. Observed for real: `bm-sdk query
+  // checkpoint.clear` used to write exactly this skeleton.
+  withTempDir((dir) => {
+    seedState(dir, writerPhaseLine(2, 'Thin Monitoring Slice'));
+    const hp = path.join(dir, '.planning', 'HANDOFF.json');
+    fs.writeFileSync(hp, JSON.stringify(pausedHandoff({
+      phase: null, task: null, plan: null, next_action: null,
+    }), null, 2) + '\n');
+
+    writeCheckpoint(dir, { source: 'auto-postool' });
+
+    const after = JSON.parse(fs.readFileSync(hp, 'utf8'));
+    assert(
+      after.source === 'auto-postool',
+      'an automatic checkpoint must be able to replace a positionless manual pause'
+    );
+    assert(String(after.phase) === '2', `expected the real phase, got ${after.phase}`);
+  });
+});
+
+// ── (d) An automatic source must not write a finished snapshot ───────────────
+//
+// Nothing removes HANDOFF.json when a phase completes, so a finished snapshot
+// used to sit there and greet every later session as live work.
+
+function seedFinishedPhase(dir) {
+  seedState(dir, writerPhaseLine(2, 'Thin Monitoring Slice'));
+  const phaseDir = path.join(dir, '.planning', 'phases', '02-thin-monitoring-slice');
+  fs.mkdirSync(phaseDir, { recursive: true });
+  // One plan with a complete summary: the scan finds a plan and nothing remains.
+  fs.writeFileSync(path.join(phaseDir, '02-01-PLAN.md'), '---\nplan: 01\n---\n\n# Wire it up\n');
+  fs.writeFileSync(
+    path.join(phaseDir, '02-01-SUMMARY.md'),
+    '---\nstatus: complete\n---\n\n# Done\n'
+  );
+  return phaseDir;
+}
+
+for (const source of ['auto-postool', 'auto-compact']) {
+  check(`${source} writes nothing when every plan in the phase is done`, () => {
+    withTempDir((dir) => {
+      seedFinishedPhase(dir);
+      const probe = writeCheckpoint(dir, { source });
+      // Guard (d) only fires on a genuinely finished scan, so prove the scan ran.
+      assert(
+        probe.completed_tasks.length > 0 && probe.remaining_tasks.length === 0,
+        `fixture did not produce a finished scan: ${probe.completed_tasks.length} done, ${probe.remaining_tasks.length} left`
+      );
+      assert(
+        !fs.existsSync(path.join(dir, '.planning', 'HANDOFF.json')),
+        `${source} must not create a handoff for a finished phase`
+      );
+    });
+  });
+}
+
+check('manual-pause still writes for a finished phase', () => {
+  // Pausing with nothing remaining is a deliberate stop the user asked to record.
+  withTempDir((dir) => {
+    seedFinishedPhase(dir);
+    writeCheckpoint(dir, { source: 'manual-pause' });
+    const hp = path.join(dir, '.planning', 'HANDOFF.json');
+    assert(fs.existsSync(hp), 'manual-pause must still write');
+    assert(JSON.parse(fs.readFileSync(hp, 'utf8')).source === 'manual-pause', 'source must be manual-pause');
+  });
+});
+
+check('guard (d) does not fire when the plan scan found nothing', () => {
+  // Both lists empty means the phase directory could not be resolved. That is
+  // unknown, not done, so the checkpoint must still be written.
+  withTempDir((dir) => {
+    seedState(dir, writerPhaseLine(2, 'Thin Monitoring Slice'));
+    const probe = writeCheckpoint(dir, { source: 'auto-postool' });
+    assert(
+      probe.completed_tasks.length === 0 && probe.remaining_tasks.length === 0,
+      'fixture should have produced an unresolvable phase scan'
+    );
+    assert(
+      fs.existsSync(path.join(dir, '.planning', 'HANDOFF.json')),
+      'an unresolvable scan must not be mistaken for a finished phase'
+    );
+  });
+});
+
+// ── `checkpoint clear` must clear, under either spelling ────────────────────
+
+for (const form of [['checkpoint', '--clear'], ['checkpoint', 'clear']]) {
+  check(`\`${form.join(' ')}\` removes the handoff instead of writing one`, () => {
+    // `bm-sdk query checkpoint.clear` has no native handler, so the SDK bridges
+    // it to the CLI as `checkpoint clear`. Recognizing only the --clear flag
+    // meant that call fell through and WROTE a checkpoint over the file it was
+    // asked to delete. Observed for real against a 33-day-old handoff.
+    withTempDir((dir) => {
+      fs.mkdirSync(path.join(dir, '.planning'));
+      const hp = path.join(dir, '.planning', 'HANDOFF.json');
+      fs.writeFileSync(hp, JSON.stringify(pausedHandoff(), null, 2) + '\n');
+
+      const r = spawnSync(
+        process.execPath,
+        [path.join(__dirname, '..', 'bin', 'bm-tools.cjs'), '--cwd', dir, ...form],
+        { encoding: 'utf-8', timeout: 30000 }
+      );
+
+      assert(r.status === 0, `expected exit 0, got ${r.status}: ${r.stderr}`);
+      assert(!fs.existsSync(hp), `${form.join(' ')} must delete HANDOFF.json, not rewrite it`);
+    });
+  });
+}
 
 check('parsePhaseLine case table', () => {
   const must = [

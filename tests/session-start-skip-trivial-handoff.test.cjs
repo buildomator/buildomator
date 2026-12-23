@@ -2,7 +2,7 @@
 
 // Regression test for the trivial-handoff guard added in #12 (cherry-picked
 // from @dboeckenhoff). The session-start hook in bin/gsd-tools.cjs must skip
-// emitting the "GSD session continuity" resume system message when the
+// emitting the "BM session continuity" resume system message when the
 // HANDOFF.json shape is schema-valid-but-trivial (phase: null, task: null),
 // which is what bin/lib/checkpoint.cjs writes when PreCompact fires in an
 // idle session. Legacy or missing-field shapes (undefined !== null is true)
@@ -14,7 +14,7 @@ const os = require('os');
 const { spawnSync } = require('child_process');
 
 const HOOK_BIN = path.join(__dirname, '..', 'bin', 'gsd-tools.cjs');
-const CONTINUITY_MARKER = 'GSD session continuity';
+const CONTINUITY_MARKER = 'BM session continuity';
 
 function withTempRepo(fn) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-session-start-test-'));

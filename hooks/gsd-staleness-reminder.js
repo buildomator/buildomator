@@ -67,7 +67,7 @@ function main() {
       hookEventName: 'SessionStart',
       additionalContext: [
         '',
-        'GSD: Your cached plugin is ' + days + ' days old.',
+        'BM: Your cached plugin is ' + days + ' days old.',
         '  installed version: v' + release.version + ' (' + dateStr + ')',
         '  staleness threshold: ' + STALENESS_DAYS + ' days',
         '',

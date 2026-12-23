@@ -1664,6 +1664,10 @@ Parking path: gaps land in `.planning/ROADMAP.md` under `## Backlog` as 999.x en
 COMPLETION=$(bm-sdk query phase.complete "${PHASE_NUMBER}")
 # Clear the per-phase cross-shell handoff so the next phase starts fresh (#4915).
 rm -f .planning/tmp/execute-phase-handoff.env
+# Clear the session checkpoint too. Nothing else removes HANDOFF.json when a
+# phase finishes, so the last checkpoint of a completed phase used to sit there
+# and tell every later session to resume work that was already done.
+node "${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME/.claude/plugins/cache/gsd-plugin/gsd/"*/ 2>/dev/null|sort -V|tail -1)}/bin/bm-tools.cjs" checkpoint --clear 2>/dev/null || true
 ```
 
 The CLI handles:

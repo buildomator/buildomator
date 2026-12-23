@@ -50,7 +50,7 @@ function main() {
       hookEventName: 'SessionStart',
       additionalContext: [
         '',
-        'GSD: ' + flagged.length + ' logged decision(s) may contradict a standing rule in CLAUDE.md or PROJECT.md.',
+        'BM: ' + flagged.length + ' logged decision(s) may contradict a standing rule in CLAUDE.md or PROJECT.md.',
         '  pending record: .planning/reconcile-pending.json',
         '',
         'Read references/decision-reconciliation.md and follow its session-start branch:',
