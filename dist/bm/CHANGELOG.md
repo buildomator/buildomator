@@ -8,6 +8,10 @@ History before 2.38.2 lives in git + the per-milestone archive (see `.planning/m
 
 ## [Unreleased]
 
+### Changed
+
+- The CLI is now `bm-tools.cjs`. It was still called `gsd-tools.cjs`, so every workflow, skill and doc that showed you a command to run printed the old brand, the same gap the stage banners had: the rebrand renamed the commands and the SDK launcher but never this one. `gsd-tools.cjs` keeps working as an alias and is not going away, because the old name is baked into the hook commands inside every installed plugin cache and into user scripts. Both names are held to byte-identical output by a new parity gate, and the hook resolver now probes both, so its stale-path fallback still finds the CLI in a cached version from either side of the rename. Nothing you have written needs changing; new code should use `bm-tools.cjs`.
+
 ### Fixed
 
 - A paused handoff could be replaced by a thinner automatic one. `/bm:pause-work` writes `.planning/HANDOFF.json` with what you were doing: the next action, the blockers, anything waiting on a human. A PostToolUse checkpoint then rewrote that file from STATE.md roughly a minute later, and the replacement could be strictly poorer, with `plan` and `task` back to null and the blockers and pending human actions emptied. The existing guard only skipped a checkpoint with no phase and no task at all, so any project whose STATE.md still named a phase sailed past it. Automatic checkpoints now leave an explicit pause alone until `/bm:resume-work` clears it, which is what resume already does.
