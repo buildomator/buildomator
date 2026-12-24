@@ -1371,6 +1371,96 @@ function phaseChecklistBullet(phaseSource, anyState = false) {
 }
 
 /**
+ * The progress-table row grammar, defined once beside its checkbox siblings.
+ *
+ * The row that belongs to a phase is identified by its FIRST cell, which in
+ * real roadmaps is written `5.`, `5`, `Phase 5`, `**5. Name**` or a mix, so the
+ * cell is matched by shape rather than by one fixed prefix. The trailing
+ * lookahead only peeks: the number must be followed by a space, a tab, a cell
+ * boundary or a closing emphasis marker, so `5` never claims the `5.1` row and
+ * never claims the `50` row.
+ *
+ * @param {string} phaseSource - regex source for the phase token
+ * @returns {RegExp} line-anchored, group-free; the match is the whole row
+ */
+function progressTableRow(phaseSource) {
+  return new RegExp(
+    `^\\|[ \\t]*(?:\\*\\*|__)?[ \\t]*(?:Phase[ \\t]+)?${phaseSource}\\.?(?=[ \\t|*_])[^\\n]*$`,
+    'im'
+  );
+}
+
+/**
+ * Does this single table cell address the given phase? Same grammar as
+ * progressTableRow, anchored to the cell rather than to the line, so a table
+ * whose Phase column is not the first one can be addressed through its header.
+ *
+ * @param {string} cell - one cell's raw text
+ * @param {string} phaseSource - regex source for the phase token
+ * @returns {boolean}
+ */
+function phaseCellMatches(cell, phaseSource) {
+  return new RegExp(
+    `^[ \\t]*(?:\\*\\*|__)?[ \\t]*(?:Phase[ \\t]+)?${phaseSource}\\.?(?=[ \\t*_]|$)`,
+    'i'
+  ).test(String(cell));
+}
+
+/**
+ * Run a replace and say whether it bit.
+ *
+ * A bare `String.replace` that matches nothing is a silent no-op, so a writer
+ * built on one reports success whether or not the document it was handed has
+ * the shape the pattern expects. Writers that report an outcome should route
+ * their edits through this and report what came back, so a document that has
+ * drifted from the template fails loudly instead of being quietly skipped.
+ *
+ * @param {string} content
+ * @param {RegExp|string} pattern
+ * @param {string|Function} replacement
+ * @returns {{content: string, changed: boolean}}
+ */
+function replaceOrMiss(content, pattern, replacement) {
+  const next = content.replace(pattern, replacement);
+  return { content: next, changed: next !== content };
+}
+
+/**
+ * The header line of the markdown table that contains `rowStartIndex`, found by
+ * walking up the contiguous run of pipe-prefixed lines above it. Returns null
+ * when the row is not inside a table that has a header.
+ *
+ * @param {string} content
+ * @param {number} rowStartIndex - index into content of the row's first char
+ * @returns {string|null}
+ */
+function markdownTableHeader(content, rowStartIndex) {
+  if (typeof content !== 'string' || !(rowStartIndex >= 0)) return null;
+  const lines = content.slice(0, rowStartIndex).split('\n');
+  let i = lines.length - 2;
+  let header = null;
+  while (i >= 0 && /^[ \t]*\|/.test(lines[i])) {
+    header = lines[i];
+    i--;
+  }
+  return header;
+}
+
+/**
+ * Cells of a markdown table row, without the leading and trailing empties that
+ * splitting on `|` produces. Interior whitespace is kept so a rewritten row
+ * keeps the table's spacing.
+ *
+ * @param {string} row
+ * @returns {string[]}
+ */
+function splitTableRow(row) {
+  const parts = String(row).split('|');
+  if (parts.length < 3) return [];
+  return parts.slice(1, -1);
+}
+
+/**
  * #5543: run `edit` over the ROADMAP with every shipped `<details>` block hidden
  * and restored byte for byte afterwards. For writers whose active milestone
  * could not be resolved: the first `Phase N` in document order must never be
@@ -2324,6 +2414,11 @@ module.exports = {
   maskFences,
   planRowPattern,
   phaseChecklistBullet,
+  progressTableRow,
+  phaseCellMatches,
+  replaceOrMiss,
+  markdownTableHeader,
+  splitTableRow,
   editOutsideShippedBlocks,
   resolveMilestoneSection,
   searchPhaseInDir,

@@ -117,6 +117,8 @@ jobs:
         run: node tests/roadmap-field-multiline.test.cjs
       - name: Run roadmap checkbox-anchor guard test
         run: node tests/roadmap-checkbox-anchor.test.cjs
+      - name: Run roadmap progress-row writer guard test
+        run: node tests/roadmap-progress-row.test.cjs
       - name: Run drift path-egress guard test
         run: node tests/drift-path-egress.test.cjs
       - name: Run craft-skill propose-on-fit wiring guard test

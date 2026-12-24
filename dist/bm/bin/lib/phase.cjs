@@ -982,9 +982,15 @@ function decrementRoadmapPaddedPhaseNumber(raw, removedInt) {
  * Remove a phase section from ROADMAP.md and renumber all subsequent integer phases.
  */
 function updateRoadmapAfterPhaseRemoval(roadmapPath, targetPhase, isDecimal, removedInt, cwd) {
+  // cmdPhaseRemove used to claim roadmap_updated unconditionally. A ROADMAP
+  // that does not carry the phase leaves every replace below a no-op, so this
+  // reports what the content says instead.
+  let roadmapChanged = false;
+
   // Wrap entire read-modify-write in lock to prevent concurrent corruption
   withPlanningLock(cwd, () => {
     let content = fs.readFileSync(roadmapPath, 'utf-8');
+    const roadmapBefore = content;
     const escaped = escapeRegex(targetPhase);
 
     // #3601: the end-of-section lookahead is depth-aware. It captures the
@@ -1044,8 +1050,10 @@ function updateRoadmapAfterPhaseRemoval(roadmapPath, targetPhase, isDecimal, rem
       );
     }
 
+    roadmapChanged = content !== roadmapBefore;
     platformWriteSync(roadmapPath, content);
   });
+  return roadmapChanged;
 }
 
 function cmdPhaseRemove(cwd, targetPhase, options, raw) {
@@ -1086,7 +1094,7 @@ function cmdPhaseRemove(cwd, targetPhase, options, raw) {
   } catch { /* intentionally empty */ }
 
   // Update ROADMAP.md
-  updateRoadmapAfterPhaseRemoval(roadmapPath, targetPhase, isDecimal, parseInt(normalized, 10), cwd);
+  const roadmapChanged = updateRoadmapAfterPhaseRemoval(roadmapPath, targetPhase, isDecimal, parseInt(normalized, 10), cwd);
 
   // Update STATE.md phase count atomically (#P4.4)
   const statePath = path.join(planningDir(cwd), 'STATE.md');
@@ -1109,7 +1117,7 @@ function cmdPhaseRemove(cwd, targetPhase, options, raw) {
     directory_deleted: targetDir,
     renamed_directories: renamedDirs,
     renamed_files: renamedFiles,
-    roadmap_updated: true,
+    roadmap_updated: roadmapChanged,
     state_updated: fs.existsSync(statePath),
   }, raw);
 }

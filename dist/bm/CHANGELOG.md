@@ -8,6 +8,10 @@ History before 2.38.2 lives in git + the per-milestone archive (see `.planning/m
 
 ## [Unreleased]
 
+### Fixed
+
+- The ROADMAP progress table is updated whatever shape it is in, and a missed update is reported. `roadmap update-plan-progress` ticks a phase's plan checkboxes and rewrites its progress-table row in the same call, but it found the row by assuming the phase number opened the first cell, and it addressed the Plans, Status and Completed cells by counting columns, handling only a 4 or 5 column table. A row written `| Phase 5 |` or `| **5. Ground** |`, or a table carrying an extra column or missing one, left the row untouched while the checkboxes ticked and the command still reported success, so the row kept saying `Not started` for the rest of the phase and nothing could notice. The row is now located through the table's own header, so the Phase column does not have to be first and the column count does not matter, and the result carries `row_updated` with a reason when no row matched, plus a warning on stderr. `phase remove` likewise reported `roadmap_updated: true` without looking; it now reports what changed.
+
 ## [5.3.0] - 2026-12-23
 
 The session checkpoint stops working against you, and the last places that still said GSD now say BM. `.planning/HANDOFF.json` had two problems that between them made it untrustworthy: an automatic checkpoint could replace a handoff you deliberately wrote with a thinner one about a minute later, and a checkpoint left over from a finished phase kept telling every new session to resume work that was already done, with no age bound and nothing to delete it. Both are fixed at the source rather than papered over, and two further defects found while fixing them are in here too, including a `clear` command that wrote instead of clearing. The CLI is now `bm-tools.cjs` rather than `gsd-tools.cjs`, with the old name kept as a permanent alias, and the hook and CLI diagnostics around the already-rebranded banners now read `BM` as well.
