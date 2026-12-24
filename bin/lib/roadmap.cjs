@@ -4,7 +4,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { escapeRegex, normalizePhaseName, phaseMarkdownRegexSource, phaseMarkdownRegexSourceExact, output, error, findPhaseInternal, stripShippedMilestones, extractCurrentMilestone, replaceInCurrentMilestone, phaseTokenMatches, maskFencedBlocks, planRowPattern, phaseChecklistBullet } = require('./core.cjs');
+const { escapeRegex, normalizePhaseName, phaseMarkdownRegexSource, phaseMarkdownRegexSourceExact, output, error, findPhaseInternal, stripShippedMilestones, extractCurrentMilestone, replaceInCurrentMilestone, phaseTokenMatches, maskFencedBlocks, planRowPattern, phaseChecklistBullet, phaseCellMatches, splitTableRow } = require('./core.cjs');
 const { platformWriteSync } = require('./shell-command-projection.cjs');
 const { planningPaths, withPlanningLock } = require('./planning-workspace.cjs');
 const scanPhasePlans = require('./plan-scan.cjs');
@@ -393,6 +393,63 @@ function cmdRoadmapAnalyze(cwd, raw) {
   output(result, raw);
 }
 
+/**
+ * Locate the Plans/Status/Completed columns of a progress table from its header
+ * row, so a table that carries extra columns (Milestone, Requirements) or drops
+ * one (no Completed) is still written correctly. Addressing these by position
+ * is what made a 3 or 6 column table a silent no-op.
+ *
+ * `Plans Complete` also contains "complete", so the plans column is claimed
+ * first and the completed column is taken from what is left.
+ *
+ * @param {string|null} header
+ * @returns {{plans: number, status: number, completed: number}|null}
+ */
+function progressColumnMap(header) {
+  const cells = splitTableRow(header || '').map((c) => c.trim().toLowerCase());
+  if (cells.length === 0) return null;
+  const plans = cells.findIndex((c) => c.includes('plan'));
+  const status = cells.findIndex((c) => c.includes('status'));
+  const completed = cells.findIndex((c, i) => i !== plans && /complet/.test(c));
+  if (plans === -1 || status === -1) return null;
+  return { plans, status, completed };
+}
+
+/**
+ * Find the phase's row in a progress table by reading the table's header rather
+ * than assuming where anything sits. Every markdown table in the document is
+ * considered; one qualifies when its header has a Plans and a Status column,
+ * and its row qualifies when the cell under the Phase column (the first column
+ * when the header does not name one) addresses this phase.
+ *
+ * @returns {{line: number, columns: object}|{reason: string}}
+ */
+function findProgressRow(lines, phasePattern, phaseNum) {
+  let sawTable = false;
+  let i = 0;
+  while (i < lines.length) {
+    if (!/^[ \t]*\|/.test(lines[i])) { i++; continue; }
+    const start = i;
+    while (i < lines.length && /^[ \t]*\|/.test(lines[i])) i++;
+    const columns = progressColumnMap(lines[start]);
+    if (!columns) continue;
+    sawTable = true;
+    const headerCells = splitTableRow(lines[start]).map((c) => c.trim().toLowerCase());
+    const phaseCol = Math.max(0, headerCells.findIndex((c) => c.includes('phase')));
+    // start is the header, start + 1 the `|---|` separator.
+    for (let r = start + 2; r < i; r++) {
+      const cells = splitTableRow(lines[r]);
+      if (cells.length <= phaseCol) continue;
+      if (phaseCellMatches(cells[phaseCol], phasePattern)) return { line: r, columns };
+    }
+  }
+  return {
+    reason: sawTable
+      ? `no progress table row addressing phase ${phaseNum}`
+      : 'no progress table with Plans and Status columns found',
+  };
+}
+
 function cmdRoadmapUpdatePlanProgress(cwd, phaseNum, raw) {
   if (!phaseNum) {
     error('phase number required for roadmap update-plan-progress');
@@ -426,32 +483,43 @@ function cmdRoadmapUpdatePlanProgress(cwd, phaseNum, raw) {
     return;
   }
 
+  // A missed edit is reported, not swallowed: a ROADMAP whose table has drifted
+  // from the shape this writer expects used to tick the plan checkboxes, leave
+  // the row untouched and still report success.
+  let rowUpdated = false;
+  let rowMissReason = null;
+
   // Wrap entire read-modify-write in lock to prevent concurrent corruption
   withPlanningLock(cwd, () => {
     let roadmapContent = fs.readFileSync(roadmapPath, 'utf-8');
     const phasePattern = phaseMarkdownRegexSource(phaseNum);
 
-    // Progress table row: update Plans/Status/Date columns (handles 4 or 5 column tables)
-    const tableRowPattern = new RegExp(
-      `^(\\|\\s*${phasePattern}\\.?\\s[^|]*(?:\\|[^\\n]*))$`,
-      'im'
-    );
+    // Progress table row: rewrite the Plans/Status/Completed cells, located by
+    // the table's own header rather than by position, so a table with extra or
+    // missing columns is written instead of silently skipped.
     const dateField = isComplete ? ` ${today} ` : '  ';
-    roadmapContent = roadmapContent.replace(tableRowPattern, (fullRow) => {
-      const cells = fullRow.split('|').slice(1, -1); // drop leading/trailing empty from split
-      if (cells.length === 5) {
-        // 5-col: Phase | Milestone | Plans | Status | Completed
-        cells[2] = ` ${summaryCount}/${planCount} `;
-        cells[3] = ` ${status.padEnd(11)}`;
-        cells[4] = dateField;
-      } else if (cells.length === 4) {
-        // 4-col: Phase | Plans | Status | Completed
-        cells[1] = ` ${summaryCount}/${planCount} `;
-        cells[2] = ` ${status.padEnd(11)}`;
-        cells[3] = dateField;
+    const lines = roadmapContent.split('\n');
+    const found = findProgressRow(lines, phasePattern, phaseNum);
+    if (found.reason) {
+      rowMissReason = found.reason;
+    } else {
+      const { columns } = found;
+      const cells = splitTableRow(lines[found.line]);
+      if (cells.length <= Math.max(columns.plans, columns.status)) {
+        rowMissReason = 'progress table row has fewer cells than its header';
+      } else {
+        cells[columns.plans] = ` ${summaryCount}/${planCount} `;
+        cells[columns.status] = ` ${status.padEnd(11)}`;
+        if (columns.completed !== -1 && columns.completed < cells.length) {
+          cells[columns.completed] = dateField;
+        }
+        lines[found.line] = '|' + cells.join('|') + '|';
+        roadmapContent = lines.join('\n');
+        // The row was found and now holds the right values. A re-run that
+        // changes no bytes is still a hit, so idempotence is not a failure.
+        rowUpdated = true;
       }
-      return '|' + cells.join('|') + '|';
-    });
+    }
 
     // Update plan count in phase detail section
     const planCountPattern = new RegExp(
@@ -481,8 +549,13 @@ function cmdRoadmapUpdatePlanProgress(cwd, phaseNum, raw) {
 
     platformWriteSync(roadmapPath, roadmapContent);
   });
+  if (!rowUpdated) {
+    process.stderr.write(`BM: ROADMAP progress row for phase ${phaseNum} was not updated (${rowMissReason}).\n`);
+  }
   output({
     updated: true,
+    row_updated: rowUpdated,
+    ...(rowUpdated ? {} : { reason: rowMissReason }),
     phase: phaseNum,
     plan_count: planCount,
     summary_count: summaryCount,
