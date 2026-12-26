@@ -1,6 +1,6 @@
 # Smart Discuss — Autonomous Mode
 
-Smart discuss is the autonomous-optimized variant of `gsd-discuss-phase`. It proposes grey area answers in batch tables — the user accepts or overrides per area — then writes an identical CONTEXT.md to what discuss-phase produces.
+Smart discuss is the autonomous-optimized variant of `gsd-discuss-phase`. It decides grey area answers itself, displays them per area as a table for the record, and writes an identical CONTEXT.md to what discuss-phase produces. It never asks the user anything: the autonomous contract in `workflows/autonomous.md` permits four pauses and grey area acceptance is not one of them. `/bm:autonomous --interactive` is the mode that asks.
 
 **Inputs:** `PHASE_NUM` from execute_phase. Run init to get phase paths:
 
@@ -133,54 +133,33 @@ Generate **3-4 grey areas** with **~4 questions each**. For each question:
 
 ---
 
-## Sub-step 4: Present Proposals Per Area
+## Sub-step 4: Record Proposals Per Area
 
-Present grey areas **one at a time**. For each area (M of N):
+The run is unattended, so the recommended answer for every question is taken as
+the decision. Do not call AskUserQuestion anywhere in this sub-step.
 
-Display a table:
+Display each area's table (M of N) as the visible record of what was chosen, so
+the user can audit the decisions afterwards in the transcript and in CONTEXT.md:
 
 ```
 ### Grey Area {M}/{N}: {Area Name}
 
-| # | Question | ✅ Recommended | Alternative(s) |
-|---|----------|---------------|-----------------|
-| 1 | {question} | {answer} — {rationale} | {alt1}; {alt2} |
+| # | Question | Decision | Alternative(s) not taken |
+|---|----------|----------|--------------------------|
+| 1 | {question} | {answer} reason: {rationale} | {alt1}; {alt2} |
 | ... (one row per question) |
 ```
 
-Then prompt the user via **AskUserQuestion**:
-- **header:** "Area {M}/{N}"
-- **question:** "Accept these answers for {Area Name}?"
-- **options:** Build dynamically — always "Accept all" first, then "Change Q1" through "Change QN" for each question (up to 4), then "Discuss deeper" last. Cap at 6 explicit options max (AskUserQuestion adds "Other" automatically).
+Record the recommended answer for every question, then move to the next area.
+Keep the alternatives in the table: they are what makes a wrong auto-decision
+visible and correctable later.
 
-**On "Accept all":** Record all recommended answers for this area. Move to next area.
+Where the generation step in Sub-step 3 could not reach a defensible
+recommendation for a question, record it as Claude's Discretion rather than
+forcing a choice, and it will surface under that heading in CONTEXT.md.
 
-**On "Change QN":** Use AskUserQuestion with the alternatives for that specific question:
-- **header:** "{Area Name}"
-- **question:** "Q{N}: {question text}"
-- **options:** List the 1-2 alternatives plus "You decide" (maps to Claude's Discretion)
-
-Record the user's choice. Re-display the updated table with the change reflected. Re-present the full acceptance prompt so the user can make additional changes or accept.
-
-**On "Discuss deeper":** Switch to interactive mode for this area only — ask questions one at a time using AskUserQuestion with 2-3 concrete options per question plus "You decide". After 4 questions, prompt:
-- **header:** "{Area Name}"
-- **question:** "More questions about {area name}, or move to next?"
-- **options:** "More questions" / "Next area"
-
-If "More questions", ask 4 more. If "Next area", display final summary table of captured answers for this area and move on.
-
-**On "Other" (free text):** Interpret as either a specific change request or general feedback. Incorporate into the area's decisions, re-display updated table, re-present acceptance prompt.
-
-**Scope creep handling:** If user mentions something outside the phase domain:
-
-```
-"{Feature} sounds like a new capability — that belongs in its own phase.
-I'll note it as a deferred idea.
-
-Back to {current area}: {return to current question}"
-```
-
-Track deferred ideas internally for inclusion in CONTEXT.md.
+Track any out-of-scope capability the phase goal implies but does not cover as a
+deferred idea, for the `<deferred>` section of CONTEXT.md.
 
 ---
 
@@ -207,6 +186,10 @@ Use **exactly** this structure (identical to discuss-phase output):
 
 <decisions>
 ## Implementation Decisions
+
+*Auto-selected by smart discuss during an autonomous run. These answers were not
+confirmed by the user. Re-run the phase with `/bm:autonomous --interactive`, or
+`/bm:discuss-phase {PHASE_NUM}`, to decide them yourself.*
 
 ### {Area 1 Name}
 - {Accepted/chosen answer for Q1}

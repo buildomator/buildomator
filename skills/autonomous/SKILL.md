@@ -13,7 +13,7 @@ allowed-tools:
   - Agent
 ---
 <objective>
-Execute all remaining milestone phases autonomously. For each phase: discuss → plan → execute. Pauses only for user decisions (grey area acceptance, blockers, validation requests).
+Execute all remaining milestone phases autonomously. For each phase: discuss → plan → execute. Pauses only for verification that needs a human, gaps that survive one auto-retry, milestone audit gaps, and blockers. Grey areas are decided automatically; use `--interactive` to decide them yourself.
 
 Uses ROADMAP.md phase discovery and Skill() flat invocations for each phase command. After all phases complete: milestone audit → complete → cleanup.
 
