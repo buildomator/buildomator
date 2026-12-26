@@ -29,7 +29,7 @@ function readWorkspaceJson(cwd) {
       raw = fs.readFileSync(filePath, 'utf-8');
     } catch (e) {
       if (e.code === 'ENOENT') continue;
-      process.stderr.write(`GSD: workspace.json at ${filePath} could not be read (${e.code || e.message}). Skipping.\n`);
+      process.stderr.write(`BM: workspace.json at ${filePath} could not be read (${e.code || e.message}). Skipping.\n`);
       return null;
     }
 
@@ -46,7 +46,7 @@ function readWorkspaceJson(cwd) {
         const supportedMajors = SUPPORTED_VERSIONS.map(v => v.split('.')[0]);
         if (!supportedMajors.includes(fileMajor)) {
           process.stderr.write(
-            `GSD: workspace.json requires version ${String(parsed.version)} ` +
+            `BM: workspace.json requires version ${String(parsed.version)} ` +
             `but this plugin supports ${SUPPORTED_VERSIONS.join(', ')}. ` +
             `Update gsd-plugin or regenerate your workspace.json.\n`
           );
@@ -56,7 +56,7 @@ function readWorkspaceJson(cwd) {
 
       return parsed;
     } catch (err) {
-      process.stderr.write(`GSD: workspace.json at ${filePath} is not valid JSON. Skipping. (${err.message})\n`);
+      process.stderr.write(`BM: workspace.json at ${filePath} is not valid JSON. Skipping. (${err.message})\n`);
       return null;
     }
   }
@@ -96,7 +96,7 @@ function buildContextString(workspaceJson, options) {
     if (generated.fileIndex && typeof generated.fileIndex === 'object' && !Array.isArray(generated.fileIndex)) {
       const allEntries = Object.entries(generated.fileIndex);
       if (allEntries.length > MAX_INDEX_ENTRIES) {
-        process.stderr.write(`GSD: workspace.json fileIndex has ${allEntries.length} entries; processing first ${MAX_INDEX_ENTRIES}.\n`);
+        process.stderr.write(`BM: workspace.json fileIndex has ${allEntries.length} entries; processing first ${MAX_INDEX_ENTRIES}.\n`);
       }
       const fragileFromIndex = allEntries
         .slice(0, MAX_INDEX_ENTRIES)
