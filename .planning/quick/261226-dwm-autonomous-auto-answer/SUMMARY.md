@@ -78,12 +78,15 @@ prescribes. 27/27 now.
 - Passing, run per file with timeout and the absolute node path:
   `execute-phase-resume-gaps`, `craft-skill-propose-on-fit-guard`,
   `workflow-spawn-model` (5/5), `agent-skills-plugin-form` (7/7),
-  `effort-frontmatter`, `legacy-path-sweep`, `bm-parity`.
-- `tests/config-gates-adoption.test.cjs` NOT verified locally. It hangs at the
-  "fixture matrix" stage and exits 124 on timeout. Proven pre-existing and not
-  caused by this change: a `git archive HEAD` copy hangs at the identical stage
-  with a 300s timeout. It is CI-registered, so CI is the signal for it; this is
-  the known local macOS quirk, not a regression.
+  `effort-frontmatter`, `legacy-path-sweep`, `bm-parity`, `build-bm-drift`.
+  `build-bm-drift` needs 353s and first looked like a hang against a 180s
+  timeout; it passes.
+- `tests/config-gates-adoption.test.cjs` NOT verified locally, the one gap. It
+  stalls at the "fixture matrix" stage and exits 124. Proven pre-existing and not
+  caused by this change: a `git archive HEAD` copy stalls at the identical stage
+  under a 300s timeout, which is long enough that this is a hang rather than the
+  slowness `build-bm-drift` turned out to have. It is CI-registered, so CI is the
+  signal for it. Worth a look on its own, separately from this task.
 - `dist/bm` regenerated and verified to carry the change: 0 occurrences of
   "Accept these answers" in the built reference, and the built workflow and skill
   carry the corrected pause lists. A stale `dist/bm` is the failure mode that
