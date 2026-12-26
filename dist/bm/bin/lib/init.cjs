@@ -430,7 +430,7 @@ function cmdInitNewProject(cwd, raw) {
       return false;
     }
     hasCode = findCodeFiles(cwd, 0);
-  } catch { /* intentionally empty — best-effort detection */ }
+  } catch { /* intentionally empty, best-effort detection */ }
 
   hasPackageFile = pathExistsInternal(cwd, 'package.json') ||
                    pathExistsInternal(cwd, 'requirements.txt') ||
@@ -1231,7 +1231,7 @@ function cmdInitManager(cwd, raw) {
   for (const phase of phases) {
     phase.deps_display = (phase.dep_phases && phase.dep_phases.length > 0)
       ? phase.dep_phases.join(',')
-      : '—';
+      : '-';
   }
 
   for (const phase of phases) {
@@ -1734,7 +1734,7 @@ function buildAgentSkillsBlock(config, agentType, projectRoot) {
       const skillName = skillPath.slice(7);
       // Explicit empty-name guard before regex for clearer error message
       if (!skillName) {
-        process.stderr.write(`[agent-skills] WARNING: "global:" prefix with empty skill name — skipping\n`);
+        process.stderr.write(`[agent-skills] WARNING: "global:" prefix with empty skill name. Skipping.\n`);
         continue;
       }
       // A colon in the name marks the `<plugin>:<skill>` plugin-skill form: no filesystem
@@ -1753,19 +1753,19 @@ function buildAgentSkillsBlock(config, agentType, projectRoot) {
       }
       // Sanitize: skill name must be alphanumeric, hyphens, or underscores only
       if (!/^[a-zA-Z0-9_-]+$/.test(skillName)) {
-        process.stderr.write(`[agent-skills] WARNING: Invalid global skill name "${skillName}" — skipping\n`);
+        process.stderr.write(`[agent-skills] WARNING: Invalid global skill name "${skillName}". Skipping.\n`);
         continue;
       }
       // Cline is rules-based and has no global skills directory
       if (globalSkillsBase === null) {
-        process.stderr.write(`[agent-skills] WARNING: Runtime "${runtime}" does not use a skills directory — "global:${skillName}" is not supported on this runtime\n`);
+        process.stderr.write(`[agent-skills] WARNING: Runtime "${runtime}" does not use a skills directory, so "global:${skillName}" is not supported on this runtime\n`);
         continue;
       }
       const globalSkillDir = getGlobalSkillDir(runtime, skillName);
       const globalSkillMd = path.join(globalSkillDir, 'SKILL.md');
       const displayPath = getGlobalSkillDisplayPath(runtime, skillName);
       if (!fs.existsSync(globalSkillMd)) {
-        process.stderr.write(`[agent-skills] WARNING: Global skill not found at "${displayPath}/SKILL.md" — skipping\n`);
+        process.stderr.write(`[agent-skills] WARNING: Global skill not found at "${displayPath}/SKILL.md". Skipping.\n`);
         continue;
       }
       // Symlink escape guard: validatePath resolves symlinks and enforces
@@ -1780,7 +1780,7 @@ function buildAgentSkillsBlock(config, agentType, projectRoot) {
         process.stderr.write(`[agent-skills] NOTE: Global skill "${skillName}" accepted via trusted_global_roots (resolves under ${trustedRoot})\n`);
       }
       if (!pathCheck.safe && !trustedRoot) {
-        process.stderr.write(`[agent-skills] WARNING: Global skill "${skillName}" failed path check (symlink escape?) — skipping\n`);
+        process.stderr.write(`[agent-skills] WARNING: Global skill "${skillName}" failed path check (symlink escape?). Skipping.\n`);
         continue;
       }
       validPaths.push({ kind: 'path', ref: `${globalSkillDir}/SKILL.md`, display: displayPath });
@@ -1797,7 +1797,7 @@ function buildAgentSkillsBlock(config, agentType, projectRoot) {
     // Check that the skill directory and SKILL.md exist
     const skillMdPath = path.join(projectRoot, skillPath, 'SKILL.md');
     if (!fs.existsSync(skillMdPath)) {
-      process.stderr.write(`[agent-skills] WARNING: Skill not found at "${skillPath}/SKILL.md" — skipping\n`);
+      process.stderr.write(`[agent-skills] WARNING: Skill not found at "${skillPath}/SKILL.md". Skipping.\n`);
       continue;
     }
 

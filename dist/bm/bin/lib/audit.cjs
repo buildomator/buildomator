@@ -670,7 +670,7 @@ function formatAuditReport(auditResult) {
     lines.push('');
     lines.push(`🔴 Debug Sessions (${counts.debug_sessions} open)`);
     for (const item of items.debug_sessions.filter(i => !i.scan_error)) {
-      const hyp = item.hypothesis ? ` — ${item.hypothesis}` : '';
+      const hyp = item.hypothesis ? `: ${item.hypothesis}` : '';
       lines.push(`   • ${item.slug} [${item.status}]${hyp}`);
     }
   }
@@ -680,7 +680,7 @@ function formatAuditReport(auditResult) {
     lines.push('');
     lines.push(`🔴 UAT Gaps (${counts.uat_gaps} phases with incomplete UAT)`);
     for (const item of items.uat_gaps.filter(i => !i.scan_error)) {
-      lines.push(`   • Phase ${item.phase}: ${item.file} [${item.status}] — ${item.open_scenario_count} pending scenarios`);
+      lines.push(`   • Phase ${item.phase}: ${item.file} [${item.status}]: ${item.open_scenario_count} pending scenarios`);
     }
   }
 
@@ -725,7 +725,7 @@ function formatAuditReport(auditResult) {
     lines.push('');
     lines.push(`🔵 Open Threads (${counts.threads} active)`);
     for (const item of items.threads.filter(i => !i.scan_error)) {
-      const title = item.title ? ` — ${item.title}` : '';
+      const title = item.title ? `: ${item.title}` : '';
       lines.push(`   • ${item.slug} [${item.status}]${title}`);
     }
   }
@@ -735,7 +735,7 @@ function formatAuditReport(auditResult) {
     lines.push('');
     lines.push(`🔵 Unimplemented Seeds (${counts.seeds} pending)`);
     for (const item of items.seeds.filter(i => !i.scan_error)) {
-      const title = item.title ? ` — ${item.title}` : '';
+      const title = item.title ? `: ${item.title}` : '';
       lines.push(`   • ${item.seed_id} [${item.status}]${title}`);
     }
   }

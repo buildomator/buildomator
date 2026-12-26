@@ -30,7 +30,7 @@ function determinePhaseStatus(plans, summaries, phaseDir, defaultPending) {
       // Verification exists but unrecognized status — treat as executed
       return 'Executed';
     }
-  } catch { /* directory read failed — fall through */ }
+  } catch { /* directory read failed, fall through */ }
 
   // No verification file — executed but not verified
   return 'Executed';

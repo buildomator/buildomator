@@ -46,7 +46,7 @@ const ORM_INFO = {
   payload: {
     pushCommand: 'npx payload migrate',
     envHint: 'CI=true PAYLOAD_MIGRATING=true npx payload migrate',
-    interactiveWarning: 'Payload migrate may require interactive prompts — use CI=true PAYLOAD_MIGRATING=true to suppress',
+    interactiveWarning: 'Payload migrate may require interactive prompts, use CI=true PAYLOAD_MIGRATING=true to suppress',
     evidencePatterns: [
       /payload\s+migrate/i,
       /PAYLOAD_MIGRATING/,
@@ -55,7 +55,7 @@ const ORM_INFO = {
   prisma: {
     pushCommand: 'npx prisma db push',
     envHint: 'npx prisma db push --accept-data-loss (if destructive changes are intended)',
-    interactiveWarning: 'Prisma db push may prompt for confirmation on destructive changes — use --accept-data-loss to bypass',
+    interactiveWarning: 'Prisma db push may prompt for confirmation on destructive changes, use --accept-data-loss to bypass',
     evidencePatterns: [
       /prisma\s+db\s+push/i,
       /prisma\s+migrate\s+deploy/i,
@@ -74,7 +74,7 @@ const ORM_INFO = {
   supabase: {
     pushCommand: 'supabase db push',
     envHint: 'supabase db push',
-    interactiveWarning: 'Supabase db push may require authentication — ensure SUPABASE_ACCESS_TOKEN is set',
+    interactiveWarning: 'Supabase db push may require authentication, ensure SUPABASE_ACCESS_TOKEN is set',
     evidencePatterns: [
       /supabase\s+db\s+push/i,
       /supabase\s+migration\s+up/i,

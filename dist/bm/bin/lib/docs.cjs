@@ -72,7 +72,7 @@ function scanExistingDocs(cwd) {
           results.push({ path: rel, has_gsd_marker: hasGsdMarker(abs) });
         }
       }
-    } catch { /* directory may not exist — best-effort */ }
+    } catch { /* directory may not exist, best-effort */ }
   }
 
   // Scan root-level .md files (non-recursive)

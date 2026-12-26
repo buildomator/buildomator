@@ -37,7 +37,7 @@ function migrateToWorkstreams(cwd, workstreamName) {
   const wsDir = path.join(baseDir, 'workstreams', workstreamName);
 
   if (fs.existsSync(path.join(baseDir, 'workstreams'))) {
-    throw new Error('Already in workstream mode — .planning/workstreams/ exists');
+    throw new Error('Already in workstream mode, .planning/workstreams/ exists');
   }
 
   const toMove = [
@@ -80,12 +80,12 @@ function cmdWorkstreamCreate(cwd, name, options, raw) {
 
   const slug = toWorkstreamSlug(name);
   if (!slug) {
-    error('Invalid workstream name — must contain at least one alphanumeric character');
+    error('Invalid workstream name, must contain at least one alphanumeric character');
   }
 
   const baseDir = planningRoot(cwd);
   if (!fs.existsSync(baseDir)) {
-    error('.planning/ directory not found — run /bm:new-project first');
+    error('.planning/ directory not found, run /bm:new-project first');
   }
 
   const wsRoot = path.join(baseDir, 'workstreams');
@@ -112,7 +112,7 @@ function cmdWorkstreamCreate(cwd, name, options, raw) {
           output({
             created: false,
             error: 'migration_failed',
-            message: 'Invalid migrate-name — must contain at least one alphanumeric character',
+            message: 'Invalid migrate-name, must contain at least one alphanumeric character',
           }, raw);
           return;
         }

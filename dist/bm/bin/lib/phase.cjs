@@ -489,7 +489,7 @@ function cmdPhasePlanIndex(cwd, phase, raw) {
       // [PLUGIN PATCH #PLUGIN-DEPS-ON-CASE-INSENSITIVE] Lookups are case-insensitive.
       const depKey = dep.toLowerCase();
       const resolvedDep = planMap.has(depKey) ? planMap.get(depKey).id : canonicalToId.get(depKey);
-      if (!resolvedDep) continue; // external dep — ignore
+      if (!resolvedDep) continue; // external dep, ignore
       if (!adj.has(resolvedDep)) adj.set(resolvedDep, []);
       adj.get(resolvedDep).push(p.id);
       inDeg.set(p.id, (inDeg.get(p.id) ?? 0) + 1);
@@ -525,7 +525,7 @@ function cmdPhasePlanIndex(cwd, phase, raw) {
   // Cycle detection — any node not visited has a cycle.
   if (visited < rawPlans.length) {
     const cycleNodes = rawPlans.filter(p => !level.has(p.id)).map(p => p.id);
-    error(`depends_on cycle detected in phase ${normalized} — cycle involves: ${cycleNodes.join(', ')}`);
+    error(`depends_on cycle detected in phase ${normalized}. Cycle involves: ${cycleNodes.join(', ')}`);
     return;
   }
 
@@ -1321,7 +1321,7 @@ function cmdPhaseComplete(cwd, phaseNum, raw) {
         const unregistered = bodyReqIds.filter(id => !tableReqIds.has(id));
         if (unregistered.length > 0) {
           warnings.push(
-            `REQUIREMENTS.md: ${unregistered.length} REQ-ID(s) found in body but missing from Traceability table: ${unregistered.join(', ')} — add them manually to keep traceability in sync`
+            `REQUIREMENTS.md: ${unregistered.length} REQ-ID(s) found in body but missing from Traceability table: ${unregistered.join(', ')}. Add them manually to keep traceability in sync`
           );
         }
 
@@ -1520,7 +1520,7 @@ function cmdPhaseComplete(cwd, phaseNum, raw) {
         autoPruned = true;
       }
     }
-  } catch { /* intentionally empty — auto-prune is best-effort */ }
+  } catch { /* intentionally empty, auto-prune is best-effort */ }
 
   const result = {
     completed_phase: phaseNum,

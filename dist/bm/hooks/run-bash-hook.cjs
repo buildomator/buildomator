@@ -148,7 +148,7 @@ function main() {
   try {
     const parsed = JSON.parse(stdinBuf.toString('utf-8'));
     sessionId = parsed && parsed.session_id;
-  } catch { /* stdin absent or not JSON — fail open, run normally */ }
+  } catch { /* stdin absent or not JSON, fail open, run normally */ }
   const identity = pluginIdentity(__filename);
   if (identity === 'bm') markBmActive(sessionId);
   if (shouldYield(identity, sessionId)) process.exit(0);

@@ -57,7 +57,7 @@ MAX_NOTES_BYTES=20000
 if [ "${#RELEASE_BODY}" -gt "$MAX_NOTES_BYTES" ]; then
   RELEASE_BODY="${RELEASE_BODY:0:$MAX_NOTES_BYTES}
 
-[truncated — see full notes at https://github.com/${REPO}/releases/tag/v${LATEST}]"
+[truncated, see full notes at https://github.com/${REPO}/releases/tag/v${LATEST}]"
 fi
 
 # --- Send notification email via SSH to mail host ---

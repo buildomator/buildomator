@@ -123,7 +123,7 @@ function verifyFile({ relPath, patchesDir, configDir, pristineDir }) {
   const result = { file: relPath, status: 'ok', missing: [], reason: null };
 
   if (!fs.existsSync(backupPath) || !fs.statSync(backupPath).isFile()) {
-    return result; // walked entry no longer exists — non-fatal
+    return result; // walked entry no longer exists, non-fatal
   }
 
   // Installed path checks: must exist, must be a regular file, must be

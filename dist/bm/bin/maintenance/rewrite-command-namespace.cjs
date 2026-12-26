@@ -39,7 +39,7 @@ const DRY = process.argv.includes('--dry');
 // 1. Discover skill registry. Script assumes cwd is the repo root.
 const skillsDir = path.join(process.cwd(), 'skills');
 if (!fs.existsSync(skillsDir)) {
-  console.error('error: no skills/ directory found — run from repo root');
+  console.error('error: no skills/ directory found, run from repo root');
   process.exit(2);
 }
 // Skill dirs are now `skills/<name>/` (no `gsd-` prefix) since the 2026-04-24
