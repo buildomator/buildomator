@@ -19,7 +19,7 @@
  * a split there is the other half of "actual versioning" drifting.
  *
  * General by design: if there is no version manifest (.claude-plugin/plugin.json)
- * or no active milestone, there is nothing to align — the check SKIPS (exit 0).
+ * or no active milestone, there is nothing to align, so the check SKIPS (exit 0).
  * So it is safe in any GSD project, not just this one.
  *
  * Escape hatch for deliberate transitions: set VERSION_ALIGNMENT_ALLOW=1 or
@@ -30,10 +30,10 @@
  *   node bin/maintenance/check-version-alignment.cjs
  *
  * Exit codes (maintenance-script convention):
- *   0 — PASS or SKIP (aligned, or nothing to compare)
- *   1 — FAIL (internal milestone version diverges from the product version line,
+ *   0: PASS or SKIP (aligned, or nothing to compare)
+ *   1: FAIL (internal milestone version diverges from the product version line,
  *             or plugin.json/marketplace.json disagree)
- *   2 — ENV ERROR (not at repo root)
+ *   2: ENV ERROR (not at repo root)
  *
  * Pattern-matches bin/maintenance/check-handoff-schema.cjs (exit codes, env
  * guard, 'use strict'). Pairs with tests/version-alignment.test.cjs.
@@ -61,7 +61,7 @@ function evaluateAlignment(pluginVersion, milestoneVersion) {
   const pMajor = parseMajor(pluginVersion);
   const mMajor = parseMajor(milestoneVersion);
   if (pMajor === null || mMajor === null) {
-    return { ok: true, reason: null }; // nothing comparable — caller treats as skip
+    return { ok: true, reason: null }; // nothing comparable, caller treats as skip
   }
   if (mMajor === pMajor || mMajor === pMajor + 1) {
     return { ok: true, reason: null };
@@ -133,7 +133,7 @@ function readMilestoneVersion() {
   }
   const milestonesPath = path.join('.planning', 'MILESTONES.md');
   if (fs.existsSync(milestonesPath)) {
-    // First `## vX.Y ...` heading — MILESTONES.md lists the newest milestone first.
+    // First `## vX.Y ...` heading. MILESTONES.md lists the newest milestone first.
     const m = fs.readFileSync(milestonesPath, 'utf8').match(/^##\s+(v\d+(?:\.\d+)*)\b/m);
     if (m) return m[1];
   }
@@ -156,7 +156,7 @@ function main() {
   const pluginPath = path.join('.claude-plugin', 'plugin.json');
   const plugin = readJson(pluginPath);
   if (!plugin || typeof plugin.version !== 'string') {
-    console.log('SKIP — no .claude-plugin/plugin.json version to compare against.');
+    console.log('SKIP: no .claude-plugin/plugin.json version to compare against.');
     process.exit(0);
   }
   const pluginVersion = plugin.version;
@@ -170,7 +170,7 @@ function main() {
 
   const milestoneVersion = readMilestoneVersion();
   if (!milestoneVersion) {
-    console.log(`SKIP — no active milestone version found (plugin ${pluginVersion}).`);
+    console.log(`SKIP: no active milestone version found (plugin ${pluginVersion}).`);
     // Still validate plugin/marketplace parity below before exiting.
   }
 
@@ -187,17 +187,17 @@ function main() {
   }
 
   if (problems.length === 0) {
-    console.log('\nStatus: PASS — versions aligned.');
+    console.log('\nStatus: PASS, versions aligned.');
     process.exit(0);
   }
 
   console.log('');
   for (const p of problems) console.log(`  [FAIL] ${p}`);
   if (overrideActive()) {
-    console.log('\nStatus: WARN — mismatch overridden (VERSION_ALIGNMENT_ALLOW / .version-alignment-allow).');
+    console.log('\nStatus: WARN, mismatch overridden (VERSION_ALIGNMENT_ALLOW / .version-alignment-allow).');
     process.exit(0);
   }
-  console.log(`\nStatus: FAIL — ${problems.length} version-alignment problem(s).`);
+  console.log(`\nStatus: FAIL, ${problems.length} version-alignment problem(s).`);
   process.exit(1);
 }
 

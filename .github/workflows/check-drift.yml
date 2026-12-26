@@ -272,10 +272,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install sdk deps and build sdk/dist
-        run: |
-          npm --prefix sdk ci || npm --prefix sdk install
-          npm --prefix sdk run build
+      - name: Install sdk deps
+        run: npm --prefix sdk ci || npm --prefix sdk install
+      - name: Fail when committed sdk/dist is not the build of sdk/src
+        run: node tests/sdk-dist-current.test.cjs
+      - name: Build sdk/dist
+        run: npm --prefix sdk run build
       - name: Run reconcile SDK unit tests
         run: |
           cd sdk
