@@ -8,6 +8,10 @@ History before 2.38.2 lives in git + the per-milestone archive (see `.planning/m
 
 ## [Unreleased]
 
+## [5.4.0] - 2026-12-26
+
+Four fixes, each one a case of something reporting success it had not earned. `/bm:autonomous` stopped to ask you to accept its grey area answers, against its own contract block naming the only four pauses an unattended run may make, so a run left alone sat waiting on a question the command promises not to ask. The ROADMAP progress table silently skipped rows whose shape it did not expect while still reporting the update as done. The SDK's vendored copy of the research synthesizer had drifted from `agents/` on the first tree-wide edit after it was made. And five workspace.json diagnostics were still saying `GSD`, which the brand gate could not have caught because it scanned neither `bin/` nor the message-prefix shape; it now does both.
+
 ### Fixed
 
 - Five workspace.json diagnostics still said `GSD`. Last release rebranded 44 message strings to `BM` and named the two that stay, but it missed four messages in the workspace.json loader and one in the session-start code that reads its config. The giveaway was that `BM: workspace.json intelligence injected.` sat six lines below `GSD: workspace.json config read failed`. The guard that exists for exactly this, `tests/banner-brand.test.cjs`, could not have caught them: it scans only the prompt tree, never `bin/` or `hooks/`, and looks only for the stage-banner shape, never the `GSD: ` message prefix. It now checks both shapes over both trees. The two intentional notices, which address a `/gsd:` user in the brand that user still has installed, are allow-listed by name and each has to match exactly one line, so an exemption that goes stale fails instead of quietly sitting there.
