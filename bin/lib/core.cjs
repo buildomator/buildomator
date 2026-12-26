@@ -367,10 +367,10 @@ const CONFIG_DEFAULTS = {
   phase_naming: 'sequential', // 'sequential' (default, auto-increment) or 'custom' (arbitrary string IDs)
   project_code: null, // optional short prefix for phase dirs (e.g., 'CK' → 'CK-01-foundation')
   subagent_timeout: 300000, // 5 min default; increase for large codebases or slower models (ms)
-  security_enforcement: true, // workflow.security_enforcement — threat-model-anchored security verification via /gsd:secure-phase
-  security_asvs_level: 1, // workflow.security_asvs_level — OWASP ASVS verification level (1=opportunistic, 2=standard, 3=comprehensive)
-  security_block_on: 'high', // workflow.security_block_on — minimum severity that blocks phase advancement ('high' | 'medium' | 'low')
-  post_planning_gaps: true, // workflow.post_planning_gaps — unified post-planning gap report (#2493): scan REQUIREMENTS.md + CONTEXT.md decisions vs all PLAN.md files
+  security_enforcement: true, // workflow.security_enforcement: threat-model-anchored security verification via /gsd:secure-phase
+  security_asvs_level: 1, // workflow.security_asvs_level: OWASP ASVS verification level (1=opportunistic, 2=standard, 3=comprehensive)
+  security_block_on: 'high', // workflow.security_block_on: minimum severity that blocks phase advancement ('high' | 'medium' | 'low')
+  post_planning_gaps: true, // workflow.post_planning_gaps: unified post-planning gap report (#2493): scan REQUIREMENTS.md + CONTEXT.md decisions vs all PLAN.md files
 };
 
 /**
@@ -538,7 +538,7 @@ function loadConfig(cwd, options = {}) {
       if (!_warnedUnknownConfigKeys.has(warnKey)) {
         _warnedUnknownConfigKeys.add(warnKey);
         process.stderr.write(
-          `bm-tools: warning: unknown config key(s) in .planning/config.json: ${unknownKeys.join(', ')} — these will be ignored\n`
+          `bm-tools: warning: unknown config key(s) in .planning/config.json: ${unknownKeys.join(', ')}. These will be ignored\n`
         );
       }
     }
@@ -755,7 +755,7 @@ function pruneOrphanedWorktrees(repoRoot) {
       // Uses process.stderr.write to match the [bm-tools] WARNING prefix style.
       process.stderr.write(
         '[bm-tools] WARNING: worktree health check degraded' +
-        ' — git worktree prune timed out after 10s.' +
+        ': git worktree prune timed out after 10s.' +
         ' Orphaned worktree metadata may remain until the next successful run.\n'
       );
     }
@@ -1631,7 +1631,7 @@ function _warnUnknownProfileOverrides(parsed, configLabel) {
       _warnedConfigKeys.add(key);
       try {
         process.stderr.write(
-          `gsd: warning — config key "runtime" has unknown value "${runtime}". ` +
+          `gsd: warning: config key "runtime" has unknown value "${runtime}". ` +
           `Known runtimes: ${[...KNOWN_RUNTIMES].sort().join(', ')}. ` +
           `Resolution will fall back to safe defaults. (#2517)\n`
         );
@@ -1648,7 +1648,7 @@ function _warnUnknownProfileOverrides(parsed, configLabel) {
         _warnedConfigKeys.add(key);
         try {
           process.stderr.write(
-            `gsd: warning — model_profile_overrides.${overrideRuntime}.* uses ` +
+            `gsd: warning: model_profile_overrides.${overrideRuntime}.* uses ` +
             `unknown runtime "${overrideRuntime}". Known runtimes: ` +
             `${[...KNOWN_RUNTIMES].sort().join(', ')}. (#2517)\n`
           );
@@ -1663,7 +1663,7 @@ function _warnUnknownProfileOverrides(parsed, configLabel) {
           _warnedConfigKeys.add(key);
           try {
             process.stderr.write(
-              `gsd: warning — model_profile_overrides.${overrideRuntime}.${tierName} ` +
+              `gsd: warning: model_profile_overrides.${overrideRuntime}.${tierName} ` +
               `uses unknown tier "${tierName}". Allowed tiers: opus, sonnet, haiku. (#2517)\n`
             );
           } catch { /* ok */ }
@@ -2371,7 +2371,7 @@ function resolveBaseBranch(cwd) {
     const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
     const b = (cfg && cfg.git && cfg.git.base_branch) || (cfg && cfg['git.base_branch']);
     if (b && typeof b === 'string' && b !== 'null') return b;
-  } catch { /* config missing/unparseable — fall through to git detection */ }
+  } catch { /* config missing/unparseable, fall through to git detection */ }
 
   const git = (args) => {
     try {

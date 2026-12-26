@@ -271,7 +271,7 @@ function learningsCopyFromProject(planningDir, opts) {
 function learningsPrune(olderThan, opts) {
   const match = /^(\d+)d$/.exec(olderThan);
   if (!match) {
-    throw new Error(`Invalid duration format: "${olderThan}" — expected format like "90d"`);
+    throw new Error(`Invalid duration format: "${olderThan}". Expected format like "90d"`);
   }
 
   const days = parseInt(match[1], 10);

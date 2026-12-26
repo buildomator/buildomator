@@ -122,7 +122,7 @@ function runGapAnalysis(cwd, phaseDir) {
       enabled: false,
       rows: [],
       table: '',
-      summary: 'workflow.post_planning_gaps disabled — skipping post-planning gap analysis',
+      summary: 'workflow.post_planning_gaps disabled, skipping post-planning gap analysis',
       counts: { total: 0, covered: 0, uncovered: 0 },
     };
   }

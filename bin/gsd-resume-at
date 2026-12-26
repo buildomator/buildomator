@@ -158,7 +158,7 @@ fi
 
 # --- Soft warning if `claude` not on PATH ---
 if ! command -v claude >/dev/null 2>&1; then
-  echo "gsd-resume-at: warning — 'claude' not found on PATH. Schedule will still fire, but the Terminal window will surface the error." >&2
+  echo "gsd-resume-at: warning: 'claude' not found on PATH. Schedule will still fire, but the Terminal window will surface the error." >&2
 fi
 
 # --- Build wakeup body ---
@@ -191,14 +191,14 @@ DELTA_S=$((DELTA % 60))
 DELTA_PRETTY="${DELTA_H}h ${DELTA_M}m ${DELTA_S}s"
 
 cat <<EOF
-✓ Resume scheduled (shell fallback — no tokens consumed)
+✓ Resume scheduled (shell fallback, no tokens consumed)
   Target:  $TARGET_LOCAL ($TARGET_UTC)
   Delta:   $DELTA_PRETTY from now
   Action:  open Terminal in $PROJECT_ABS and run \`claude\`
           → SessionStart hook + HANDOFF.json auto-route to /gsd:resume-work
   Project: $PROJECT_ABS
-  Command: $CMD_OVERRIDE (informational — custom commands run via the skill,
-           not the shell fallback — shell wrapper always launches /gsd:resume-work
+  Command: $CMD_OVERRIDE (informational: custom commands run via the skill,
+           not the shell fallback. The shell wrapper always launches /gsd:resume-work
            via the SessionStart hook)
   PID:     $PID
   Cancel:  kill $PID

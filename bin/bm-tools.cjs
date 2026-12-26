@@ -385,7 +385,7 @@ async function main() {
     '  --ws <name>        Override active workstream (or set GSD_WORKSTREAM)\n' +
     '  --json-errors      Emit structured JSON error objects on stderr (or set GSD_JSON_ERRORS=1)\n\n' +
     'For command-specific argument requirements, invoke the command without args ' +
-    '(e.g. `bm-tools phase add`) — the resulting error lists what is required.';
+    '(e.g. `bm-tools phase add`). The resulting error lists what is required.';
 
   if (!command) {
     error(TOP_LEVEL_USAGE);
@@ -1529,7 +1529,7 @@ async function runCommand(command, args, cwd, raw, defaultValue, originalCommand
           try {
             const st = fs.statSync(handoffPath);
             if (Date.now() - st.mtimeMs < COOLDOWN_MS) shouldWrite = false;
-          } catch { /* file does not exist — write */ }
+          } catch { /* file does not exist, write */ }
           if (shouldWrite) {
             checkpoint.writeCheckpoint(cwd, { source: 'auto-postool', partial: false });
             // Silent on success — PostToolUse fires often; chatter would be noisy
@@ -1575,7 +1575,7 @@ async function runCommand(command, args, cwd, raw, defaultValue, originalCommand
         const dotIdx = originalCommand.indexOf('.');
         const head = originalCommand.slice(0, dotIdx);
         const rest = originalCommand.slice(dotIdx + 1);
-        suggestion = ` — did you mean: "${head} ${rest}"?`;
+        suggestion = `. Did you mean: "${head} ${rest}"?`;
       }
       error(`Unknown command: ${command}${suggestion}`, ERROR_REASON.SDK_UNKNOWN_COMMAND);
     }

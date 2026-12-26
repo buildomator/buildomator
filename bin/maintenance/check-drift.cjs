@@ -64,7 +64,7 @@ const detectors = [
       const n = parseInt(match[1], 10);
       return n === 0
         ? { ok: true }
-        : { ok: false, reason: `${n} dash-style command ref(s) need normalization — run "node bin/maintenance/rewrite-command-namespace.cjs" to fix` };
+        : { ok: false, reason: `${n} dash-style command ref(s) need normalization, run "node bin/maintenance/rewrite-command-namespace.cjs" to fix` };
     },
   },
   {
@@ -129,14 +129,14 @@ function main() {
   const failed = results.filter(r => !r.ok);
   for (const r of results) {
     const marker = r.ok ? 'PASS' : 'FAIL';
-    const tail = r.ok ? '' : ` — ${r.reason}`;
+    const tail = r.ok ? '' : `: ${r.reason}`;
     console.log(`  [${marker}] ${r.name}${tail}`);
   }
   if (failed.length === 0) {
-    console.log(`\nStatus: PASS — all ${results.length} detectors clean`);
+    console.log(`\nStatus: PASS, all ${results.length} detectors clean`);
     process.exit(0);
   } else {
-    console.log(`\nStatus: FAIL — ${failed.length}/${results.length} detector(s) reporting drift`);
+    console.log(`\nStatus: FAIL, ${failed.length}/${results.length} detector(s) reporting drift`);
     process.exit(1);
   }
 }

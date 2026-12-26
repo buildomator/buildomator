@@ -402,7 +402,7 @@ function intelValidate(planningDir) {
     try {
       data = JSON.parse(raw);
     } catch (e) {
-      errors.push(`${filename}: invalid JSON — ${e.message}`);
+      errors.push(`${filename}: invalid JSON: ${e.message}`);
       continue;
     }
 

@@ -786,7 +786,7 @@ function checkConformance(changedFiles, derived) {
           findings.push(finding(
             file, c.line,
             `catch block swallows the error (empty / no rethrow)`,
-            `architectural-split: error handling — swallowed catches hide failures`,
+            `architectural-split: error handling: swallowed catches hide failures`,
             `rethrow, wrap (throw new Error(..., { cause })), or log-and-handle deliberately`,
           ));
         }

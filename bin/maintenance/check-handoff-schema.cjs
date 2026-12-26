@@ -61,7 +61,7 @@ function main() {
 
     const data = writeCheckpoint(tmpDir, { source: 'manual-pause' });
     if (!data || data.partial) {
-      console.error('warn: writeCheckpoint returned partial data — schema check will still run but coverage is incomplete');
+      console.error('warn: writeCheckpoint returned partial data, schema check will still run but coverage is incomplete');
     }
 
     const handoffPath = path.join(tmpDir, '.planning', 'HANDOFF.json');
@@ -91,11 +91,11 @@ function main() {
 
     if (validate(handoff)) {
       console.log('');
-      console.log('Status: PASS — HANDOFF.json validates against schema/handoff-v1.json');
+      console.log('Status: PASS, HANDOFF.json validates against schema/handoff-v1.json');
       process.exit(0);
     } else {
       console.log('');
-      console.log('Status: FAIL — HANDOFF.json fails schema validation');
+      console.log('Status: FAIL, HANDOFF.json fails schema validation');
       console.log('Errors:');
       for (const err of validate.errors || []) {
         console.log(`  ${err.instancePath || '(root)'}: ${err.message}`);

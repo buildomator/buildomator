@@ -539,11 +539,11 @@ function cmdCheckpoint(cwd, args, raw) {
     if (result.deleted) {
       try {
         process.stderr.write('BM: checkpoint cleared from .planning/HANDOFF.json\n');
-      } catch { /* stderr closed — ignore */ }
+      } catch { /* stderr closed, ignore */ }
     } else if (result.error) {
       try {
         process.stderr.write('BM: checkpoint clear failed: ' + result.error + '\n');
-      } catch { /* stderr closed — ignore */ }
+      } catch { /* stderr closed, ignore */ }
     }
     // If neither deleted nor errored, the file simply wasn't there — that's
     // success (idempotent per LIFE-01 / D-09).
@@ -572,7 +572,7 @@ function cmdCheckpoint(cwd, args, raw) {
 
   try {
     process.stderr.write('BM: checkpoint saved to .planning/HANDOFF.json\n');
-  } catch { /* stderr closed — ignore */ }
+  } catch { /* stderr closed, ignore */ }
 
   output(data, raw);
 }

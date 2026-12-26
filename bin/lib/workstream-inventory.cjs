@@ -116,7 +116,7 @@ function listWorkstreamInventories(cwd) {
       active: null,
       workstreams: [],
       count: 0,
-      message: 'No workstreams — operating in flat mode',
+      message: 'No workstreams, operating in flat mode',
     };
   }
 

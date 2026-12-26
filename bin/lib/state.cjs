@@ -235,7 +235,7 @@ function stateReplaceFieldWithFallback(content, primary, fallback, value) {
   // Neither pattern matched — field may have been reformatted or removed.
   // Log diagnostic so template drift is detected early rather than silently swallowed.
   process.stderr.write(
-    `[bm-tools] WARNING: STATE.md field "${primary}"${fallback ? ` (fallback: "${fallback}")` : ''} not found — update skipped. ` +
+    `[bm-tools] WARNING: STATE.md field "${primary}"${fallback ? ` (fallback: "${fallback}")` : ''} not found, update skipped. ` +
     `This may indicate STATE.md was externally modified or uses an unexpected format.\n`
   );
   return content;
@@ -983,7 +983,7 @@ function acquireStateLock(statePath) {
             fs.unlinkSync(lockPath);
             continue;
           }
-        } catch { /* lock was released between check — retry */ }
+        } catch { /* lock was released between check, retry */ }
 
         if (i === maxRetries - 1) {
           try { fs.unlinkSync(lockPath); } catch {}
@@ -993,7 +993,7 @@ function acquireStateLock(statePath) {
         Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, retryDelay + jitter);
         continue;
       }
-      return lockPath; // non-EEXIST error — proceed without lock
+      return lockPath; // non-EEXIST error, proceed without lock
     }
   }
   return statePath + '.lock';
@@ -1589,7 +1589,7 @@ function cmdStateValidate(cwd, raw) {
           try {
             const vContent = fs.readFileSync(path.join(phaseDirPath, vf), 'utf-8');
             if (/status:\s*passed/i.test(vContent) && /executing/i.test(status)) {
-              warnings.push(`Status drift: STATE.md says "${status}" but ${vf} shows verification passed — phase may be complete`);
+              warnings.push(`Status drift: STATE.md says "${status}" but ${vf} shows verification passed, phase may be complete`);
               drift.verification_status = { state_status: status, verification: 'passed' };
             }
           } catch { /* intentionally empty */ }
@@ -1599,7 +1599,7 @@ function cmdStateValidate(cwd, raw) {
         if (diskPlans > 0 && diskSummaries >= diskPlans && /executing/i.test(status)) {
           // Only warn if no verification exists (if verification passed, the above warning covers it)
           if (verificationFiles.length === 0) {
-            warnings.push(`All ${diskPlans} plans have summaries but status is still "${status}" — phase may be ready for verification`);
+            warnings.push(`All ${diskPlans} plans have summaries but status is still "${status}", phase may be ready for verification`);
           }
         }
       }
@@ -1767,7 +1767,7 @@ function cmdStatePrune(cwd, options, raw) {
   const cutoff = currentPhase - keepRecent;
 
   if (cutoff <= 0) {
-    emit({ pruned: false, reason: `Only ${currentPhase} phases — nothing to prune with --keep-recent ${keepRecent}` }, raw, 'false');
+    emit({ pruned: false, reason: `Only ${currentPhase} phases, nothing to prune with --keep-recent ${keepRecent}` }, raw, 'false');
     return;
   }
 

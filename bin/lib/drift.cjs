@@ -158,7 +158,7 @@ function detectDrift(input) {
         if (!isPathMapped(file, structureMd)) {
           category = 'new_dir';
         } else {
-          continue; // mapped, known, ordinary file — not drift
+          continue; // mapped, known, ordinary file, not drift
         }
       }
       // Dedup: if we've already counted this path at higher-or-equal priority, skip

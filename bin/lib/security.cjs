@@ -208,7 +208,7 @@ const OBFUSCATION_PATTERN_ENTRIES = [
   },
   {
     pattern: /0x[0-9a-fA-F]{16,}/,
-    message: 'Long hex sequence detected — possible encoded payload',
+    message: 'Long hex sequence detected, possible encoded payload',
   },
 ];
 
@@ -251,7 +251,7 @@ function scanForInjection(text, opts = {}) {
     // Layer 1: Unicode tag block U+E0000–U+E007F (2025 supply-chain attack vector)
     // These characters are invisible and can embed hidden instructions
     if (/[\uDB40\uDC00-\uDB40\uDC7F]/u.test(text) || /[\u{E0000}-\u{E007F}]/u.test(text)) {
-      findings.push('Contains Unicode tag block characters (U+E0000–E007F) — invisible instruction injection vector');
+      findings.push('Contains Unicode tag block characters (U+E0000 to E007F), invisible instruction injection vector');
     }
 
     // Check for extremely long strings that could be prompt stuffing.
@@ -381,7 +381,7 @@ function safeJsonParse(text, opts = {}) {
     const value = JSON.parse(text);
     return { ok: true, value };
   } catch (err) {
-    return { ok: false, error: `${label}: parse error — ${err.message}` };
+    return { ok: false, error: `${label}: parse error: ${err.message}` };
   }
 }
 
@@ -508,7 +508,7 @@ function scanEntropyAnomalies(text) {
     const entropy = shannonEntropy(para);
     if (entropy > 5.5) {
       findings.push(
-        `High-entropy paragraph detected (${entropy.toFixed(2)} bits/char) — possible encoded payload`
+        `High-entropy paragraph detected (${entropy.toFixed(2)} bits/char), possible encoded payload`
       );
     }
   }

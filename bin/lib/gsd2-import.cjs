@@ -403,7 +403,7 @@ function buildPlanningArtifacts(gsd2Data) {
  * Format a dry-run preview string for display before writing.
  */
 function buildPreview(gsd2Data, artifacts) {
-  const lines = ['Preview — files that will be created in .planning/:'];
+  const lines = ['Preview of files that will be created in .planning/:'];
 
   for (const rel of artifacts.keys()) {
     lines.push(`  ${rel}`);

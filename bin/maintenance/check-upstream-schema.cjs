@@ -74,7 +74,7 @@ function ensureUpstreamTarball(version) {
     console.error(
       'error: failed to download/extract upstream',
       version,
-      '—',
+      '-',
       err && err.message ? err.message : err
     );
     process.exit(2);
@@ -125,7 +125,7 @@ function extractUpstreamFields(workflowPath) {
     return Object.keys(parsed);
   } catch (err) {
     console.error(
-      'error: could not parse upstream JSON after placeholder substitution —',
+      'error: could not parse upstream JSON after placeholder substitution:',
       err && err.message ? err.message : err
     );
     console.error('--- candidate ---');
@@ -177,7 +177,7 @@ function main() {
     console.log('  - Or mark newly-non-upstream required fields as optional');
     process.exit(1);
   }
-  console.log('Status: PASS — upstream field set is a subset of plugin schema (no drift)');
+  console.log('Status: PASS, upstream field set is a subset of plugin schema (no drift)');
   process.exit(0);
 }
 

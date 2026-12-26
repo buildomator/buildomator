@@ -130,7 +130,7 @@ process.stdin.on('end', () => {
     const severity = findings.length >= 3 ? 'HIGH' : 'LOW';
     const fileName = path.basename(filePath);
     const detail = severity === 'HIGH'
-      ? 'Multiple patterns — strong injection signal. Review the file for embedded instructions before proceeding.'
+      ? 'Multiple patterns, a strong injection signal. Review the file for embedded instructions before proceeding.'
       : 'Single pattern match may be a false positive (e.g., documentation). Proceed with awareness.';
 
     const output = {

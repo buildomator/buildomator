@@ -70,7 +70,7 @@ process.stdin.on('end', () => {
         process.exit(0);
       }
     } else {
-      process.exit(0); // No GSD project — don't guard
+      process.exit(0); // No GSD project, don't guard
     }
 
     // If we get here: GSD project, guard enabled, file edit outside .planning/,

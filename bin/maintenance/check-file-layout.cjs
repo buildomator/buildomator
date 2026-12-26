@@ -48,7 +48,7 @@ if (!fs.existsSync('.git') || !fs.existsSync('skills')) {
 const skipDirs = [
   /^_research\//,
   /^\.planning\//,  // all planning artifacts (plans, summaries, research, quick tasks, archives)
-  /^sdk\//,         // vendored SDK source/dist (v2.42.0+) — refs inside are upstream's docstrings
+  /^sdk\//,         // vendored SDK source/dist (v2.42.0+): refs inside are upstream's docstrings
                     // (e.g. literal `references/foo.md` placeholders in prompt-sanitizer comments),
                     // not plugin-authored content the layout detector is meant to police.
   /^dist\//,        // generated packages (dist/bm, Phase 12): a byte copy of the already-scanned
@@ -202,7 +202,7 @@ function main() {
 
   if (DRY || !baseline) {
     console.log('');
-    console.log(DRY ? 'Dry-run mode — not comparing to baseline.' : 'No baseline found (run with --write-baseline).');
+    console.log(DRY ? 'Dry-run mode, not comparing to baseline.' : 'No baseline found (run with --write-baseline).');
     return;
   }
 
@@ -218,7 +218,7 @@ function main() {
 
   console.log('');
   if (regressions.length) {
-    console.log('Status: FAIL — drift regressed beyond baseline');
+    console.log('Status: FAIL, drift regressed beyond baseline');
     for (const r of regressions) console.log(`  ${r}`);
     console.log('');
     console.log('Fix the regression or (if the increase is intentional and reviewed) regenerate the baseline:');
@@ -230,9 +230,9 @@ function main() {
     if (counts.has_plugin_counterpart < bl.has_plugin_counterpart) reduced.push('has_plugin_counterpart');
     if (counts.genuinely_missing < bl.genuinely_missing) reduced.push('genuinely_missing');
     if (reduced.length) {
-      console.log(`Status: PASS — drift REDUCED in ${reduced.join(', ')}. Consider running --write-baseline to lock in the gain.`);
+      console.log(`Status: PASS, drift REDUCED in ${reduced.join(', ')}. Consider running --write-baseline to lock in the gain.`);
     } else {
-      console.log('Status: PASS — no regression, baseline matches.');
+      console.log('Status: PASS, no regression. Baseline matches.');
     }
   }
 }

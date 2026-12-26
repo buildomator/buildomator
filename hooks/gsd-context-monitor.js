@@ -162,7 +162,7 @@ process.stdin.on('end', () => {
         warnData.criticalRecorded = true;
         // Persist the sentinel so subsequent debounce cycles don't re-fire
         fs.writeFileSync(warnPath, JSON.stringify(warnData));
-      } catch { /* non-critical — don't let state recording break the hook */ }
+      } catch { /* non-critical, don't let state recording break the hook */ }
     }
 
     // Build advisory warning message (never use imperative commands that
@@ -171,7 +171,7 @@ process.stdin.on('end', () => {
     if (isCritical) {
       message = isGsdActive
         ? `CONTEXT CRITICAL: Usage at ${usedPct}%. Remaining: ${remaining}%. ` +
-          'Context is nearly exhausted. Do NOT start new complex work or write handoff files — ' +
+          'Context is nearly exhausted. Do NOT start new complex work or write handoff files. ' +
           'Buildomator state is already tracked in STATE.md. Inform the user so they can run ' +
           '/gsd:pause-work at the next natural stopping point.'
         : `CONTEXT CRITICAL: Usage at ${usedPct}%. Remaining: ${remaining}%. ` +

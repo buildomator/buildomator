@@ -608,7 +608,7 @@ function cmdValidateHealth(cwd, options, raw) {
   if (resolved === os.homedir()) {
     output({
       status: 'error',
-      errors: [{ code: 'E010', message: `CWD is home directory (${resolved}) — health check would read the wrong .planning/ directory. Run from your project root instead.`, fix: 'cd into your project directory and retry' }],
+      errors: [{ code: 'E010', message: `CWD is home directory (${resolved}). The health check would read the wrong .planning/ directory. Run from your project root instead.`, fix: 'cd into your project directory and retry' }],
       warnings: [],
       info: [{ code: 'I010', message: `Resolved CWD: ${resolved}` }],
       repairable_count: 0,
@@ -752,7 +752,7 @@ function cmdValidateHealth(cwd, options, raw) {
         if (!repairs.includes('addNyquistKey')) repairs.push('addNyquistKey');
       }
       if (configParsed.workflow && configParsed.workflow.ai_integration_phase === undefined) {
-        addIssue('warning', 'W016', 'config.json: workflow.ai_integration_phase absent (defaults to enabled — run /gsd:ai-integration-phase before planning AI system phases)', 'Run /gsd:health --repair to add key', true);
+        addIssue('warning', 'W016', 'config.json: workflow.ai_integration_phase absent (defaults to enabled, run /gsd:ai-integration-phase before planning AI system phases)', 'Run /gsd:health --repair to add key', true);
         if (!repairs.includes('addAiIntegrationPhaseKey')) repairs.push('addAiIntegrationPhaseKey');
       }
     } catch { /* intentionally empty */ }
@@ -816,15 +816,15 @@ function cmdValidateHealth(cwd, options, raw) {
     if (!agentStatus.agents_installed) {
       if (agentStatus.installed_agents.length === 0) {
         addIssue('warning', 'W010',
-          `No GSD agents found in ${agentStatus.agents_dir} — Task(subagent_type="gsd-*") will fall back to general-purpose`,
+          `No GSD agents found in ${agentStatus.agents_dir}, so Task(subagent_type="gsd-*") will fall back to general-purpose`,
           'Run the GSD installer: npx get-shit-done-cc@latest');
       } else {
         addIssue('warning', 'W010',
-          `Missing ${agentStatus.missing_agents.length} GSD agents: ${agentStatus.missing_agents.join(', ')} — affected workflows will fall back to general-purpose`,
+          `Missing ${agentStatus.missing_agents.length} GSD agents: ${agentStatus.missing_agents.join(', ')}. Affected workflows will fall back to general-purpose`,
           'Run the GSD installer: npx get-shit-done-cc@latest');
       }
     }
-  } catch { /* intentionally empty — agent check is non-blocking */ }
+  } catch { /* intentionally empty, agent check is non-blocking */ }
 
   // ─── Check 8: Run existing consistency checks ─────────────────────────────
   // Inline subset of cmdValidateConsistency
@@ -899,12 +899,12 @@ function cmdValidateHealth(cwd, options, raw) {
           const statusVal = stateStatus ? stateStatus[1].trim().toLowerCase() : '';
           if (statusVal !== 'complete' && statusVal !== 'done') {
             addIssue('warning', 'W011',
-              `STATE.md says current phase is ${statePhase} (status: ${statusVal || 'unknown'}) but ROADMAP.md shows it as [x] complete — state files may be out of sync`,
+              `STATE.md says current phase is ${statePhase} (status: ${statusVal || 'unknown'}) but ROADMAP.md shows it as [x] complete, so state files may be out of sync`,
               'Run /gsd:progress to re-derive current position, or manually update STATE.md');
           }
         }
       }
-    } catch { /* intentionally empty — cross-validation is advisory */ }
+    } catch { /* intentionally empty, cross-validation is advisory */ }
   }
 
   // ─── Check 10: Config field validation ────────────────────────────────────
@@ -957,12 +957,12 @@ function cmdValidateHealth(cwd, options, raw) {
       // of silently suppressing it (PRED.k302 — error-swallowing-empty-sentinel).
       if (worktreeHealth.reason === 'git_timed_out') {
         addIssue('warning', 'W020',
-          'Worktree health check degraded: git worktree list timed out after 10s — orphan/stale worktrees could not be inspected',
+          'Worktree health check degraded: git worktree list timed out after 10s, orphan/stale worktrees could not be inspected',
           'Run: git worktree list --porcelain to diagnose; check for .git/index.lock or a hung git process');
       }
       if (worktreeHealth.reason === 'git_list_failed') {
         addIssue('warning', 'W020',
-          'Worktree health check degraded: git worktree list failed — orphan/stale worktrees could not be inspected',
+          'Worktree health check degraded: git worktree list failed, orphan/stale worktrees could not be inspected',
           'Run: git worktree list --porcelain to diagnose; check git repository state and permissions');
       }
       // Other non-ok reasons (not_a_git_repo) are silent — not meaningful for
@@ -983,7 +983,7 @@ function cmdValidateHealth(cwd, options, raw) {
         }
       }
     }
-  } catch { /* git worktree not available or not a git repo — skip silently */ }
+  } catch { /* git worktree not available or not a git repo, skip silently */ }
 
   // ─── Check 12: MILESTONES.md / archive snapshot drift (#2446) ─────────────
   const milestonesPath = path.join(planBase, 'MILESTONES.md');
@@ -1015,7 +1015,7 @@ function cmdValidateHealth(cwd, options, raw) {
         }
       }
     }
-  } catch { /* intentionally empty — milestone sync check is advisory */ }
+  } catch { /* intentionally empty, milestone sync check is advisory */ }
 
   // ─── Check 13: Unrecognized .planning/ root files (W019) ──────────────────
   try {
@@ -1026,12 +1026,12 @@ function cmdValidateHealth(cwd, options, raw) {
       if (!entry.name.endsWith('.md')) continue;
       if (!isCanonicalPlanningFile(entry.name)) {
         addIssue('warning', 'W019',
-          `Unrecognized .planning/ file: ${entry.name} — not a canonical GSD artifact`,
+          `Unrecognized .planning/ file: ${entry.name}, not a known Buildomator artifact`,
           'Move to .planning/milestones/ archive subdir or delete if stale. See templates/README.md for the canonical artifact list.',
           false);
       }
     }
-  } catch { /* artifact check is advisory — skip on error */ }
+  } catch { /* artifact check is advisory, skip on error */ }
 
   // ─── Check 14: Context monitor registered without a statusline writer (W021) ─
   // The monitor reads a bridge file (claude-ctx-{session_id}.json) that only a
@@ -1193,7 +1193,7 @@ function cmdValidateHealth(cwd, options, raw) {
                   }
                 }
                 backfilled++;
-              } catch { /* intentionally empty — partial backfill is acceptable */ }
+              } catch { /* intentionally empty, partial backfill is acceptable */ }
             }
             repairActions.push({ action: repair, success: true, detail: `Backfilled ${backfilled} milestone(s) into MILESTONES.md` });
             break;
