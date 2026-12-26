@@ -8,6 +8,11 @@ History before 2.38.2 lives in git + the per-milestone archive (see `.planning/m
 
 ## [Unreleased]
 
+### Fixed
+
+- A stale `sdk/dist` could not be caught locally. `sdk/dist` is a build artifact that lives in git, and `build-bm --check` structurally cannot see when it goes out of date: it builds `dist/bm` from `git ls-files`, so a stale `sdk/dist` is copied into both the committed `dist/bm` and the fresh comparison build. Both sides agree and both are wrong. That is not hypothetical. The ROADMAP progress-row fix in 5.4.0 changed `sdk/src/query/helpers.ts` and `sdk/src/query/roadmap-update-plan-progress.ts` without rebuilding, so the SDK half of it shipped dead while a local check reported PASS, and only CI noticed, because the drift workflow happens to build the SDK first. `tests/sdk-dist-current.test.cjs` now does what the workflow does without leaving your tree changed: it refuses to run on a dirty `sdk/dist`, builds, compares, and restores. It runs in CI before the build step so its message lands ahead of the generic drift failure, and it says plainly that it skipped rather than passed when `sdk/node_modules` is absent.
+- `check-version-alignment.cjs` printed em-dashes in its own output, including the `Status: PASS` line.
+
 ## [5.4.0] - 2026-12-26
 
 Four fixes, each one a case of something reporting success it had not earned. `/bm:autonomous` stopped to ask you to accept its grey area answers, against its own contract block naming the only four pauses an unattended run may make, so a run left alone sat waiting on a question the command promises not to ask. The ROADMAP progress table silently skipped rows whose shape it did not expect while still reporting the update as done. The SDK's vendored copy of the research synthesizer had drifted from `agents/` on the first tree-wide edit after it was made. And five workspace.json diagnostics were still saying `GSD`, which the brand gate could not have caught because it scanned neither `bin/` nor the message-prefix shape; it now does both.
