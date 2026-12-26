@@ -1427,7 +1427,7 @@ async function runCommand(command, args, cwd, raw, defaultValue, originalCommand
                 if (typeof raw === 'number' && raw >= 0) maxFiles = raw;
               } catch (cfgErr) {
                 if (cfgErr && cfgErr.code !== 'ENOENT') {
-                  process.stderr.write(`GSD: workspace.json config read failed (${cfgErr.code || cfgErr.message}). Using default.\n`);
+                  process.stderr.write(`BM: workspace.json config read failed (${cfgErr.code || cfgErr.message}). Using default.\n`);
                 }
               }
               const contextString = buildContextString(workspaceJson, { maxFiles });
