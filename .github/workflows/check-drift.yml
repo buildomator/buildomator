@@ -179,6 +179,8 @@ jobs:
         run: node tests/claude-md-migrate.test.cjs
       - name: Run banner brand-token guard
         run: node tests/banner-brand.test.cjs
+      - name: Fail when printed output under bin/ or hooks/ carries an em-dash or en-dash
+        run: node tests/output-dash.test.cjs
       - name: Run bm-tools alias parity guard
         run: node tests/bm-tools-alias.test.cjs
       - name: Smoke test verify drift JSON output
