@@ -370,16 +370,19 @@ __export(helpers_exports, {
   detectRuntime: () => detectRuntime,
   escapeRegex: () => escapeRegex2,
   extractPhaseToken: () => extractPhaseToken,
+  findProgressRow: () => findProgressRow,
   findProjectRoot: () => findProjectRoot,
   getRuntimeConfigDir: () => getRuntimeConfigDir,
   maskFencedBlocks: () => maskFencedBlocks,
   maskFences: () => maskFences,
   normalizeMd: () => normalizeMd,
   normalizePhaseName: () => normalizePhaseName,
+  phaseCellMatches: () => phaseCellMatches,
   phaseChecklistBullet: () => phaseChecklistBullet,
   phaseTokenMatches: () => phaseTokenMatches,
   planRowPattern: () => planRowPattern,
   planningPaths: () => planningPaths,
+  progressColumnMap: () => progressColumnMap,
   renderGlobalSkillDisplayPath: () => renderGlobalSkillDisplayPath,
   renderGlobalSkillsBaseDisplayPath: () => renderGlobalSkillsBaseDisplayPath,
   resolveAgentsDir: () => resolveAgentsDir,
@@ -389,6 +392,7 @@ __export(helpers_exports, {
   resolvePathUnderProject: () => resolvePathUnderProject,
   sanitizeForDisplay: () => sanitizeForDisplay,
   sanitizeForPrompt: () => sanitizeForPrompt,
+  splitTableRow: () => splitTableRow,
   stateExtractField: () => stateExtractField,
   toPosixPath: () => toPosixPath2
 });
@@ -573,6 +577,55 @@ function planRowPattern(planId, opts = {}) {
 }
 function phaseChecklistBullet(phaseSource, anyState = false) {
   return new RegExp(`^([ \\t]*-[ \\t]*\\[)${anyState ? "[ x]" : " "}(\\][ \\t]*(?:\\*\\*|__)?[ \\t]*Phase[ \\t]+${phaseSource}(?=[:\\s]|$)[^\\n]*)`, "im");
+}
+function phaseCellMatches(cell, phaseSource) {
+  return new RegExp(`^[ \\t]*(?:\\*\\*|__)?[ \\t]*(?:Phase[ \\t]+)?${phaseSource}\\.?(?=[ \\t*_]|$)`, "i").test(String(cell));
+}
+function splitTableRow(row) {
+  const parts = String(row).split("|");
+  if (parts.length < 3)
+    return [];
+  return parts.slice(1, -1);
+}
+function progressColumnMap(header) {
+  const cells = splitTableRow(header || "").map((c) => c.trim().toLowerCase());
+  if (cells.length === 0)
+    return null;
+  const plans = cells.findIndex((c) => c.includes("plan"));
+  const status = cells.findIndex((c) => c.includes("status"));
+  const completed = cells.findIndex((c, i3) => i3 !== plans && /complet/.test(c));
+  if (plans === -1 || status === -1)
+    return null;
+  return { plans, status, completed };
+}
+function findProgressRow(lines, phasePattern, phaseNum) {
+  let sawTable = false;
+  let i3 = 0;
+  while (i3 < lines.length) {
+    if (!/^[ \t]*\|/.test(lines[i3])) {
+      i3++;
+      continue;
+    }
+    const start = i3;
+    while (i3 < lines.length && /^[ \t]*\|/.test(lines[i3]))
+      i3++;
+    const columns = progressColumnMap(lines[start]);
+    if (!columns)
+      continue;
+    sawTable = true;
+    const headerCells = splitTableRow(lines[start]).map((c) => c.trim().toLowerCase());
+    const phaseCol = Math.max(0, headerCells.findIndex((c) => c.includes("phase")));
+    for (let r3 = start + 2; r3 < i3; r3++) {
+      const cells = splitTableRow(lines[r3]);
+      if (cells.length <= phaseCol)
+        continue;
+      if (phaseCellMatches(cells[phaseCol], phasePattern))
+        return { line: r3, columns };
+    }
+  }
+  return {
+    reason: sawTable ? `no progress table row addressing phase ${phaseNum}` : "no progress table with Plans and Status columns found"
+  };
 }
 function maskFences(content) {
   const identity = { masked: content, restore: (edited) => edited };
@@ -20547,23 +20600,31 @@ var roadmapUpdatePlanProgress = async (args, projectDir, workstream) => {
       }
     };
   }
+  let rowUpdated = false;
+  let rowMissReason = null;
   await readModifyWriteRoadmapMd(projectDir, (roadmapContent) => {
     const phasePattern = phaseMarkdownRegexSource(phaseNum);
-    const tableRowPattern = new RegExp(`^(\\|\\s*${phasePattern}\\.?\\s[^|]*(?:\\|[^\\n]*))$`, "im");
     const dateField = isComplete ? ` ${today} ` : "  ";
-    roadmapContent = roadmapContent.replace(tableRowPattern, (fullRow) => {
-      const cells = fullRow.split("|").slice(1, -1);
-      if (cells.length === 5) {
-        cells[2] = ` ${summaryCount}/${planCount} `;
-        cells[3] = ` ${status.padEnd(11)}`;
-        cells[4] = dateField;
-      } else if (cells.length === 4) {
-        cells[1] = ` ${summaryCount}/${planCount} `;
-        cells[2] = ` ${status.padEnd(11)}`;
-        cells[3] = dateField;
+    const lines = roadmapContent.split("\n");
+    const found = findProgressRow(lines, phasePattern, phaseNum);
+    if ("reason" in found) {
+      rowMissReason = found.reason;
+    } else {
+      const { columns } = found;
+      const cells = splitTableRow(lines[found.line]);
+      if (cells.length <= Math.max(columns.plans, columns.status)) {
+        rowMissReason = "progress table row has fewer cells than its header";
+      } else {
+        cells[columns.plans] = ` ${summaryCount}/${planCount} `;
+        cells[columns.status] = ` ${status.padEnd(11)}`;
+        if (columns.completed !== -1 && columns.completed < cells.length) {
+          cells[columns.completed] = dateField;
+        }
+        lines[found.line] = "|" + cells.join("|") + "|";
+        roadmapContent = lines.join("\n");
+        rowUpdated = true;
       }
-      return "|" + cells.join("|") + "|";
-    });
+    }
     const planCountPattern = new RegExp(`(#{2,4}\\s*Phase\\s+${phasePattern}(?=[:\\s])(?:(?!\\n#{2,4})[\\s\\S])*?\\*\\*Plans:\\*\\*[ \\t]*)[^\\n]+`, "i");
     const planCountText = isComplete ? `${summaryCount}/${planCount} plans complete` : `${summaryCount}/${planCount} plans executed`;
     roadmapContent = replaceInCurrentMilestone(roadmapContent, planCountPattern, `$1${planCountText}`);
@@ -20586,6 +20647,8 @@ var roadmapUpdatePlanProgress = async (args, projectDir, workstream) => {
   return {
     data: {
       updated: true,
+      row_updated: rowUpdated,
+      ...rowUpdated ? {} : { reason: rowMissReason },
       phase: phaseNum,
       plan_count: planCount,
       summary_count: summaryCount,

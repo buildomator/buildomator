@@ -130,6 +130,43 @@ export declare function planRowPattern(planId: string, opts?: {
  * of the line after the box.
  */
 export declare function phaseChecklistBullet(phaseSource: string, anyState?: boolean): RegExp;
+/**
+ * Does this single table cell address the given phase? Real roadmaps write the
+ * cell as `5.`, `5`, `Phase 5` or `**5. Name**`, so it is matched by shape. The
+ * trailing lookahead only peeks, so `5` never claims `5.1` or `50`.
+ */
+export declare function phaseCellMatches(cell: string, phaseSource: string): boolean;
+/**
+ * Cells of a markdown table row, without the empties that splitting on `|`
+ * produces at each end. Interior whitespace is kept so a rewritten row keeps
+ * the table's spacing.
+ */
+export declare function splitTableRow(row: string): string[];
+/**
+ * Locate the Plans/Status/Completed columns of a progress table from its header
+ * row, so a table carrying extra columns or missing one is still written.
+ * `Plans Complete` also contains "complete", so plans is claimed first.
+ */
+export declare function progressColumnMap(header: string | null): {
+    plans: number;
+    status: number;
+    completed: number;
+} | null;
+/**
+ * Find a phase's row in a progress table by reading the table's header rather
+ * than assuming where anything sits. Addressing these cells by position is what
+ * made a 3 or 6 column table a silent no-op in both engines.
+ */
+export declare function findProgressRow(lines: string[], phasePattern: string, phaseNum: string | number): {
+    line: number;
+    columns: {
+        plans: number;
+        status: number;
+        completed: number;
+    };
+} | {
+    reason: string;
+};
 /** A fence-masked view of some content, plus the inverse that puts the blocks back. */
 export interface FenceMask {
     /** The content with every fenced block (delimiters and body) replaced by one placeholder line. */

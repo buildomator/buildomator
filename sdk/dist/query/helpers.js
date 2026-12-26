@@ -316,6 +316,78 @@ export function phaseChecklistBullet(phaseSource, anyState = false) {
     return new RegExp(`^([ \\t]*-[ \\t]*\\[)${anyState ? '[ x]' : ' '}(\\][ \\t]*(?:\\*\\*|__)?[ \\t]*Phase[ \\t]+${phaseSource}(?=[:\\s]|$)[^\\n]*)`, 'im');
 }
 /**
+ * Does this single table cell address the given phase? Real roadmaps write the
+ * cell as `5.`, `5`, `Phase 5` or `**5. Name**`, so it is matched by shape. The
+ * trailing lookahead only peeks, so `5` never claims `5.1` or `50`.
+ */
+export function phaseCellMatches(cell, phaseSource) {
+    return new RegExp(`^[ \\t]*(?:\\*\\*|__)?[ \\t]*(?:Phase[ \\t]+)?${phaseSource}\\.?(?=[ \\t*_]|$)`, 'i').test(String(cell));
+}
+/**
+ * Cells of a markdown table row, without the empties that splitting on `|`
+ * produces at each end. Interior whitespace is kept so a rewritten row keeps
+ * the table's spacing.
+ */
+export function splitTableRow(row) {
+    const parts = String(row).split('|');
+    if (parts.length < 3)
+        return [];
+    return parts.slice(1, -1);
+}
+/**
+ * Locate the Plans/Status/Completed columns of a progress table from its header
+ * row, so a table carrying extra columns or missing one is still written.
+ * `Plans Complete` also contains "complete", so plans is claimed first.
+ */
+export function progressColumnMap(header) {
+    const cells = splitTableRow(header || '').map((c) => c.trim().toLowerCase());
+    if (cells.length === 0)
+        return null;
+    const plans = cells.findIndex((c) => c.includes('plan'));
+    const status = cells.findIndex((c) => c.includes('status'));
+    const completed = cells.findIndex((c, i) => i !== plans && /complet/.test(c));
+    if (plans === -1 || status === -1)
+        return null;
+    return { plans, status, completed };
+}
+/**
+ * Find a phase's row in a progress table by reading the table's header rather
+ * than assuming where anything sits. Addressing these cells by position is what
+ * made a 3 or 6 column table a silent no-op in both engines.
+ */
+export function findProgressRow(lines, phasePattern, phaseNum) {
+    let sawTable = false;
+    let i = 0;
+    while (i < lines.length) {
+        if (!/^[ \t]*\|/.test(lines[i])) {
+            i++;
+            continue;
+        }
+        const start = i;
+        while (i < lines.length && /^[ \t]*\|/.test(lines[i]))
+            i++;
+        const columns = progressColumnMap(lines[start]);
+        if (!columns)
+            continue;
+        sawTable = true;
+        const headerCells = splitTableRow(lines[start]).map((c) => c.trim().toLowerCase());
+        const phaseCol = Math.max(0, headerCells.findIndex((c) => c.includes('phase')));
+        // start is the header, start + 1 the `|---|` separator.
+        for (let r = start + 2; r < i; r++) {
+            const cells = splitTableRow(lines[r]);
+            if (cells.length <= phaseCol)
+                continue;
+            if (phaseCellMatches(cells[phaseCol], phasePattern))
+                return { line: r, columns };
+        }
+    }
+    return {
+        reason: sawTable
+            ? `no progress table row addressing phase ${phaseNum}`
+            : 'no progress table with Plans and Status columns found',
+    };
+}
+/**
  * Hide every fenced code block from a line-oriented edit (#5460). Writers that
  * locate a field with a `^Field:.*$`-style pattern match a fenced EXAMPLE of the
  * field as readily as the live line, so the example got the new value and the
