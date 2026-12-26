@@ -1,6 +1,6 @@
 <purpose>
 
-Drive milestone phases autonomously — all remaining phases, a range via `--from N`/`--to N`, or a single phase via `--only N`. For each incomplete phase: discuss → plan → execute using Skill() flat invocations. Pauses only for explicit user decisions (grey area acceptance, blockers, validation requests). Re-reads ROADMAP.md after each phase to catch dynamically inserted phases.
+Drive milestone phases autonomously: all remaining phases, a range via `--from N`/`--to N`, or a single phase via `--only N`. For each incomplete phase: discuss → plan → execute using Skill() flat invocations. Pauses only for the explicit user decisions named in the contract below (verification that needs a human, gaps that survive one auto-retry, milestone audit gaps, blockers). Re-reads ROADMAP.md after each phase to catch dynamically inserted phases.
 
 </purpose>
 
@@ -270,7 +270,7 @@ The discuss step in `--auto` mode MUST NOT loop. If CONTEXT.md already exists af
 Skill(skill="gsd-discuss-phase", args="${PHASE_NUM}")
 ```
 
-**If `INTERACTIVE` is NOT set:** Execute the smart_discuss step for this phase (batch table proposals, auto-optimized).
+**If `INTERACTIVE` is NOT set (default):** Execute the smart_discuss step for this phase. It decides the grey areas itself and asks the user nothing, per the autonomous contract. Each area's answers are displayed as a table and recorded in CONTEXT.md as auto-selected.
 
 After discuss completes (either mode), verify context was written:
 
@@ -525,7 +525,7 @@ Display the review result summary (score from UI-REVIEW.md if produced). Continu
 
 ## Smart Discuss
 
-Smart discuss is an autonomous-optimized variant of `gsd-discuss-phase`: it proposes grey area answers in batch tables (user accepts or overrides per area) and writes an identical CONTEXT.md to what discuss-phase produces.
+Smart discuss is an autonomous-optimized variant of `gsd-discuss-phase`: it decides grey area answers itself, displays each area as a table for the record, and writes an identical CONTEXT.md to what discuss-phase produces. It never prompts; `--interactive` is the mode that does.
 
 **Inputs:** `PHASE_NUM` from execute_phase.
 
@@ -743,7 +743,7 @@ When any phase operation fails or a blocker is detected, present 3 options via A
 - [ ] No kickoff confirmation: phase plan is shown then execution begins in the same turn (no "approve scope?" pause) — per `<autonomous_contract>`
 - [ ] Discovered constraints surfaced as one-line notices that are acted on, not as gates that wait for a reply
 - [ ] All incomplete phases executed in order (smart discuss → ui-phase → plan → execute → ui-review each)
-- [ ] Smart discuss proposes grey area answers in tables, user accepts or overrides per area
+- [ ] Smart discuss decides grey area answers itself and prompts for none of them, displaying each area as a table
 - [ ] Progress banners displayed between phases
 - [ ] Execute-phase invoked with --no-transition (autonomous manages transitions)
 - [ ] Post-execution verification reads VERIFICATION.md and routes on status
